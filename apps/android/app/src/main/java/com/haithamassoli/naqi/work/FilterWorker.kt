@@ -29,6 +29,7 @@ import com.haithamassoli.naqi.audio.ConcatAudio
 import com.haithamassoli.naqi.audio.ConcatPart
 import com.haithamassoli.naqi.audio.MuxOut
 import com.haithamassoli.naqi.audio.Remux
+import com.haithamassoli.naqi.audio.SilenceGate
 import com.haithamassoli.naqi.audio.TrackSource
 import com.haithamassoli.naqi.audio.canMuxVideo
 import com.haithamassoli.naqi.audio.concatAudio
@@ -125,6 +126,7 @@ class FilterWorker(ctx: Context, params: WorkerParameters) : QueuedWorker(ctx, p
         if (it > 0 || grayscale || solidColor != FilterOps.BLUR) it else MIN_EFFECTIVE_BLUR
     }
     private val keepStems = ops.keepStems
+    private val skipSilence = inputData.getBoolean(KEY_SKIP_SILENCE, false)
 
     /**
      * The 2 s Naqi outro, a setting rather than a per-job op. Only the shapes that re-encode the video
@@ -379,10 +381,15 @@ class FilterWorker(ctx: Context, params: WorkerParameters) : QueuedWorker(ctx, p
                 isCancelled = { isStopped },
                 jobDir = if (resumable) workDir else null,
             )
+            // After separation, not before: removing music is what leaves the longest silent holes.
+            val result = if (!skipSilence) audioTemp else File(workDir, "audio-skip.m4a").also {
+                stats.stage("skip_silence")
+                AudioPipeline.transcodeToAac(applicationContext, Uri.fromFile(audioTemp), it, SilenceGate()) { isStopped }
+            }
 
             val displayName = outputName(inputUri, ext = "m4a")
             stats.stage("publish")
-            val outputUri = Publish.audio(applicationContext, audioTemp, displayName) { isStopped }
+            val outputUri = Publish.audio(applicationContext, result, displayName) { isStopped }
             JobStore.delete(applicationContext, jobKey)
             return succeed(displayName, outputUri, inputUri, Publish.MIME_M4A)
         } catch (c: CancellationException) {
@@ -1479,6 +1486,9 @@ class FilterWorker(ctx: Context, params: WorkerParameters) : QueuedWorker(ctx, p
 
         /** Ties this run to its [Queue] item. Absent = the picker/debug path, which keeps real failures. */
         const val KEY_QUEUE_ID = "queue_id"
+
+        /** «Skip silence» for an audio-only job; written by the download half, default off. */
+        const val KEY_SKIP_SILENCE = "skip_silence"
 
         private const val REPORT_INTERVAL_MS = 1000L
 

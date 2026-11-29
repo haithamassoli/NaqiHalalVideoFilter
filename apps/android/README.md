@@ -41,7 +41,8 @@ platforms are in the [root README](../../README.md). The iPhone, iPad and Mac ap
   can also blur surrounding background; Precise body covers each person's outline and keeps the
   background clear.
 - **Download by link** — share or paste a video URL and Naqi fetches it with yt-dlp, then filters
-  it.
+  it. **Part of the video** fetches only the range you pick, and **Skip silence** cuts long pauses
+  out of audio-only downloads.
 - **Share into Naqi** — share a video from any app and it queues straight away with the filters you
   used last time already selected. Share several and they run in order.
 - **Audio files too** — MP3 and M4A go through music removal on their own, no video needed.

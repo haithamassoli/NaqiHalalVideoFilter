@@ -82,6 +82,19 @@ object NaqiIcons {
         moveTo(8f, 5f); lineTo(19f, 12f); lineTo(8f, 19f); close()
     }
 
+    /** «Part of the video»: a span between two markers on a timeline. */
+    val Range = icon("Range") {
+        rect(4f, 6f, 6f, 18f)
+        rect(18f, 6f, 20f, 18f)
+        rect(6f, 11f, 18f, 13f)
+    }
+
+    /** «Skip silence»: fast-forward. Media transport glyphs are not mirrored in RTL. */
+    val SkipSilence = icon("SkipSilence") {
+        moveTo(3.5f, 6f); lineTo(11.5f, 12f); lineTo(3.5f, 18f); close()
+        moveTo(12.5f, 6f); lineTo(20.5f, 12f); lineTo(12.5f, 18f); close()
+    }
+
     /** Overflow "kebab" — carries the entries that used to be full-width cards on the pick screen. */
     val More = icon("More") {
         circle(12f, 5.2f, 1.9f); circle(12f, 12f, 1.9f); circle(12f, 18.8f, 1.9f)

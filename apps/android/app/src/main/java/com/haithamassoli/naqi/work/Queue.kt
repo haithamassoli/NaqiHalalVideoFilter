@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import androidx.annotation.StringRes
 import com.haithamassoli.naqi.R
+import com.haithamassoli.naqi.download.Downloader
 import com.haithamassoli.naqi.model.FilterOps
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -62,6 +63,10 @@ internal object Queue {
         val sizeBytes: Long = 0L,
         @param:StringRes val error: Int? = null,
         val outputUri: String? = null,
+        /** «Skip silence», audio-only downloads. Absent in older files = off. */
+        val skipSilence: Boolean = false,
+        /** «Part of the video»; null = the whole thing. */
+        val clip: Downloader.Clip? = null,
     )
 
     private val _items = MutableStateFlow<List<Item>>(emptyList())
@@ -142,6 +147,8 @@ internal object Queue {
         put("sizeBytes", i.sizeBytes)
         put("error", i.error?.let { runCatching { context.resources.getResourceEntryName(it) }.getOrNull() } ?: JSONObject.NULL)
         put("outputUri", i.outputUri)
+        put("skipSilence", i.skipSilence)
+        i.clip?.let { put("clipStart", it.startSec); put("clipEnd", it.endSec) }
         put(
             "ops",
             JSONObject().apply {
@@ -178,6 +185,8 @@ internal object Queue {
             else -> null
         },
         outputUri = o.optStringOrNull("outputUri"),
+        skipSilence = o.optBoolean("skipSilence", false),
+        clip = if (o.has("clipStart")) runCatching { Downloader.Clip(o.getLong("clipStart"), o.getLong("clipEnd")) }.getOrNull() else null,
         ops = opsFromJson(o.optJSONObject("ops") ?: JSONObject()),
     )
 

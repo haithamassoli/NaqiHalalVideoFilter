@@ -10,6 +10,8 @@ import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.haithamassoli.naqi.R
+import com.haithamassoli.naqi.audio.AudioPipeline
+import com.haithamassoli.naqi.audio.SilenceGate
 import com.haithamassoli.naqi.model.FilterOps
 import com.haithamassoli.naqi.ui.downloadStatsText
 import com.haithamassoli.naqi.work.FilterWorker
@@ -21,6 +23,7 @@ import com.haithamassoli.naqi.work.Queue
 import com.haithamassoli.naqi.work.QueuedWorker
 import com.haithamassoli.naqi.work.filterOps
 import kotlinx.coroutines.CancellationException
+import java.io.File
 
 /**
  * Fetch one URL into quarantine, then hand it to the filter pipeline.
@@ -44,8 +47,18 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : QueuedWorker(ctx,
         // rather than remembered, so `ops.any` can go false and the publish-as-is path below can fire.
         val ops = inputData.filterOps()
             .let { if (quality == Downloader.Quality.AUDIO) it.copy(censorWho = FilterOps.NONE) else it }
+        val audio = quality == Downloader.Quality.AUDIO
+        val skipSilence = audio && inputData.getBoolean(FilterWorker.KEY_SKIP_SILENCE, false)
+        val clip = inputData.getLong(KEY_CLIP_START, -1L).let { start ->
+            val end = inputData.getLong(KEY_CLIP_END, -1L)
+            if (start in 0 until end) Downloader.Clip(start, end) else null
+        }
         val title = inputData.getString(KEY_TITLE)?.takeIf { it.isNotBlank() }
             ?: applicationContext.getString(R.string.stage_downloading)
+
+        // «Skip silence» output. Outside the quarantine directory: Downloader picks the largest finished file
+        // in there, and a half-written re-encode left by a cancel must never be taken for the download.
+        val scratch = File(applicationContext.cacheDir, "skip-silence-$id.m4a")
 
         // Reclaim abandoned quarantines before filling the disk with our own, same rule as JobStore.
         runCatching { Downloader.sweep(applicationContext) }
@@ -72,7 +85,7 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : QueuedWorker(ctx,
         var pct = 0
         try {
             val file = Downloader.download(
-                applicationContext, url, quality, Downloader.Processing.of(ops), processId = id.toString(),
+                applicationContext, url, quality, Downloader.Processing.of(ops), processId = id.toString(), clip = clip,
                 // The PRD's "abort early once yt-dlp reports total bytes", without parsing yt-dlp's
                 // progress lines: the only thing the check actually needs is whether the volume we are
                 // filling still has room, and that is a syscall.
@@ -107,7 +120,9 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : QueuedWorker(ctx,
                 // Nothing to filter: publish the original as-is and empty the quarantine. The only path
                 // where a downloaded file reaches the gallery without passing through FilterWorker.
                 val name = "${file.nameWithoutExtension}-naqi-${System.currentTimeMillis()}.${file.extension}"
-                val audio = quality == Downloader.Quality.AUDIO
+                val published = if (!skipSilence) file else scratch.also {
+                    AudioPipeline.transcodeToAac(applicationContext, fileUri, it, SilenceGate()) { isStopped }
+                }
                 // "Best" is often VP9/Opus in WebM. Labelled video/mp4, MediaStore appended ".mp4" to
                 // the name and players that trust the mime refused the file.
                 val mime = if (audio) {
@@ -116,9 +131,9 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : QueuedWorker(ctx,
                     MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension) ?: Publish.MIME_MP4
                 }
                 val outputUri = if (audio) {
-                    Publish.audio(applicationContext, file, name) { isStopped }
+                    Publish.audio(applicationContext, published, name) { isStopped }
                 } else {
-                    Publish.video(applicationContext, file, name, mime) { isStopped }
+                    Publish.video(applicationContext, published, name, mime) { isStopped }
                 }
                 Downloader.discard(applicationContext, fileUri)
                 finished()
@@ -147,6 +162,7 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : QueuedWorker(ctx,
                 applicationContext, ops, fileUri.toString(),
                 policy = ExistingWorkPolicy.APPEND_OR_REPLACE,
                 queueId = queueId,
+                skipSilence = skipSilence,
             )
             return Result.success()
         } catch (c: CancellationException) {
@@ -159,6 +175,8 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : QueuedWorker(ctx,
             val message = messageFor(t)
             JobNotifications.downloadFailed(applicationContext, applicationContext.getString(message))
             return fail(message)
+        } finally {
+            scratch.delete()
         }
     }
 
@@ -194,6 +212,10 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : QueuedWorker(ctx,
 
         /** `filesize_approx` from the sheet's `getInfo`; 0 when the extractor wouldn't say. */
         const val KEY_SIZE_BYTES = "size_bytes"
+
+        /** «Part of the video», whole seconds; -1 = the whole video. */
+        const val KEY_CLIP_START = "clip_start"
+        const val KEY_CLIP_END = "clip_end"
 
         /** Live download stats in the worker's progress data, Longs; -1 = not known yet. */
         const val KEY_DL_DONE = "dl_done"

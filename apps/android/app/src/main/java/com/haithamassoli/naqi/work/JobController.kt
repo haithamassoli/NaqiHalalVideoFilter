@@ -31,6 +31,7 @@ object JobController {
         segmentMs: Long = 0L,
         policy: ExistingWorkPolicy = ExistingWorkPolicy.KEEP,
         queueId: String? = null,
+        skipSilence: Boolean = false,
     ): UUID {
         val request = OneTimeWorkRequestBuilder<FilterWorker>()
             .apply { queueId?.let { addTag(itemTag(it)) } }
@@ -41,6 +42,7 @@ object JobController {
                     FilterWorker.KEY_FORCE_INTERVALS to forceIntervalsMs,
                     FilterWorker.KEY_SEGMENT_MS to segmentMs,
                     FilterWorker.KEY_QUEUE_ID to queueId,
+                    FilterWorker.KEY_SKIP_SILENCE to skipSilence,
                 ),
             )
             .build()
@@ -73,6 +75,8 @@ object JobController {
         title: String? = null,
         sizeBytes: Long = 0L,
         queueId: String? = null,
+        skipSilence: Boolean = false,
+        clip: Downloader.Clip? = null,
     ): UUID {
         val request = OneTimeWorkRequestBuilder<DownloadWorker>()
             // Tagged with the URL so a second share of the same link can be recognised as a duplicate.
@@ -89,6 +93,9 @@ object JobController {
                     DownloadWorker.KEY_TITLE to title,
                     DownloadWorker.KEY_SIZE_BYTES to sizeBytes,
                     FilterWorker.KEY_QUEUE_ID to queueId,
+                    FilterWorker.KEY_SKIP_SILENCE to skipSilence,
+                    DownloadWorker.KEY_CLIP_START to (clip?.startSec ?: -1L),
+                    DownloadWorker.KEY_CLIP_END to (clip?.endSec ?: -1L),
                 ),
             )
             .build()
@@ -214,6 +221,7 @@ object JobController {
                 download(
                     context, it, Downloader.Quality.of(item.quality), item.ops,
                     title = item.title, sizeBytes = item.sizeBytes, queueId = item.id,
+                    skipSilence = item.skipSilence, clip = item.clip,
                 )
             }
 
@@ -221,6 +229,7 @@ object JobController {
                 start(
                     context, item.ops, it,
                     policy = ExistingWorkPolicy.APPEND_OR_REPLACE, queueId = item.id,
+                    skipSilence = item.skipSilence,
                 )
             }
 
