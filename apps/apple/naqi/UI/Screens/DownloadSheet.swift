@@ -18,7 +18,8 @@ struct DownloadSheet: View {
 
     @State private var quality: DownloadQuality = .loadLastUsed()
     @State private var ops: FilterOps = .loadLastUsed()
-    /// Whole seconds, rounded up; nil until the link's metadata arrives.
+    /// Whole seconds, rounded down, so every range the sliders offer exists
+    /// in the file; nil until the link's metadata arrives.
     @State private var durationSec: Int?
     /// The lookup finished. Without a length by then (a direct file link)
     /// there is nothing to pick a range in, so the row goes away.
@@ -33,15 +34,14 @@ struct DownloadSheet: View {
     }
     private var audioOnly: Bool { isLink && quality == .audio }
     /// Only a range that is not the whole thing is a clip. The end thumb at
-    /// the max means "to the end": the cut clamps it to the file.
+    /// the max means "to the end", fractional second included: the cut clamps
+    /// the rounded-up end to the file.
     private var clip: Job.Clip? {
         guard clipOn, let durationSec else { return nil }
         let start = Int(clipStart), end = Int(clipEnd)
-        return start == 0 && end >= durationSec ? nil : Job.Clip(start: start, end: end)
+        if start == 0 && end >= durationSec { return nil }
+        return Job.Clip(start: start, end: end >= durationSec ? durationSec + 1 : end)
     }
-    /// The switch is on but the length is not known yet: starting now would
-    /// silently fetch and filter the whole video.
-    private var clipPending: Bool { clipOn && durationSec == nil }
     private var effectiveOps: FilterOps {
         var o = ops
         if audioOnly { o.fit(hasVideo: false) }
@@ -97,7 +97,7 @@ struct DownloadSheet: View {
             // that follows does not extract twice.
             guard case .link(let url) = shared,
                   let d = try? await Downloader.extract(url).durationSec, d >= 2 else { return }
-            durationSec = Int(d.rounded(.up))
+            durationSec = Int(d)
             clipEnd = Double(durationSec!)
         }
     }
@@ -245,15 +245,14 @@ struct DownloadSheet: View {
             Button {
                 var next = effectiveOps
                 if audioOnly { next.censor = false }
-                guard !clipPending else { return }
                 onConfirm(quality, next, clip, audioOnly && skipSilence)
             } label: {
                 Text(isLink ? .actionDownload : .actionFilter)
                     .font(Naqi.F.labelLarge)
                     .frame(maxWidth: .infinity, minHeight: 52)
             }
-            .buttonStyle(NaqiPrimaryButtonStyle(enabled: (isLink || effectiveOps.isValid) && !clipPending))
-            .disabled((!isLink && !effectiveOps.isValid) || clipPending)
+            .buttonStyle(NaqiPrimaryButtonStyle(enabled: isLink || effectiveOps.isValid))
+            .disabled(!isLink && !effectiveOps.isValid)
             .accessibilityIdentifier("action.download")
         }
     }

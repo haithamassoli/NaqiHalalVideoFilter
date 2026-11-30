@@ -77,18 +77,27 @@ enum JobRunner {
                 do {
                     file = try await cut(file, clip, audioOnly: quality == .audio,
                                          isCancelled: { stop() != nil })
-                } catch MediaError.cancelled {
-                    if stop() == .userCancelled { Downloader.discard(remoteURL: remote) }
-                    throw JobStopped(reason: stop() ?? .userCancelled, resumable: true)
                 } catch {
+                    // A queue cancel cancels this task, and the export can throw
+                    // its own error before the stop flag is polled.
+                    // (`MediaError.cancelled` only ever follows a raised stop.)
+                    if stop() != nil || Task.isCancelled || error is CancellationError {
+                        if stop() == .userCancelled { Downloader.discard(remoteURL: remote) }
+                        throw JobStopped(reason: stop() ?? .userCancelled, resumable: true)
+                    }
                     Log.job.error("clip failed: \(String(describing: error), privacy: .public)")
                     throw JobFailure.unsupportedContainer
                 }
             }
             downloaded = file
             if !job.ops.isValid {
+                // Nothing to filter: last stop before the file leaves quarantine.
+                if let reason = stop() { throw JobStopped(reason: reason, resumable: true) }
                 let ext = file.pathExtension.isEmpty ? (quality == .audio ? "m4a" : "mp4") : file.pathExtension
-                let name = "\(job.title)-naqi-\(Int(Date.now.timeIntervalSince1970)).\(ext)"
+                // The file's own name: a clip's carries its range, so two clips
+                // of one video never land on the same name.
+                let base = file.deletingPathExtension().lastPathComponent
+                let name = "\(base)-naqi-\(Int(Date.now.timeIntervalSince1970)).\(ext)"
                 let dest: Destination = quality == .audio ? .userFolder : job.destination
                 let folder = dest == .userFolder
                     ? (job.resolvedFolder ?? OutputLibrary.root) : job.resolvedFolder
@@ -157,7 +166,9 @@ enum JobRunner {
         // verdicts on the two halves, and the hysteresis and whole-frame floor
         // both span seams.
         let plan = Checkpoint.plan(durationMs: durationMs, forcedSegmentMs: forcedSegmentMs)
-        let shape = Job.shape(ops: job.ops, hasVideoTrack: src.video != nil,
+        // «Audio only» can arrive as a combined stream when a site offers no
+        // audio-only format; the user asked for audio, so it is treated as audio.
+        let shape = Job.shape(ops: job.ops, hasVideoTrack: src.video != nil && resolvedQuality != .audio,
                               segmented: !plan.isEmpty)
 
         if let failure = await Preflight.check(
@@ -658,7 +669,10 @@ enum JobRunner {
         // Named after the download: publish names the output after its source.
         let name = "\(file.deletingPathExtension().lastPathComponent)-\(clip.start)-\(clip.end)"
         let out = dir.appendingPathComponent("\(name).\(ext)")
-        if FileManager.default.fileExists(atPath: out.path) { return out }
+        // Reused on resume, but only if cut after the download it came from:
+        // a re-fetched download is newer than a cut of the old bytes.
+        let modified = { (u: URL) in try? u.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate }
+        if let cutAt = modified(out), let fetchedAt = modified(file), cutAt >= fetchedAt { return out }
         let part = dir.appendingPathComponent("\(name)-part.\(ext)")
         let range = CMTimeRange(start: CMTime(value: CMTimeValue(clip.start), timescale: 1),
                                 end: CMTime(value: CMTimeValue(clip.end), timescale: 1))

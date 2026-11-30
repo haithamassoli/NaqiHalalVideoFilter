@@ -180,10 +180,12 @@ enum Remux {
         defer { withExtendedLifetime(asset) {} }
         let whole = CMTimeRange(start: .zero, duration: try await asset.load(.duration))
         let cut = range.intersection(whole)
-        guard cut.duration.seconds >= 1 else { throw MediaError.readerFailed("clip outside the file") }
+        guard cut.duration.seconds > 0 else { throw MediaError.readerFailed("clip outside the file") }
         try await export(asset, timeRange: cut, to: output,
                          preset: audioOnly ? AVAssetExportPresetAppleM4A : AVAssetExportPresetHighestQuality,
-                         fileType: audioOnly ? .m4a : .mp4, isCancelled: isCancelled)
+                         fileType: audioOnly ? .m4a : .mp4,
+                         // A re-encoded cut is exact; a clip can be one second long.
+                         slack: 0.25, isCancelled: isCancelled)
     }
 
     // MARK: - Export
@@ -193,6 +195,7 @@ enum Remux {
     private static func export(_ asset: AVAsset, timeRange: CMTimeRange? = nil, to output: URL,
                                preset: String = AVAssetExportPresetPassthrough,
                                fileType: AVFileType = .mp4,
+                               slack: Double = durationSlackSeconds,
                                isCancelled: @escaping @Sendable () -> Bool) async throws {
         try? FileManager.default.removeItem(at: output)
         guard let session = AVAssetExportSession(asset: asset, presetName: preset) else {
@@ -227,7 +230,7 @@ enum Remux {
         let expected = if let timeRange { timeRange.duration.seconds }
                        else { try await asset.load(.duration).seconds }
         let got = try await AVURLAsset(url: output).load(.duration).seconds
-        guard got >= expected - durationSlackSeconds else {
+        guard got >= expected - slack else {
             try? FileManager.default.removeItem(at: output)
             throw MediaError.writerFailed(
                 "passthrough wrote \(String(format: "%.2f", got))s of \(String(format: "%.2f", expected))s")

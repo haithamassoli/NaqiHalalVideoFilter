@@ -126,13 +126,13 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "يُقصِّر كل سكتة إلى نصف ثانية"
+            "value": "يُقصِّر السكتات الطويلة إلى نصف ثانية"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Shortens every pause to half a second"
+            "value": "Cuts long pauses down to half a second"
           }
         }
       }
