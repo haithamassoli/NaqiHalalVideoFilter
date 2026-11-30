@@ -154,12 +154,16 @@ enum class DeviceOem(
         /**
          * The manufacturer behind [manufacturer] and [brand] (`Build.MANUFACTURER`, `Build.BRAND`), or
          * null on a stock-like phone. An unknown name gets [OTHER]: when unsure, show the hint.
+         *
+         * Names match as whole words: "itel" is in OUKITEL and Bitel, which are not Transsion phones.
          */
         fun detect(manufacturer: String, brand: String): DeviceOem? {
-            val device = "$manufacturer $brand".lowercase(Locale.ROOT)
-            return entries.firstOrNull { oem -> oem.aliases.any(device::contains) }
-                ?: OTHER.takeUnless { STOCK_LIKE.any(device::contains) }
+            val words = "$manufacturer $brand".lowercase(Locale.ROOT).split(NON_WORD).toSet()
+            return entries.firstOrNull { oem -> oem.aliases.any(words::contains) }
+                ?: OTHER.takeUnless { STOCK_LIKE.any(words::contains) }
         }
+
+        private val NON_WORD = Regex("[^a-z0-9]+")
 
         val current: DeviceOem? by lazy { detect(Build.MANUFACTURER.orEmpty(), Build.BRAND.orEmpty()) }
 

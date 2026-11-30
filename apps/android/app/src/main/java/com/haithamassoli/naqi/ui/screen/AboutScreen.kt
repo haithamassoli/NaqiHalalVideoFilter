@@ -51,6 +51,7 @@ import com.haithamassoli.naqi.data.Battery
 import com.haithamassoli.naqi.data.DeviceOem
 import com.haithamassoli.naqi.data.Prefs
 import com.haithamassoli.naqi.download.Downloader
+import com.haithamassoli.naqi.i18n.bidiIsolate
 import com.haithamassoli.naqi.ml.ModelSmoke
 import com.haithamassoli.naqi.ml.SmokeReport
 import com.haithamassoli.naqi.ui.ActionTile
@@ -130,7 +131,7 @@ fun AboutScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 )
                 Spacer(Modifier.height(NaqiTokens.space2))
                 Text(
-                    stringResource(R.string.about_version, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),
+                    stringResource(R.string.about_version, bidiIsolate(BuildConfig.VERSION_NAME), BuildConfig.VERSION_CODE),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

@@ -56,6 +56,15 @@ class DeviceOemTest {
         assertEquals(DeviceOem.OTHER, detect("", ""))
     }
 
+    /** "itel" is inside OUKITEL and Bitel; those phones have no Phone Master app, so no Transsion how-to. */
+    @Test
+    fun aliasesMatchWholeWordsOnly() {
+        assertEquals(DeviceOem.OTHER, detect("OUKITEL", "OUKITEL"))
+        assertEquals(DeviceOem.OTHER, detect("Bitel", "Bitel"))
+        assertEquals(DeviceOem.TRANSSION, detect("ITEL MOBILE LIMITED", "itel"))
+        assertEquals(DeviceOem.OTHER, detect("Sonyx", "Sonyx"))
+    }
+
     /** Turkish lowercases "I" to a dotless "ı", which would turn "XIAOMI" into "xıaomı". */
     @Test
     fun matchingIgnoresTheDefaultLocale() {

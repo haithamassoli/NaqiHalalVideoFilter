@@ -23,6 +23,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.naqi.BuildConfig
 import com.haithamassoli.naqi.R
+import com.haithamassoli.naqi.i18n.bidiIsolate
 import com.haithamassoli.naqi.ui.theme.NaqiTokens
 
 /** The release notes from [com.haithamassoli.naqi.update.WhatsNew], once per update. */
@@ -35,7 +36,7 @@ fun WhatsNewDialog(items: List<String>, onDismiss: () -> Unit) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(stringResource(R.string.whats_new_title))
                 Text(
-                    stringResource(R.string.whats_new_version, BuildConfig.VERSION_NAME),
+                    stringResource(R.string.whats_new_version, bidiIsolate(BuildConfig.VERSION_NAME)),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
