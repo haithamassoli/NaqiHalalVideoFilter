@@ -3,6 +3,7 @@ import java.util.Properties
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.androidx.baselineprofile)
 }
 
 android {
@@ -33,6 +34,9 @@ android {
         // own field. Off here so the default for any build type is "no hooks"; the two types that want
         // them opt in explicitly.
         buildConfigField("boolean", "DEBUG_HOOKS", "false")
+        // The Baseline Profile journeys' one way past the system file picker (BenchmarkPick.kt).
+        // False everywhere except the two profiling variants below; never in release or `benchmark`.
+        buildConfigField("boolean", "BENCHMARK_HOOKS", "false")
 
         // Cloud music removal and body analysis (server/naqi_modal.py). From local.properties or -P, never committed: the
         // key is the server's only gate against drive-by traffic. Empty URL = phone-only build.
@@ -183,6 +187,34 @@ val verifyModels = tasks.register<VerifyModelsTask>("verifyModels") {
 }
 tasks.named("preBuild") { dependsOn(verifyModels) }
 
+// Baseline Profile (docs/performance.md). Adapted from PennyWise (github.com/sarim2000/pennywiseai-tracker),
+// used with its author's permission. The committed profile in src/main/generated/baselineProfiles/ ships
+// in every release APK through profileinstaller. Generating it needs a device and runs only when asked
+// for (`:app:generateBaselineProfile`), never as part of assemble or the gate.
+baselineProfile {
+    mergeIntoMain = true
+    automaticGenerationDuringBuild = false
+}
+
+// The plugin adds two profileable copies of release: benchmarkRelease (measured) and nonMinifiedRelease
+// (generates). It leaves our own `benchmark` type alone (a name it treats as its own prefix), so the SOAK
+// build is unchanged. Those two alone install as com.haithamassoli.naqi.perf, beside debug, release and
+// `benchmark`, and they alone compile src/benchmarkSeed/ and set BENCHMARK_HOOKS. release has neither.
+val profilingBuildTypes = listOf("benchmarkRelease", "nonMinifiedRelease")
+android.sourceSets {
+    profilingBuildTypes.forEach { maybeCreate(it).kotlin.directories.add("src/benchmarkSeed/java") }
+}
+androidComponents.onVariants { variant ->
+    if (variant.buildType in profilingBuildTypes) {
+        variant.applicationId.set("com.haithamassoli.naqi.perf")
+        variant.sources.manifests.addStaticManifestFile("src/benchmarkSeed/AndroidManifest.xml")
+        variant.buildConfigFields?.put(
+            "BENCHMARK_HOOKS",
+            com.android.build.api.variant.BuildConfigField("boolean", "true", "profiling variant"),
+        )
+    }
+}
+
 // The shared logic's tests live in core now; the documented gate (`testDebugUnitTest`) still runs them.
 tasks.withType<Test>().configureEach { dependsOn(":core:test") }
 
@@ -206,6 +238,9 @@ dependencies {
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)
+    // Installs the committed Baseline Profile on devices whose store does not (GitHub-release installs).
+    implementation(libs.androidx.profileinstaller)
+    baselineProfile(project(":baselineprofile"))
 
     // M0 foundations
     implementation(libs.kotlinx.coroutines.android)

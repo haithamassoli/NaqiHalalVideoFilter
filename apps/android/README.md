@@ -137,6 +137,24 @@ Detekt reads the app's and `core/`'s sources without type resolution, so it need
 findings are in `config/detekt/baseline.xml`, so it reports only new ones. Kover instruments the
 debug unit tests only when `-Pcoverage` is given; the tests need the models, like the gate.
 
+### Performance
+
+Release APKs ship a Baseline Profile (`app/src/main/generated/baselineProfiles/`), which
+`profileinstaller` compiles on install, so a fresh install starts faster. The `:baselineprofile`
+module generates it and holds Macrobenchmarks for cold start and for pick → options → activity. Both
+need a device, and only their own tasks touch one: `assembleDebug`, the gate and `assembleRelease`
+never do. No journey starts a filter job.
+
+```bash
+ANDROID_SERIAL=<serial> ./gradlew :app:generateBaselineProfile   # regenerate the profile
+ANDROID_SERIAL=<serial> scripts/perf-report.sh                   # timings, memory and APK size
+```
+
+Details, device requirements and the last measurement are in
+[`docs/performance.md`](docs/performance.md). CI writes the release APK's size, models included, to
+the summary of [`android-perf-report.yml`](../../.github/workflows/android-perf-report.yml) every
+week, report only.
+
 ## How it works
 
 Analysis and rendering are two separate passes, and that is not an optimization — majority-vote

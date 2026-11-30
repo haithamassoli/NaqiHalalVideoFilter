@@ -39,6 +39,8 @@ fun NaqiApp(
     /** Hands a source back to the activity's confirm-then-delete; the Saved card's only use for it. */
     onDeleteOriginal: (Uri, String?) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier,
+    /** A source already picked on a fresh start. Only the profiling variants pass one (BenchmarkPick). */
+    initialPick: Uri? = null,
 ) {
     // rememberSaveable, not remember: a filter job runs for minutes, so rotation and process death
     // are both likely mid-job. Plain remember would drop the user back on Pick with no route to the
@@ -46,7 +48,7 @@ fun NaqiApp(
     var step by rememberSaveable {
         mutableStateOf(if (activitiesRequest > 0) Step.Jobs else Step.Pick)
     }
-    var pickedUri by rememberSaveable { mutableStateOf<Uri?>(null) }
+    var pickedUri by rememberSaveable { mutableStateOf(initialPick) }
     var pickedName by rememberSaveable { mutableStateOf<String?>(null) }
     var ops by rememberSaveable { mutableStateOf(FilterOps()) }
 

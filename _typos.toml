@@ -5,6 +5,7 @@ extend-exclude = [
   ".agents/",     # vendored agent skills
   "*.xcstrings",  # Xcode string catalogs, translations
   "*.pbxproj",
+  "apps/android/app/src/main/generated/baselineProfiles/", # generated ART profile: library class names
 ]
 
 [default.extend-words]

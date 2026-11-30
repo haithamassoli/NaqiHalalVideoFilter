@@ -70,10 +70,14 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) {
             lifecycleScope.launch(Dispatchers.IO) { JobController.reconcile(this@MainActivity) }
         }
+        // Profiling variants only: see BenchmarkPick. Null in release, whatever the intent carries.
+        val benchmarkPick = BenchmarkPick.source(BuildConfig.BENCHMARK_HOOKS, intent.getStringExtra(BenchmarkPick.EXTRA))
+            ?.takeIf { savedInstanceState == null }?.toUri()
         setContent {
             NaqiTheme {
                 NaqiApp(
                     activitiesRequest = activitiesRequest,
+                    initialPick = benchmarkPick,
                     onDeleteOriginal = ::confirmDeleteOriginal,
                     modifier = Modifier.fillMaxSize(),
                 )

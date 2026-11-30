@@ -153,6 +153,27 @@ naqiKeyPassword=...
 `config/detekt/baseline.xml`، فلا يبلّغ إلا عن الجديد. ولا يقيس Kover التغطية إلا مع `-Pcoverage`، على
 اختبارات الوحدات لنسخة التطوير، وهذه الاختبارات تحتاج النماذج كما تحتاجها البوّابة.
 
+### الأداء
+
+تحمل نسخ الإصدار ملف Baseline Profile (في `app/src/main/generated/baselineProfiles/`) تترجمه مكتبة
+`profileinstaller` عند التثبيت، فيبدأ التطبيق أسرع بعد تثبيته لأول مرة. تولّده الوحدة `:baselineprofile`،
+وفيها أيضًا اختبارات Macrobenchmark للتشغيل البارد وللتنقل بين شاشة الاختيار والخيارات والنشاط. كلاهما
+يحتاج جهازًا، ولا تلمس الجهاز إلا مهامهما الخاصة: لا `assembleDebug` ولا البوّابة ولا `assembleRelease`.
+ولا تبدأ أي رحلة منها مهمة فلترة.
+
+</div>
+
+```bash
+ANDROID_SERIAL=<serial> ./gradlew :app:generateBaselineProfile   # إعادة توليد الملف
+ANDROID_SERIAL=<serial> scripts/perf-report.sh                   # الأزمنة والذاكرة وحجم APK
+```
+
+<div dir="rtl">
+
+التفاصيل ومتطلبات الجهاز وآخر قياس في [`docs/performance.md`](docs/performance.md). ويكتب CI حجم ملف APK
+للإصدار، والنماذج ضمنه، في ملخص [`android-perf-report.yml`](../../.github/workflows/android-perf-report.yml)
+كل أسبوع، للاطلاع فقط.
+
 ## كيف يعمل
 
 التحليل والإخراج مرحلتان منفصلتان، وهذا ليس تحسينًا للأداء: تصويت الأغلبية على الجنس يحتاج مسار
