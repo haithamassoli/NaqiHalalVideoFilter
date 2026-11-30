@@ -184,7 +184,7 @@ class DemucsSeparator(
         while (remaining > 0) {
             val n = min(remaining, SEG / 2) // slice so the ring never outruns unprocessed chunk reads
             for (i in 0 until n) {
-                val cell = ((writePos + i) % IN_CAP).toInt()
+                val cell = (writePos + i) % IN_CAP
                 inL[cell] = (interleaved[2 * (src + i)] - mean) / std
                 inR[cell] = (interleaved[2 * (src + i) + 1] - mean) / std
             }

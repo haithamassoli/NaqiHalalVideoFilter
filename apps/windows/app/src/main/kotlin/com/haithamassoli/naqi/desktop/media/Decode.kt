@@ -265,7 +265,7 @@ object AudioDecoder {
                     }
                 } ?: return@withContext false
                 // The resampler holds a few ms of tail; without this the output is short by its delay.
-                if (swr != null) while (push(null, 0, inRate) > 0) Unit
+                if (swr != null) while (push(null, 0, inRate) > 0) {}
                 true
             } finally {
                 swr?.let { swr_free(it) }

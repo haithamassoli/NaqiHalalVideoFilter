@@ -8,8 +8,9 @@ plugins {
 android {
     namespace = "com.haithamassoli.naqi"
     compileSdk {
-        version = release(36) {
-            minorApiLevel = 1
+        // 37.2: Compose foundation 1.14 (BOM 2026.11.01, material3 1.6) refuses to build against less.
+        version = release(37) {
+            minorApiLevel = 2
         }
     }
 
