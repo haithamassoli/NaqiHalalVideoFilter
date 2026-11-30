@@ -55,6 +55,7 @@ struct SpleeterTests {
         let r = try run(x, mask: 0, score: { _, _ in 0 })
         #expect(r.inferred == 0)
         #expect(r.sep.skippedWindows == 4)
+        #expect(r.out.count == x.count)
         #expect(zip(x, r.out).allSatisfy { abs($0 - $1) < 1e-6 })
     }
 
@@ -71,10 +72,30 @@ struct SpleeterTests {
             for i in 0..<n { peak = max(peak, abs(mono[i])) }
             return peak > 0.5 ? 0.9 : peak > 0.15 ? 0.05 : 0
         })
+        #expect(r.out.count == x.count)
         #expect(r.inferred == 3)
         #expect(r.sep.skippedWindows == 3)
-        #expect(r.out[2 * (3 * s + 1_000)] == 0)
-        #expect(r.out[2 * (s / 2)] == x[2 * (s / 2)])
-        #expect(r.out[2 * (5 * s + 5_000)] == x[2 * (5 * s + 5_000)])
+        // Each window's interior, clear of the crossfades: silenced iff separated.
+        let frames = x.count / 2
+        for k in 0...5 {
+            for f in stride(from: k * s + 4_096, to: min((k + 1) * s, frames) - 1, by: 997) {
+                if (2...4).contains(k) { #expect(r.out[2 * f] == 0, "window \(k) frame \(f)") }
+                else { #expect(r.out[2 * f] == x[2 * f], "window \(k) frame \(f)") }
+            }
+        }
+    }
+
+    @Test("Out-of-phase stereo is not folded to silence before the gate")
+    func outOfPhase() throws {
+        let frames = s + 1_000
+        let x: [Float] = (0..<(2 * frames)).map { i in
+            let v = Float(0.5 * sin(2 * .pi * 440 * Double(i / 2) / 44_100))
+            return i % 2 == 0 ? v : -v
+        }
+        let r = try run(x, mask: 0, score: { mono, n in
+            for i in 0..<n where abs(mono[i]) > 0.1 { return 0.9 }
+            return 0
+        })
+        #expect(r.inferred == 2)
     }
 }

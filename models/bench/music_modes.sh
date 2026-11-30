@@ -29,14 +29,19 @@ for cfg in "${CONFIGS[@]}"; do
   dir="$OUT/$NAME/$cfg"; mkdir -p "$dir"
   cool
   A shell am force-stop "$PKG"; sleep 1
+  before=$(A shell 'ls /sdcard/Movies/Naqi/* /sdcard/Music/Naqi/* 2>/dev/null' | tr -d '\r' | sort)
   A logcat -c
   A shell am start -W -n "$PKG/com.haithamassoli.naqi.MainActivity" -e autorun_path "$SRC" \
     --ez remove_music true --es censor_who none --es keep_stems "$keep" --ez music_gate "$gate" --ez cloud false >/dev/null
   for _ in $(seq 720); do
     A logcat -d -s JobStats:I | grep -q 'SOAK total=' && break; sleep 5
   done
-  A logcat -d -s JobStats:I AudioPipeline:I FilterWorker:E AndroidRuntime:E > "$dir/log.txt"
-  newest=$(A shell 'ls -t /sdcard/Movies/Naqi/* /sdcard/Music/Naqi/* 2>/dev/null | head -1' | tr -d '\r')
-  A pull "$newest" "$dir/out.${newest##*.}" >/dev/null
+  A logcat -d -s JobStats:I AudioPipeline:I FilterWorker:E AndroidRuntime:E WM-WorkerWrapper:I > "$dir/log.txt"
+  # This run's output only: a file that was not there before, from a job that succeeded.
+  made=$(comm -13 <(echo "$before") <(A shell 'ls /sdcard/Movies/Naqi/* /sdcard/Music/Naqi/* 2>/dev/null' | tr -d '\r' | sort))
+  if ! grep -q 'Worker result SUCCESS' "$dir/log.txt" || [ "$(echo "$made" | grep -c .)" -ne 1 ]; then
+    echo "$cfg: FAILED (see $dir/log.txt)"; continue
+  fi
+  A pull "$made" "$dir/out.${made##*.}" >/dev/null
   echo "$cfg: $(grep -o 'SOAK total=[^ ]*' "$dir/log.txt") $(grep -oE '(music gate|fast): [^(]*' "$dir/log.txt" | head -1)"
 done

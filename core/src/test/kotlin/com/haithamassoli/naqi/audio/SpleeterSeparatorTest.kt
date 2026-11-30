@@ -64,6 +64,7 @@ class SpleeterSeparatorTest {
     @Test
     fun zeroMaskSilences() {
         val r = run(tone(S + 100), maskValue = 0f)
+        assertEquals(2 * (S + 100), r.out.size)
         assertTrue(r.out.all { it == 0f })
     }
 
@@ -103,13 +104,27 @@ class SpleeterSeparatorTest {
             if (peak > 0.5f) 0.9f else if (peak > 0.15f) 0.05f else 0f
         })
         // 2 (lead-in before music), 3 (music) and 4 (carry) are separated; 0, 1 and 5 pass through.
+        assertEquals(x.size, r.out.size)
         assertEquals(3, r.inferred)
         assertEquals(3, r.sep.skippedWindows)
-        val inside = 2 * (3 * S + 1_000)
-        assertEquals(0f, r.out[inside], 0f)
-        val passed = 2 * (S / 2)
-        assertEquals(x[passed], r.out[passed], 0f)
-        val passed5 = 2 * (5 * S + 5_000)
-        assertEquals(x[passed5], r.out[passed5], 0f)
+        // Each window's interior, clear of the 2048-frame crossfades: silenced iff separated.
+        for (k in 0..5) {
+            val from = k * S + 4_096
+            val to = minOf((k + 1) * S, frames) - 1
+            val separated = k in 2..4
+            for (f in from until to step 997) {
+                if (separated) assertEquals("window $k frame $f", 0f, r.out[2 * f], 0f)
+                else assertEquals("window $k frame $f", x[2 * f], r.out[2 * f], 0f)
+            }
+        }
+    }
+
+    @Test
+    fun outOfPhaseMusicIsNotFoldedToSilence() {
+        // Left and inverted right: the mono fold is exactly zero, the stereo is not.
+        val frames = S + 1_000
+        val x = FloatArray(2 * frames) { i -> val v = 0.5f * sin(2 * PI * 440 * (i / 2) / 44_100).toFloat(); if (i % 2 == 0) v else -v }
+        val r = run(x, maskValue = 0f, score = { mono, n -> if ((0 until n).any { kotlin.math.abs(mono[it]) > 0.1f }) 0.9f else 0f })
+        assertEquals(2, r.inferred)
     }
 }

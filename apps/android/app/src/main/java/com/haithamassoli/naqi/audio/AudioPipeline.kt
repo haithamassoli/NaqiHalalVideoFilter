@@ -578,7 +578,7 @@ object AudioPipeline {
         jobDir: File,
         demoteWhile: () -> Boolean,
     ) {
-        val pcm = File(jobDir, "audio.pcm")
+        val pcm = File(jobDir, "audio-g2.pcm") // the name is versioned with Checkpoint's audio-g2.json
         val saved = Checkpoint.readAudio(jobDir)
         val stats = saved?.stats ?: AudioDecoder.stats(context, uri, isCancelled).also {
             Checkpoint.writeAudio(jobDir, 0L, it)

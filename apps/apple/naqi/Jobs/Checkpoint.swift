@@ -150,7 +150,9 @@ enum Checkpoint {
     static func segmentURL(_ dir: URL, segment: Int) -> URL {
         dir.appendingPathComponent(String(format: "seg-%03d.mp4", segment))
     }
-    static var audioTrackName: String { "audio.m4a" }
+    /// "-g2": separated under the every-length gate at 0.10. A track from the
+    /// old gate is not resumed into; video work keeps its name and is reused.
+    static var audioTrackName: String { "audio-g2.m4a" }
 
     /// The joined segments — itself a checkpoint, which is why the segments are
     /// deleted the moment it lands. Keeping both would put three full-size temps
