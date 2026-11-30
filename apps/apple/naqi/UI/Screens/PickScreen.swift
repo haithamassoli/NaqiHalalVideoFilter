@@ -152,7 +152,7 @@ struct PickScreen: View {
             set: { if !$0 { linkToDownload = nil } }
         )) {
             if let url = linkToDownload {
-                DownloadSheet(shared: .link(url),
+                DownloadSheet(url: url,
                               initialOps: flow.ops.isValid ? flow.ops : nil,
                               onDismiss: { linkToDownload = nil }) { quality, ops, clip, skipSilence in
                     linkToDownload = nil

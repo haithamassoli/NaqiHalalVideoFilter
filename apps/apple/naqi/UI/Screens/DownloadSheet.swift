@@ -1,16 +1,11 @@
 import SwiftUI
 
-/// What arrived on the share intent or the pick-screen link field.
-enum SharedSource: Sendable, Equatable {
-    case link(String)
-    case file(name: String?)
-}
-
 /// Quality + filters, matching Android `ShareSheet`. Opens immediately — a
 /// network round-trip before the controls would make sharing feel like an
 /// app launch. Metadata discovery happens in the queued download.
 struct DownloadSheet: View {
-    let shared: SharedSource
+    /// The link typed or pasted into the pick screen's field.
+    let url: String
     var initialOps: FilterOps? = nil
     let onDismiss: () -> Void
     /// Quality, filters, «part of the video» (nil = all of it) and «skip silence».
@@ -29,10 +24,7 @@ struct DownloadSheet: View {
     @State private var clipEnd = 0.0
     @AppStorage("naqi.skipSilence") private var skipSilence = false
 
-    private var isLink: Bool {
-        if case .link = shared { true } else { false }
-    }
-    private var audioOnly: Bool { isLink && quality == .audio }
+    private var audioOnly: Bool { quality == .audio }
     /// Only a range that is not the whole thing is a clip. The end thumb at
     /// the max means "to the end", fractional second included: the cut clamps
     /// the rounded-up end to the file.
@@ -61,13 +53,11 @@ struct DownloadSheet: View {
             ScrollView {
                 VStack(spacing: 0) {
                     header
-                    if isLink {
-                        qualityRow
-                            .padding(.top, Naqi.S.s5)
-                        if !lookedUp || durationSec != nil {
-                            clipCard
-                                .padding(.top, Naqi.S.s3)
-                        }
+                    qualityRow
+                        .padding(.top, Naqi.S.s5)
+                    if !lookedUp || durationSec != nil {
+                        clipCard
+                            .padding(.top, Naqi.S.s3)
                     }
                     ProcessingModeSection(selection: $ops.processingMode)
                         .padding(.top, Naqi.S.s5)
@@ -95,8 +85,7 @@ struct DownloadSheet: View {
             defer { withAnimation(Naqi.spring) { lookedUp = true } }
             // NativeExtract caches this for an hour, so the queued download
             // that follows does not extract twice.
-            guard case .link(let url) = shared,
-                  let d = try? await Downloader.extract(url).durationSec, d >= 2 else { return }
+            guard let d = try? await Downloader.extract(url).durationSec, d >= 2 else { return }
             durationSec = Int(d)
             clipEnd = Double(durationSec!)
         }
@@ -121,7 +110,7 @@ struct DownloadSheet: View {
                     HStack {
                         Text(.shareClipLength)
                         Spacer()
-                        Text(Self.time(Int(clipEnd - clipStart)))
+                        Text(clockText(.seconds(Int(clipEnd - clipStart))))
                             .monospacedDigit()
                     }
                     .font(Naqi.F.bodySmall)
@@ -140,42 +129,31 @@ struct DownloadSheet: View {
             HStack {
                 Text(label)
                 Spacer()
-                Text(Self.time(Int(value.wrappedValue))).monospacedDigit()
+                Text(clockText(.seconds(Int(value.wrappedValue)))).monospacedDigit()
             }
             .font(Naqi.F.labelMedium)
             .foregroundStyle(Naqi.C.onSurface)
             Slider(value: value, in: range, step: 1)
                 .tint(Naqi.C.primary)
                 .accessibilityLabel(Text(label))
-                .accessibilityValue(Text(Self.time(Int(value.wrappedValue))))
+                .accessibilityValue(Text(clockText(.seconds(Int(value.wrappedValue)))))
                 .accessibilityIdentifier(id)
         }
     }
 
-    static func time(_ seconds: Int) -> String {
-        Duration.seconds(seconds).formatted(.time(pattern: seconds >= 3600 ? .hourMinuteSecond : .minuteSecond))
-    }
-
     private var header: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(title)
+            Text(String(localized: .shareUntitled))
                 .font(Naqi.F.titleMedium)
                 .foregroundStyle(Naqi.C.onSurface)
                 .lineLimit(2)
-            if case .link(let url) = shared, let host = URL(string: url)?.host {
+            if let host = URL(string: url)?.host {
                 Text(host.replacingOccurrences(of: "www.", with: ""))
                     .font(Naqi.F.bodySmall)
                     .foregroundStyle(Naqi.C.onSurfaceVariant)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private var title: String {
-        switch shared {
-        case .file(let name): name ?? String(localized: .shareUntitled)
-        case .link: String(localized: .shareUntitled)
-        }
     }
 
     private var qualityRow: some View {
@@ -243,16 +221,13 @@ struct DownloadSheet: View {
             }
             .buttonStyle(.plain)
             Button {
-                var next = effectiveOps
-                if audioOnly { next.censor = false }
-                onConfirm(quality, next, clip, audioOnly && skipSilence)
+                onConfirm(quality, effectiveOps, clip, audioOnly && skipSilence)
             } label: {
-                Text(isLink ? .actionDownload : .actionFilter)
+                Text(.actionDownload)
                     .font(Naqi.F.labelLarge)
                     .frame(maxWidth: .infinity, minHeight: 52)
             }
-            .buttonStyle(NaqiPrimaryButtonStyle(enabled: isLink || effectiveOps.isValid))
-            .disabled(!isLink && !effectiveOps.isValid)
+            .buttonStyle(NaqiPrimaryButtonStyle())
             .accessibilityIdentifier("action.download")
         }
     }
@@ -271,6 +246,6 @@ extension DownloadQuality {
 }
 
 #Preview {
-    DownloadSheet(shared: .link("https://youtu.be/dQw4w9WgXcQ"),
+    DownloadSheet(url: "https://youtu.be/dQw4w9WgXcQ",
                   onDismiss: {}, onConfirm: { _, _, _, _ in })
 }
