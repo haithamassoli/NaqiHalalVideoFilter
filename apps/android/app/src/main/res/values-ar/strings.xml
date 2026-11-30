@@ -110,10 +110,12 @@
 
     <!-- Remove-music section. Arabic has no case; a short phrase replaces the English caps. -->
     <string name="opt_section_remove_music">إزالة الموسيقى</string>
-    <!-- Keep-stems rows. The wire values "vocals"/"vocals_other" are NOT localizable and are not resources. -->
-    <string name="opt_keep_vocals_title">الأصوات البشرية فقط</string>
+    <!-- Keep-stems rows. The wire values "vocals"/"vocals_other"/"vocals_fast" are NOT localizable and are not resources. -->
+    <string name="opt_keep_fast_title">سريع: الأصوات البشرية فقط</string>
+    <string name="opt_keep_fast_desc">أسرع بعدة مرات؛ وقد تبقى موسيقى خافتة تحت الكلام.</string>
+    <string name="opt_keep_vocals_title">قوي: الأصوات البشرية فقط</string>
     <string name="opt_keep_vocals_desc">يُبقي الحوار والغناء؛ ويحذف الموسيقى والمؤثرات الصوتية.</string>
-    <string name="opt_keep_vocals_other_title">الأصوات البشرية + المؤثرات</string>
+    <string name="opt_keep_vocals_other_title">قوي: الأصوات البشرية + المؤثرات</string>
     <string name="opt_keep_vocals_other_desc">يُبقي أيضًا المؤثرات الصوتية وأصوات المحيط؛ وقد يتسرّب شيء من الموسيقى.</string>
     <string name="opt_section_cloud">السيرفر</string>
     <string name="opt_cloud_title">استخدام السيرفر للفيديوهات الطويلة</string>

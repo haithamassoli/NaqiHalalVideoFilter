@@ -8,6 +8,7 @@ import android.util.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import com.haithamassoli.naqi.media.requireTrackIndex
+import com.haithamassoli.naqi.model.FilterOps
 import com.haithamassoli.naqi.work.Checkpoint
 import com.haithamassoli.naqi.work.Cloud
 import kotlinx.coroutines.channels.Channel
@@ -134,7 +135,7 @@ object AudioPipeline {
         context: Context,
         uri: Uri,
         isCancelled: () -> Boolean,
-        separator: DemucsSeparator,
+        feed: (FloatArray, Int) -> Unit,
     ): Long = coroutineScope {
         val pcmQ = Channel<Pcm>(DECODE_QUEUE)
         // limitedParallelism(1): MediaCodec and its extractor are serial objects, and this keeps the
@@ -161,7 +162,7 @@ object AudioPipeline {
         try {
             for (b in pcmQ) { // rethrows the decoder's own cause when it closed with one
                 val tFeed = System.nanoTime()
-                separator.feed(b.buf, b.n)
+                feed(b.buf, b.n)
                 feedNs += System.nanoTime() - tFeed
             }
         } finally {
@@ -282,6 +283,10 @@ object AudioPipeline {
         jobDir: File? = null,
         demoteWhile: () -> Boolean = { false },
     ) = withContext(Dispatchers.Default) {
+        if (keepStems == FilterOps.KEEP_FAST) {
+            removeMusicFast(context, uri, tempM4a, onProgress, isCancelled, demoteWhile)
+            return@withContext
+        }
         // Long sources try the server first; any failure there lands back here, on the phone.
         if (Cloud.removeMusic(context, uri, keepStems, tempM4a, onProgress, isCancelled)) return@withContext
         if (jobDir != null) {
@@ -296,7 +301,9 @@ object AudioPipeline {
 
         val keepOther = keepStems == "vocals_other"
         val tOpen = System.nanoTime()
-        val gate = MusicGate.openIfLong(context, estFrames) // null => separate everything
+        // Every length since the Fast/Strong split: YAMNet can miss quiet music under speech, which
+        // only the ±2-chunk dilation covers. Null => separate everything.
+        val gate = MusicGate.open(context)
         val tGate = System.nanoTime()
         try {
             // A4: the session copies only the kept stems out of ORT, so it is built from the same set the
@@ -347,7 +354,7 @@ object AudioPipeline {
                             musicScore = gate?.let { it::score },
                             emit = { buf, n -> encQ.trySendBlocking(Pcm(buf.copyOf(2 * n), n)).getOrThrow() },
                         )
-                        val decodeNs = feedFromDecoder(context, uri, isCancelled, separator)
+                        val decodeNs = feedFromDecoder(context, uri, isCancelled, separator::feed)
                         separator.finish()
                         // The stats pass no longer decodes the whole track (A3), so this is where an
                         // undecodable stream is finally provable — and it costs nothing, since an empty
@@ -364,6 +371,75 @@ object AudioPipeline {
                     onProgress(100)
                 } finally {
                     runCatching { writer.close() } // safe after finish or on error; don't mask the original throw
+                }
+            }
+        } finally {
+            runCatching { gate?.close() }
+        }
+    }
+
+    /**
+     * The Fast mode: decode → YAMNet gate → Spleeter vocals → AAC, streamed like [removeMusic]. No stats
+     * pass (Spleeter levels each window itself) and no server.
+     *
+     * ponytail: no resume. A long film killed mid-run starts its audio over; Spleeter runs several times
+     * faster than htdemucs, so that costs minutes where htdemucs' resume saves hours. Add a PCM scratch
+     * like [removeMusicResumable] if a kill on a Fast film is ever reported.
+     */
+    private suspend fun removeMusicFast(
+        context: Context,
+        uri: Uri,
+        tempM4a: File,
+        onProgress: (Int) -> Unit,
+        isCancelled: () -> Boolean,
+        demoteWhile: () -> Boolean,
+    ) {
+        val estFrames = AudioDecoder.estimateFrames(context, uri)
+        var lastPct = 2
+        onProgress(lastPct)
+        val gate = MusicGate.open(context) // null => separate everything
+        try {
+            SpleeterSession(context).use { session ->
+                val writer = AacWriter(tempM4a, firstAudioPtsUs(context, uri))
+                try {
+                    coroutineScope {
+                        // Egress on its own lane, as in removeMusic.
+                        val encQ = Channel<Pcm>(ENCODE_QUEUE)
+                        launch(Dispatchers.IO.limitedParallelism(1)) {
+                            try {
+                                for (b in encQ) writer.write(b.buf, b.n)
+                                writer.finish()
+                            } finally {
+                                encQ.cancel()
+                            }
+                        }
+                        val s = SpleeterSeparator(
+                            estimatedFrames = estFrames,
+                            infer = session::infer,
+                            onChunk = { done, total ->
+                                val pct = 2 + 96 * done / total
+                                if (pct != lastPct) { lastPct = pct; onProgress(pct) }
+                                thermalYield(context, isCancelled, demoteWhile)
+                            },
+                            musicScore = gate?.let { it::score },
+                            emit = { buf, n -> encQ.trySendBlocking(Pcm(buf.copyOf(2 * n), n)).getOrThrow() },
+                        )
+                        val t0 = System.nanoTime()
+                        val decodeNs = feedFromDecoder(context, uri, isCancelled, s::feed)
+                        s.finish()
+                        if (s.framesFed == 0L) error("Could not decode any audio from this video.")
+                        Log.i(
+                            TAG,
+                            "fast: skipped ${s.skippedWindows}/${s.windowsDone} windows, ${s.framesFed} frames in " +
+                                "${(System.nanoTime() - t0) / 1_000_000}ms (ort=${s.inferNs / 1_000_000}ms " +
+                                "dsp=${s.dspNs / 1_000_000}ms gate=${s.gateNs / 1_000_000}ms " +
+                                "decode=${decodeNs / 1_000_000}ms nonFinite=${s.nonFinite})",
+                        )
+                        encQ.close()
+                    }
+                    onProgress(100)
+                } finally {
+                    runCatching { writer.close() }
                 }
             }
         } finally {
@@ -531,7 +607,7 @@ object AudioPipeline {
             // "whether removeMusicResumable behaves like removeMusic" as still unknown after a year, and
             // this path being un-instrumented is how it stayed that way.
             val tOpen = System.nanoTime()
-            val gate = MusicGate.openIfLong(context, estFrames) // null => separate everything
+            val gate = MusicGate.open(context) // null => separate everything
             val tGate = System.nanoTime()
             try {
                 HtdemucsSession(context, DemucsSeparator.keptStems(keepOther)).use { session ->
@@ -579,7 +655,7 @@ object AudioPipeline {
                         // int16 scratch (~1 s over a whole film), not an AAC encode, so there is no
                         // egress half worth moving — the one AAC pass runs at the end, in [encodePcm].
                         // Skipped chunks still cost ~0; the ring fills from real input either way.
-                        val decodeNs = feedFromDecoder(context, uri, isCancelled, separator)
+                        val decodeNs = feedFromDecoder(context, uri, isCancelled, separator::feed)
                         separator.finish()
                         if (separator.framesFed == 0L) error("Could not decode any audio from this video.")
                         logRun(

@@ -603,7 +603,7 @@ class DemucsSeparator(
          * spurious separation costs one chunk of wall clock. Set it to 0f to get the old one-tier
          * dilation back — that is the whole revert.
          */
-        private const val DILATE2_MIN_SCORE = 0.02f
+        internal const val DILATE2_MIN_SCORE = 0.02f
 
         /** Scores kept for the ±[DILATE] window; anything above `2*DILATE + 1` (=5) works. */
         private const val GATE_RING = 8

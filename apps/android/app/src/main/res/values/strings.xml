@@ -127,10 +127,12 @@
 
     <!-- Remove-music section. -->
     <string name="opt_section_remove_music">Remove music</string>
-    <!-- Keep-stems rows. The wire values "vocals"/"vocals_other" are NOT localizable and are not resources. -->
-    <string name="opt_keep_vocals_title">Voices only</string>
+    <!-- Keep-stems rows. The wire values "vocals"/"vocals_other"/"vocals_fast" are NOT localizable and are not resources. -->
+    <string name="opt_keep_fast_title">Fast: voices only</string>
+    <string name="opt_keep_fast_desc">Several times faster; quiet music under speech may remain.</string>
+    <string name="opt_keep_vocals_title">Strong: voices only</string>
     <string name="opt_keep_vocals_desc">Keeps dialogue and singing; drops music and sound effects.</string>
-    <string name="opt_keep_vocals_other_title">Voices + sounds</string>
+    <string name="opt_keep_vocals_other_title">Strong: voices + sounds</string>
     <string name="opt_keep_vocals_other_desc">Also keeps sound effects and ambience; some music may leak.</string>
     <string name="opt_section_cloud">Server</string>
     <string name="opt_cloud_title">Use the server for long videos</string>

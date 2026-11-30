@@ -38,6 +38,13 @@ class EtaTest {
     }
 
     @Test
+    fun fastMusicIsQuotedAtItsOwnFactor() {
+        val fast = music.copy(keepStems = FilterOps.KEEP_FAST)
+        assertEquals(10_000L, Eta.estimateMs(100_000L, fast))
+        assertEquals(38_000L, Eta.estimateMs(100_000L, both.copy(keepStems = FilterOps.KEEP_FAST)))
+    }
+
+    @Test
     fun combinedCostsMoreThanEitherOpAlone() {
         assertTrue(Eta.estimateMs(HOUR, both) > Eta.estimateMs(HOUR, censor))
         assertTrue(Eta.estimateMs(HOUR, both) > Eta.estimateMs(HOUR, music))

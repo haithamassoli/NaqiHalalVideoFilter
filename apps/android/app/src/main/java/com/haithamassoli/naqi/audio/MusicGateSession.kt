@@ -9,11 +9,14 @@ import com.haithamassoli.naqi.ml.NaqiModel
 import com.haithamassoli.naqi.ml.imageSessionOptions
 
 // The Android half of [MusicGate]: where the YAMNet session comes from. The gate's policy lives in core.
-// Extensions on the companion so call sites keep reading `MusicGate.openIfLong(...)`.
+// An extension on the companion so call sites read `MusicGate.open(context)`.
 
 private const val TAG = "MusicGate"
 
 private val env: OrtEnvironment by lazy { OrtEnvironment.getEnvironment() }
+
+/** Debug hook (`--ez music_gate false` on the autorun intent): [open] returns null. Process-wide. */
+@Volatile var gateOffForBench = false
 
 /**
  * Open the gate, or **null when it cannot be opened** — the model is not installed (the asset is
@@ -22,6 +25,7 @@ private val env: OrtEnvironment by lazy { OrtEnvironment.getEnvironment() }
  * the only safe failure for a gate whose job is deciding what NOT to process.
  */
 fun MusicGate.Companion.open(context: Context): MusicGate? {
+    if (gateOffForBench) return null
     val file = ModelSmoke.modelFile(context, NaqiModel.YAMNET)
     if (file == null) {
         Log.w(TAG, "yamnet not installed — separating every chunk (A1 disabled)")
@@ -46,7 +50,3 @@ fun MusicGate.Companion.open(context: Context): MusicGate? {
     }.onFailure { Log.w(TAG, "yamnet session failed — separating every chunk (A1 disabled)", it) }
         .getOrNull()
 }
-
-/** [open] only for audio of [MusicGate.LONG_FRAMES] or more ([estFrames] at 44.1 kHz). Null = separate everything. */
-fun MusicGate.Companion.openIfLong(context: Context, estFrames: Long): MusicGate? =
-    if (estFrames >= MusicGate.LONG_FRAMES) open(context) else null

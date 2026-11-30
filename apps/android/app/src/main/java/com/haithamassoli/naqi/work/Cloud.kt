@@ -1,6 +1,7 @@
 package com.haithamassoli.naqi.work
 
 import android.content.Context
+import com.haithamassoli.naqi.model.FilterOps
 import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
@@ -63,7 +64,8 @@ internal object Cloud {
         onProgress: (Int) -> Unit, isCancelled: () -> Boolean,
     ): Boolean {
         val durationMs = context.containerDurationMs(uri)
-        if (!eligible(context, durationMs)) return false
+        // Fast is Spleeter on the phone; the server only runs htdemucs.
+        if (keepStems == FilterOps.KEEP_FAST || !eligible(context, durationMs)) return false
         val track = File(out.parentFile, "cloud-audio")
         return attempt("music", out) {
             // The audio track alone (~60 MB/h) when MediaMuxer can carry it; otherwise the whole source,

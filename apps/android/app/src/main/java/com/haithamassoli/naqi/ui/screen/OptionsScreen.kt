@@ -276,6 +276,12 @@ internal fun FilterOptions(ops: FilterOps, onOpsChange: (FilterOps) -> Unit) {
         SectionHeader(stringResource(R.string.opt_section_remove_music))
         NaqiCard(contentPadding = 0.dp) {
             KeepStemsOption(
+                title = stringResource(R.string.opt_keep_fast_title),
+                desc = stringResource(R.string.opt_keep_fast_desc),
+                selected = ops.keepStems == FilterOps.KEEP_FAST,
+            ) { onOpsChange(ops.copy(keepStems = FilterOps.KEEP_FAST)) }
+            NaqiRowDivider()
+            KeepStemsOption(
                 title = stringResource(R.string.opt_keep_vocals_title),
                 desc = stringResource(R.string.opt_keep_vocals_desc),
                 selected = ops.keepStems == "vocals",
@@ -450,7 +456,7 @@ private fun SliderRow(title: String, desc: String, value: Int, onChange: (Int) -
     }
 }
 
-/** "vocals" / "vocals_other" are wire values read straight by the worker — never localize or rename them. */
+/** "vocals" / "vocals_other" / [FilterOps.KEEP_FAST] are wire values read straight by the worker — never localize or rename them. */
 @Composable
 private fun KeepStemsOption(title: String, desc: String, selected: Boolean, onSelect: () -> Unit) {
     val cs = MaterialTheme.colorScheme

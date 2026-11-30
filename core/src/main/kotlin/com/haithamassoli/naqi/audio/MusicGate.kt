@@ -151,10 +151,15 @@ class MusicGate(
          * the empty middle of that distribution — which is what makes the choice not delicate. Move it DOWN
          * if a QA clip ever keeps music; the cost of down is wall clock, the cost of up is the product.
          *
+         * **Moved down to 0.10 when the gate went to every length.** The 4:29 vlog (`vlog45.webm`) keeps
+         * ~1 s of audible music at 228.8–233.8 s through the gate: two chunks of a quiet bed scoring 0.130
+         * and 0.111. At 0.10 both are separated, still ~4x above the loudest non-music measured (white
+         * noise, 0.024), for 49/116 chunks skipped instead of 56 on that clip (`docs/bench/music-modes.md`).
+         *
          * Not private since C1: [DemucsSeparator] holds SCORES in its dilation ring and so has to apply
          * this itself.
          */
-        internal const val THRESHOLD = 0.15f
+        internal const val THRESHOLD = 0.10f
 
         /** -60 dBFS peak. Below this a chunk is silence and needs no model at all. */
         private const val SILENCE_PEAK = 0.001f
