@@ -63,10 +63,10 @@ final class FrameSampler: @unchecked Sendable {
     private let reader: TrackReader
     private let sourceTransform: CGAffineTransform
     private let gateEnabled: Bool
-    private let gateStride: Int
-    private let slotIntervalUs: Int64
+    private static let slotIntervalUs = Int64(1_000_000 / AnalyzeConstants.sampleFPS)
     private let endUs: Int64
-    private var nextSlotUs: Int64
+    /// The grid anchors to the first decoded frame.
+    private var nextSlotUs = Int64.min
     private var stats = Stats()
 
     /// Resolved on the first decoded frame, when the crop rect is known.
@@ -88,30 +88,19 @@ final class FrameSampler: @unchecked Sendable {
     /// - Parameters:
     ///   - transform: the **source** transform; the detector-space one is
     ///     derived once the downscaled size is known.
-    ///   - startMs/endMs: analyze window for the segmented route (§8.5). A
-    ///     windowed pass anchors the sample grid to `startMs`, so segment N
-    ///     samples the same timestamps after a resume.
+    ///   - endMs: stops sampling at this source time, so a test can read a
+    ///     short prefix. The analyze pass itself is never windowed.
     init(track: AVAssetTrack,
          transform: VideoTransform,
-         fps: Double = AnalyzeConstants.sampleFPS,
-         gateEvery: Int = AnalyzeConstants.gateStride,
          gateEnabled: Bool = true,
-         startMs: Int64 = 0,
          endMs: Int64 = .max) throws {
         reader = try TrackReader.decodedVideo(track: track)
         sourceTransform = transform.toUpright
         self.gateEnabled = gateEnabled
-        gateStride = max(1, gateEvery)
-        slotIntervalUs = max(1, Int64(1_000_000 / fps))
         endUs = endMs == .max ? .max : endMs * 1000
-
-        let windowed = startMs > 0 || endMs != .max
-        nextSlotUs = windowed ? startMs * 1000 : .min
-        if windowed {
-            reader.reader.timeRange = CMTimeRange(
-                start: CMTime(value: startMs, timescale: 1000),
-                duration: endMs == .max ? .positiveInfinity
-                                        : CMTime(value: endMs - startMs, timescale: 1000))
+        if endMs != .max {
+            reader.reader.timeRange = CMTimeRange(start: .zero,
+                                                  duration: CMTime(value: endMs, timescale: 1000))
         }
     }
 
@@ -166,20 +155,19 @@ final class FrameSampler: @unchecked Sendable {
             let pts = CMSampleBufferGetPresentationTimeStamp(sb)
             guard pts.isNumeric else { continue }
             let ptsUs = pts.convertScale(1_000_000, method: .default).value
-            // The grid anchors to the first decoded frame on a full pass.
             if nextSlotUs == .min { nextSlotUs = ptsUs }
             // Trust the sample's own pts, not EOS: decode order != display order.
             if ptsUs >= endUs { return nil }
             guard ptsUs >= nextSlotUs else { continue }
             // Advance before the image guard, and resync after a decode gap —
             // both exactly as Android (§1.2 step 9).
-            nextSlotUs += slotIntervalUs
-            if nextSlotUs <= ptsUs { nextSlotUs = ptsUs + slotIntervalUs }
+            nextSlotUs += Self.slotIntervalUs
+            if nextSlotUs <= ptsUs { nextSlotUs = ptsUs + Self.slotIntervalUs }
 
             guard let src = CMSampleBufferGetImageBuffer(sb) else { continue }
             // Evaluated before the increment, so the gate fires on emitted
             // frames 0, 2, 4, … = exactly 5 fps at 10/2.
-            let wantGate = gateEnabled && stats.emitted % gateStride == 0
+            let wantGate = gateEnabled && stats.emitted % AnalyzeConstants.gateStride == 0
             let frame = try convert(src, ptsMs: ptsUs / 1000, wantGate: wantGate)
             stats.emitted += 1
             if wantGate { stats.gated += 1 }
