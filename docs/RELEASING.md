@@ -22,7 +22,7 @@ gh release create apple-v1.0.0 --latest=false Naqi-1.0.0.dmg
 
 ### Android
 
-Bump `versionName` and `versionCode` in `apps/android/app/build.gradle.kts` through a pull request into `main` and wait for the Android workflow (`.github/workflows/android.yml`) to pass on the merge commit. Then, from that commit:
+Bump `versionName` and `versionCode` in `apps/android/app/build.gradle.kts` through a pull request into `main`. In the same pull request, rewrite both release-notes files for the new version: `apps/android/app/src/main/res/raw/whats_new.txt` (English) and `apps/android/app/src/main/res/raw-ar/whats_new.txt` (Arabic), one `•` bullet per line and the same bullets in both. The app shows them once after it updates to a new `versionCode` (`update/WhatsNew.kt`), so stale notes would describe the previous release; `WhatsNewTest` fails if either file has no bullets or the two counts differ. Wait for the Android workflow (`.github/workflows/android.yml`) to pass on the merge commit. Then, from that commit:
 
 ```sh
 git checkout main && git pull --ff-only
