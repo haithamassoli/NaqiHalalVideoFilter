@@ -115,13 +115,14 @@ async function run({ file, ops, target }: Extract<ToWorker, { type: 'start' }>):
     }
 
     const audio = await planAudio(input, ops.removeMusic);
+    const opusVocals = audio?.mode === 'music' && audio.codec === 'opus';
     const format = pickFormat({
       videoCodec: reencode?.codec ?? video?.codec ?? null,
       copiedMatrix: video && !reencode ? await video.getTransformationMatrix() : null,
-      opusVocals: audio?.mode === 'music' && audio.codec === 'opus',
+      opusVocals,
       inMemory: target.kind === 'buffer',
     });
-    if (audio?.mode === 'music' && audio.codec === 'opus') {
+    if (opusVocals) {
       notice(
         `This browser cannot encode AAC audio, so the audio is Opus${format instanceof WebMOutputFormat ? ' and the file is WebM (.webm)' : ''}.`,
       );
