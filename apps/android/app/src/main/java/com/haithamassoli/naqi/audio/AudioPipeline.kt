@@ -174,6 +174,32 @@ object AudioPipeline {
     }
 
     /**
+     * perf-plan-v5 C10's egress half — see [feedFromDecoder] for the ingress half and for why neither
+     * changes a byte of the output. [writer] is constructed and closed by the caller on its own thread;
+     * every `write`/`finish` runs on the one IO lane launched here, and `launch` plus this scope's join
+     * are the two happens-before edges that make that safe. [produce] gets the `emit` a separator hands
+     * its output to. Closing the queue once it returns ends the lane's loop, which then calls
+     * `writer.finish()`; this scope joins it before returning, so the caller cannot close the writer
+     * under it.
+     */
+    private suspend fun encodeOnLane(
+        writer: AacWriter,
+        produce: suspend (emit: (FloatArray, Int) -> Unit) -> Unit,
+    ) = coroutineScope {
+        val encQ = Channel<Pcm>(ENCODE_QUEUE)
+        launch(Dispatchers.IO.limitedParallelism(1)) {
+            try {
+                for (b in encQ) writer.write(b.buf, b.n)
+                writer.finish()
+            } finally {
+                encQ.cancel() // unpark a separator blocked in emit if this side died
+            }
+        }
+        produce { buf, n -> encQ.trySendBlocking(Pcm(buf.copyOf(2 * n), n)).getOrThrow() }
+        encQ.close()
+    }
+
+    /**
      * PRD "Thermal: chunked work yields between segments; no hard fail on throttle, just slower."
      * Called between htdemucs chunks — the only natural seam, since one chunk is an uninterruptible
      * ONNX run. Blocking sleep is the point: the CPU must go idle for the SoC to shed heat, and this
@@ -317,21 +343,7 @@ object AudioPipeline {
                     var yieldNs = 0L
                     // Reset AFTER thermalYield, so a throttle pause is not billed to the next chunk.
                     var tChunk = System.nanoTime()
-                    coroutineScope {
-                        // perf-plan-v5 C10's egress half — see [feedFromDecoder] for the ingress half
-                        // and for why neither changes a byte of the output. The writer is CONSTRUCTED
-                        // above and CLOSED in the finally below, both on this thread; every
-                        // `write`/`finish` runs on the one IO lane launched here, and `launch` plus this
-                        // scope's join are the two happens-before edges that make that safe.
-                        val encQ = Channel<Pcm>(ENCODE_QUEUE)
-                        launch(Dispatchers.IO.limitedParallelism(1)) {
-                            try {
-                                for (b in encQ) writer.write(b.buf, b.n)
-                                writer.finish()
-                            } finally {
-                                encQ.cancel() // unpark a separator blocked in emit if this side died
-                            }
-                        }
+                    encodeOnLane(writer) { emit ->
                         val separator = DemucsSeparator(
                             keepOther = keepOther,
                             mean = stats.mean,
@@ -352,7 +364,7 @@ object AudioPipeline {
                                 yieldNs += tChunk - tYield // M2: Thread.sleep plus one thermal binder call
                             },
                             musicScore = gate?.let { it::score },
-                            emit = { buf, n -> encQ.trySendBlocking(Pcm(buf.copyOf(2 * n), n)).getOrThrow() },
+                            emit = emit,
                         )
                         val decodeNs = feedFromDecoder(context, uri, isCancelled, separator::feed)
                         separator.finish()
@@ -364,9 +376,6 @@ object AudioPipeline {
                             separator, estFrames, decodeNs = decodeNs, yieldNs = yieldNs,
                             sessionCreateNs = sessionCreateNs, gateOpenNs = tGate - tOpen,
                         )
-                        // Ends the encoder's loop, which then calls writer.finish(); this scope joins it
-                        // before returning, so the finally below cannot close the writer under it.
-                        encQ.close()
                     }
                     onProgress(100)
                 } finally {
@@ -402,17 +411,7 @@ object AudioPipeline {
             SpleeterSession(context).use { session ->
                 val writer = AacWriter(tempM4a, firstAudioPtsUs(context, uri))
                 try {
-                    coroutineScope {
-                        // Egress on its own lane, as in removeMusic.
-                        val encQ = Channel<Pcm>(ENCODE_QUEUE)
-                        launch(Dispatchers.IO.limitedParallelism(1)) {
-                            try {
-                                for (b in encQ) writer.write(b.buf, b.n)
-                                writer.finish()
-                            } finally {
-                                encQ.cancel()
-                            }
-                        }
+                    encodeOnLane(writer) { emit ->
                         val s = SpleeterSeparator(
                             estimatedFrames = estFrames,
                             infer = session::infer,
@@ -422,7 +421,7 @@ object AudioPipeline {
                                 thermalYield(context, isCancelled, demoteWhile)
                             },
                             musicScore = gate?.let { it::score },
-                            emit = { buf, n -> encQ.trySendBlocking(Pcm(buf.copyOf(2 * n), n)).getOrThrow() },
+                            emit = emit,
                         )
                         val t0 = System.nanoTime()
                         val decodeNs = feedFromDecoder(context, uri, isCancelled, s::feed)
@@ -435,7 +434,6 @@ object AudioPipeline {
                                 "dsp=${s.dspNs / 1_000_000}ms gate=${s.gateNs / 1_000_000}ms " +
                                 "decode=${decodeNs / 1_000_000}ms nonFinite=${s.nonFinite})",
                         )
-                        encQ.close()
                     }
                     onProgress(100)
                 } finally {
