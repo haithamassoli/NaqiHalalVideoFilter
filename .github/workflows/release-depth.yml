@@ -1,7 +1,8 @@
 # Goes red when desktop releases have pushed the newest Android release out of the 10 newest, the only ones
 # older Android builds read (docs/RELEASING.md, "Page depth"). release-windows.yml runs the same guard before it
 # publishes; this is the alarm afterwards, for what is still published by hand (Apple releases, a release
-# created or edited on github.com).
+# created or edited on github.com). It also tests android-release-guard.sh, the check to run before an
+# Android release (docs/RELEASING.md, "Android").
 name: Release depth
 
 on:
@@ -11,6 +12,7 @@ on:
   pull_request:
     paths:
       - .github/scripts/release-depth*.sh
+      - .github/scripts/android-release-guard*.sh
       - .github/workflows/release-depth.yml
 
 permissions:
@@ -29,6 +31,9 @@ jobs:
 
       - name: Test the guard
         run: .github/scripts/release-depth.test.sh
+
+      - name: Test the Android release guard
+        run: .github/scripts/android-release-guard.test.sh
 
       - name: Newest Android release within the 10 newest
         if: github.event_name != 'pull_request'
