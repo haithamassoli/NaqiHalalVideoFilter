@@ -46,7 +46,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.input.ImeAction
@@ -427,23 +426,5 @@ private fun PickVideoCard(picked: Boolean, fileName: String?, onClick: () -> Uni
                 color = cs.onSurfaceVariant,
             )
         }
-    }
-}
-
-/** The mark, shown once on the about screen rather than above every visit to the pick screen. */
-@Composable
-internal fun Wordmark() {
-    Column(
-        Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        // The mark is the bowl of ن with a play triangle for its dot. It stands alone: the top bar
-        // right above it already carries the name, so a wordmark here only said it twice.
-        Icon(
-            painterResource(R.drawable.ic_naqi_mark),
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(56.dp),
-        )
     }
 }
