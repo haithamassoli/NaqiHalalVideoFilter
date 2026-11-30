@@ -7,7 +7,7 @@ struct AboutScreen: View {
         ScrollView {
             ReadableColumn {
                 VStack(alignment: .leading, spacing: Naqi.S.s5) {
-                    wordmark
+                    Wordmark()
                     NaqiCard {
                         Text(.aboutVersion(Self.shortVersion, Self.build))
                             .font(Naqi.F.bodyMedium)
@@ -96,23 +96,6 @@ struct AboutScreen: View {
         #endif
     }
 
-    private var wordmark: some View {
-        VStack(spacing: Naqi.S.s2) {
-            NaqiMark().fill(Naqi.C.primary).frame(width: 56, height: 56)
-            Text(.pickWordmarkAr)
-                .font(Naqi.F.display)
-                .foregroundStyle(Naqi.C.primary)
-            Text(.pickWordmarkLatin)
-                .font(Naqi.F.titleMedium)
-                .foregroundStyle(Naqi.C.onSurfaceVariant)
-            Text(.pickTagline)
-                .font(Naqi.F.bodySmall)
-                .foregroundStyle(Naqi.C.onSurfaceVariant)
-                .padding(.top, Naqi.S.s2)
-        }
-        .multilineTextAlignment(.center)
-        .frame(maxWidth: .infinity)
-    }
 
     static var shortVersion: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"

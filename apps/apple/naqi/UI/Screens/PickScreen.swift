@@ -173,19 +173,7 @@ struct PickScreen: View {
 
     private var brandPanel: some View {
         VStack(spacing: Naqi.S.s2) {
-            NaqiMark().fill(Naqi.C.primary).frame(width: 56, height: 56)
-            Text(.pickWordmarkAr)
-                .font(Naqi.F.display)
-                .foregroundStyle(Naqi.C.primary)
-            // The gap exists because the ن of نقي drops a dot below its
-            // baseline and the Latin line would otherwise sit in it.
-            Text(.pickWordmarkLatin)
-                .font(Naqi.F.titleMedium)
-                .foregroundStyle(Naqi.C.onSurfaceVariant)
-            Text(.pickTagline)
-                .font(Naqi.F.bodySmall)
-                .foregroundStyle(Naqi.C.onSurfaceVariant)
-                .padding(.top, Naqi.S.s2)
+            Wordmark()
             TrustSeal().padding(.top, Naqi.S.s4)
         }
         .multilineTextAlignment(.center)
