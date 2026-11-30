@@ -710,11 +710,6 @@ object Downloader {
         )
     }
 
-    /** Kill a running download by the id its [download] call was given. */
-    fun cancel(processId: String) {
-        runCatching { YoutubeDL.getInstance().destroyProcessById(processId) }
-    }
-
     /**
      * Is this the app's own quarantined download rather than a file the user picked or shared?
      *

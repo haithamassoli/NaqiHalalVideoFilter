@@ -107,7 +107,6 @@ object NaqiTokens {
     val space4 = 16.dp
     val space5 = 24.dp
     val space6 = 32.dp
-    val space7 = 48.dp
     val radiusButton = 20.dp
     val shapeCard = RoundedCornerShape(24.dp)
     val shapeButton = RoundedCornerShape(radiusButton)
@@ -161,9 +160,9 @@ private val NaqiTypography by lazy {
 }
 
 @Composable
-fun NaqiTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+fun NaqiTheme(content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = if (darkTheme) DarkColors else LightColors,
+        colorScheme = if (isSystemInDarkTheme()) DarkColors else LightColors,
         typography = NaqiTypography,
         content = content,
     )

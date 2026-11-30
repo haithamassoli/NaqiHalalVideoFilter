@@ -22,7 +22,6 @@ import json
 import os
 import resource
 import subprocess
-import sys
 import time
 from pathlib import Path
 
@@ -48,8 +47,6 @@ HT_STRIDE = 103_194
 HT_MAX_SHIFT = 22_050
 HT_NFFT = 4096
 HT_HOP = 1024
-HT_BINS = 2048
-HT_LE = 112
 HT_VOCALS = 3
 HT_THREADS = min(os.cpu_count() or 6, 6)
 
@@ -118,17 +115,6 @@ def mono_mix(x: np.ndarray) -> np.ndarray:
     if x.ndim == 1:
         return x
     return 0.5 * (x[0] + x[1])
-
-
-def to_stereo(x: np.ndarray) -> np.ndarray:
-    x = np.asarray(x, np.float32)
-    if x.ndim == 1:
-        return np.stack([x, x])
-    if x.shape[0] == 2:
-        return x
-    if x.shape[-1] == 2:
-        return x.T
-    raise ValueError(f"bad audio shape {x.shape}")
 
 
 def load_wav(path: Path, sr: int = SR) -> np.ndarray:
@@ -476,9 +462,6 @@ class Yamnet:
     def music_score(self, wave16: np.ndarray) -> float:
         s = self.scores(wave16)
         return float(s[YAM_MUSIC].max())
-
-    def speech_score(self, wave16: np.ndarray) -> float:
-        return float(self.scores(wave16)[YAM_SPEECH])
 
     def residual_music_seconds(self, stereo_or_mono: np.ndarray, sr: int = SR) -> dict:
         """Non-overlapping 0.975 s frames (plan §5.2 A3 judge, YAMNet as judge)."""

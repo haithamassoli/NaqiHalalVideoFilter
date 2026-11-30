@@ -10,10 +10,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -29,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -132,11 +134,9 @@ fun AboutScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 onClick = { uriHandler.openUri(feedbackMailto(feedbackSubject)) },
             )
 
-            if (System.currentTimeMillis() >= DOWNLOADER_VISIBLE_FROM) {
-                Spacer(Modifier.height(NaqiTokens.space5))
-                SectionHeader(stringResource(R.string.about_eyebrow_downloader))
-                NaqiCard { DownloaderCard() }
-            }
+            Spacer(Modifier.height(NaqiTokens.space5))
+            SectionHeader(stringResource(R.string.about_eyebrow_downloader))
+            NaqiCard { DownloaderCard() }
 
             Spacer(Modifier.height(NaqiTokens.space5))
             SectionHeader(stringResource(R.string.pick_diag_title))
@@ -188,6 +188,24 @@ fun AboutScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
+/** The mark, shown once on the about screen rather than above every visit to the pick screen. */
+@Composable
+private fun Wordmark() {
+    Column(
+        Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        // The mark is the bowl of ن with a play triangle for its dot. It stands alone: the top bar
+        // right above it already carries the name, so a wordmark here only said it twice.
+        Icon(
+            painterResource(R.drawable.ic_naqi_mark),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(56.dp),
+        )
+    }
+}
+
 private const val REPO_URL = "https://github.com/haithamassoli/NaqiHalalVideoFilter"
 private const val FEEDBACK_EMAIL = "haitham.b.assoli@gmail.com"
 
@@ -228,21 +246,7 @@ private fun LinkCard(title: String, desc: String, onClick: () -> Unit) {
     }
 }
 
-/**
- * The downloader section is hidden until 2026-08-28 (2026-08-14 + two weeks).
- *
- * ponytail: a date constant, not a build flag or a remote toggle — the hide has a known end and the
- * build that carries it will still be installed then. Delete the constant and its `if` to bring the
- * section back for good.
- */
-private const val DOWNLOADER_VISIBLE_FROM = 1_787_875_200_000L
-
-/**
- * yt-dlp's installed version and the button that replaces it with the current nightly release.
- *
- * Its own composable so that the state and the version read cost nothing while the section is
- * hidden — see [DOWNLOADER_VISIBLE_FROM].
- */
+/** yt-dlp's installed version and the button that replaces it with the current nightly release. */
 @Composable
 private fun DownloaderCard() {
     val context = LocalContext.current

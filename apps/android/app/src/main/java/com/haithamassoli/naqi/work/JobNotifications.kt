@@ -22,7 +22,7 @@ import java.util.UUID
 
 /** Notification channel + ForegroundInfo for the filtering job, and the done notification. */
 internal object JobNotifications {
-    const val CHANNEL_ID = "filter_jobs"
+    private const val CHANNEL_ID = "filter_jobs"
     private const val NOTIF_ID = 1001
 
     /** Separate id: the ongoing FGS notification is torn down when the worker returns. */
@@ -38,7 +38,7 @@ internal object JobNotifications {
     const val EXTRA_DELETE_ORIGINAL = "delete_original_uri"
     const val EXTRA_DELETE_NAME = "delete_original_name"
 
-    fun ensureChannel(context: Context) {
+    private fun ensureChannel(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java)
         if (nm.getNotificationChannel(CHANNEL_ID) == null) {
             nm.createNotificationChannel(

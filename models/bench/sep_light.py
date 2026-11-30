@@ -19,7 +19,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import os
 import resource
 import subprocess
 import sys
@@ -27,7 +26,6 @@ import time
 from pathlib import Path
 
 import numpy as np
-import onnxruntime as ort
 import soundfile as sf
 
 HERE = Path(__file__).resolve().parent

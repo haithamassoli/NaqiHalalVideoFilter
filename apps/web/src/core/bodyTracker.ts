@@ -41,14 +41,10 @@ export class BodyTracker {
   private live: FaceTrack[] = [];
   private emitted: FaceTrackEdl[] = [];
   private nextId = 0;
-  private sparedCount = 0;
   /** The previous sample. At 10 fps anything that first shows up now may have been on screen since then. */
   private lastPtsMs: number | null = null;
   private shotStartMs = 0;
   readonly fallbackIntervals: Span[] = [];
-  frameCount = 0;
-  detectionCount = 0;
-  cutCount = 0;
 
   constructor(private readonly who: string) {}
 
@@ -65,8 +61,6 @@ export class BodyTracker {
     opts: BodyFrameOptions = {},
   ): Promise<void> {
     const { sceneCut = false, vote = null, masks = [] } = opts;
-    this.frameCount++;
-    this.detectionCount += people.length;
     // A cut happened somewhere after the previous sample, so the new shot starts just after it and the
     // old shot's tracks keep their last box up to this sample.
     let since: number;
@@ -79,7 +73,6 @@ export class BodyTracker {
     if (sceneCut) {
       for (const t of this.live) this.emit(t, ptsMs - 1);
       this.live = [];
-      this.cutCount++;
       this.shotStartMs = since;
     }
     this.live = this.live.filter((tr) => {
@@ -160,17 +153,10 @@ export class BodyTracker {
     return [...this.emitted].sort((a, b) => a.startMs - b.startMs);
   }
 
-  retention(): string {
-    return `bodyFrames=${this.frameCount} people=${this.detectionCount} tracks=${this.nextId} live=${this.live.length} cuts=${this.cutCount} fallback=${this.fallbackIntervals.length} spared=${this.sparedCount}`;
-  }
-
   private emit(track: FaceTrack, endMs: number = last(track.samples).ptsMs + HOLD_MS): void {
     const spareVotes = this.who === WOMEN ? track.maleVotes : this.who === MEN ? track.femaleVotes : 2;
     // A single misread face must not expose an entire body for the rest of its track.
-    if (!shouldCensor(track.femaleVotes, track.maleVotes, this.who) && spareVotes >= 2) {
-      this.sparedCount++;
-      return;
-    }
+    if (!shouldCensor(track.femaleVotes, track.maleVotes, this.who) && spareVotes >= 2) return;
     this.emitted.push(
       faceTrackEdl(
         Math.max(0, track.startMs),

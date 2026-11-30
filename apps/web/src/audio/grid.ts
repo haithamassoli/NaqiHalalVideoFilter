@@ -43,7 +43,6 @@ export const WINDOW_SAMPLES = FRAMES * HOP; // 524288 samples the model reads pe
 export const OVERLAP_SAMPLES = 2 * HOP; // 2048 samples (46 ms) of crossfade
 export const STRIDE_SAMPLES = WINDOW_SAMPLES - OVERLAP_SAMPLES;
 export const CHUNK_SECONDS = STRIDE_SAMPLES / RATE; // ~11.84 s between chunk starts
-export const WINDOW_SECONDS = WINDOW_SAMPLES / RATE;
 
 /** Index of the chunk whose own span [start, next start) contains time t. */
 export const chunkIndex = (time: number): number => Math.max(0, Math.floor(time / CHUNK_SECONDS));

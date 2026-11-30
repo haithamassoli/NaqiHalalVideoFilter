@@ -178,7 +178,7 @@ actor JobQueue {
     /// live job is in here too. At launch, which is the only time anything asks,
     /// nothing is live and the two sets are the same.
     func resumable() -> [Job] {
-        jobs.filter { if case .pending = $0.state { true } else { false } }
+        jobs.filter { $0.state == .pending }
     }
 
     /// Puts one back in flight. The same path `retry` takes, because it is the
@@ -192,13 +192,7 @@ actor JobQueue {
     /// `resumable = true`, so both routes meet here.
     func startResumableHead() -> Job.ID? {
         guard runningID == nil else { return nil }
-        guard let job = jobs.first(where: {
-            switch $0.state {
-            case .pending: true
-            case .failed(_, let resumable): resumable
-            default: false
-            }
-        }) else { return nil }
+        guard let job = jobs.first(where: Self.canResume) else { return nil }
         if job.state.isTerminal { update(job.id) { $0.state = .pending } }
         stopAfterCurrent = true
         drain()
@@ -209,13 +203,14 @@ actor JobQueue {
         stopFlag.withLock { $0 = .interrupted }
     }
 
-    func hasResumableJob() -> Bool {
-        jobs.contains {
-            switch $0.state {
-            case .pending: true
-            case .failed(_, let resumable): resumable
-            default: false
-            }
+    func hasResumableJob() -> Bool { jobs.contains(where: Self.canResume) }
+
+    /// Waiting to run, or stopped with its checkpoint kept.
+    private static func canResume(_ job: Job) -> Bool {
+        switch job.state {
+        case .pending: true
+        case .failed(_, let resumable): resumable
+        default: false
         }
     }
 
@@ -385,7 +380,7 @@ actor JobQueue {
 
     private func drain() {
         guard running == nil,
-              let next = jobs.first(where: { if case .pending = $0.state { true } else { false } })
+              let next = jobs.first(where: { $0.state == .pending })
         else {
             // A link queued behind a job that is already filtering.
             startLookAhead()
@@ -492,7 +487,7 @@ actor JobQueue {
         // rather than printing a number that will be wrong.
         let eta = Eta.liveMs(elapsedMs: Date.now.timeIntervalSince(runningSince ?? .now) * 1000,
                              pct: p.pct)
-        let queued = jobs.count { if case .pending = $0.state { true } else { false } }
+        let queued = jobs.count { $0.state == .pending }
         Task { await LiveActivity.update(p, etaMs: eta, queued: queued) }
     }
 

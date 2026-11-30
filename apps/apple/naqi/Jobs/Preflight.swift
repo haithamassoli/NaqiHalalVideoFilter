@@ -67,10 +67,8 @@ enum Preflight {
     ///
     /// Separation streams directly to that AAC file. There is no duration-sized
     /// PCM file, so preflight charges only bytes that can actually coexist.
-    static func extraScratchBytes(for ops: FilterOps, durationSeconds: Int64,
-                                  segmented: Bool) -> Int64 {
-        let aac = ops.removeMusic ? durationSeconds * aacBytesPerSecond : 0
-        return aac
+    static func extraScratchBytes(for ops: FilterOps, durationSeconds: Int64) -> Int64 {
+        ops.removeMusic ? durationSeconds * aacBytesPerSecond : 0
     }
 
     static func requiredBytes(sourceBytes: Int64, tempCopies: Int64, extraScratch: Int64) -> Int64 {
@@ -101,9 +99,7 @@ enum Preflight {
         let required = requiredBytes(
             sourceBytes: sourceBytes,
             tempCopies: tempCopies(for: ops, segmented: segmented) + extraCopies,
-            extraScratch: extraScratchBytes(for: ops,
-                                            durationSeconds: Int64(source.duration.seconds),
-                                            segmented: segmented))
+            extraScratch: extraScratchBytes(for: ops, durationSeconds: Int64(source.duration.seconds)))
         let available = availableBytes()
         Log.job.info("preflight need=\(required / 1_048_576)MiB have=\(available / 1_048_576)MiB")
         if available < required {

@@ -4,7 +4,7 @@
 import sys, json, time
 sys.path.insert(0, 'models/bench')
 from pathlib import Path
-import numpy as np, score_sep as S
+import score_sep as S
 arm = sys.argv[1]
 mixes = S.load_manifest()['mixes']
 pick, seen = [], set()

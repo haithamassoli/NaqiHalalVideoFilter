@@ -10,6 +10,8 @@ import android.net.Uri
 import android.os.Build
 import com.haithamassoli.naqi.media.firstTrackFormat
 import com.haithamassoli.naqi.media.firstTrackIndex
+import com.haithamassoli.naqi.media.intOrNull
+import com.haithamassoli.naqi.media.longOrNull
 import com.haithamassoli.naqi.media.requireTrackIndex
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -142,10 +144,7 @@ object Remux {
         var muxer: MediaMuxer? = null
         var failed = true
         try {
-            when (video) {
-                is TrackSource.FromUri -> vExt.setDataSource(context, video.uri, null)
-                is TrackSource.FromFile -> vExt.setDataSource(video.file.absolutePath)
-            }
+            vExt.open(context, video)
             val vTrackIx = vExt.requireTrackIndex("video/")
             vExt.selectTrack(vTrackIx)
             val vFormat = vExt.getTrackFormat(vTrackIx)
@@ -162,7 +161,7 @@ object Remux {
             muxer.start()
 
             // KEY_DURATION present on a well-formed track: drive coarse progress; else just 100 at end.
-            val durationUs = if (vFormat.containsKey(MediaFormat.KEY_DURATION)) vFormat.getLong(MediaFormat.KEY_DURATION) else 0L
+            val durationUs = vFormat.longOrNull(MediaFormat.KEY_DURATION) ?: 0L
             val info = MediaCodec.BufferInfo()
             var lastPct = -1
             while (!(videoSrc.eos && audioSrc.eos)) {
@@ -226,20 +225,17 @@ object Remux {
 
             muxer = out.muxer()
             val videoSrc = Src(vExt, muxer.addTrack(vFormat), allocFor(vFormat)) // CSD rides in vFormat
-            val audioSrc = aExt?.let { ext ->
-                when (audio) {
-                    is TrackSource.FromUri -> ext.setDataSource(context, audio.uri, null)
-                    is TrackSource.FromFile -> ext.setDataSource(audio.file.absolutePath)
-                    null -> error("unreachable")
-                }
-                val ix = ext.requireTrackIndex("audio/")
-                ext.selectTrack(ix)
-                Src(ext, muxer.addTrack(ext.getTrackFormat(ix)), allocFor(ext.getTrackFormat(ix)))
+            val audioSrc = if (aExt == null || audio == null) null else {
+                aExt.open(context, audio)
+                val ix = aExt.requireTrackIndex("audio/")
+                aExt.selectTrack(ix)
+                val aFormat = aExt.getTrackFormat(ix)
+                Src(aExt, muxer.addTrack(aFormat), allocFor(aFormat))
             }
             muxer.setOrientationHint(rotationOf(context, TrackSource.FromFile(parts[0].file), vFormat))
             muxer.start()
 
-            val totalUs = (parts.last().startMs * 1000) + segmentDurationUs(vFormat)
+            val totalUs = (parts.last().startMs * 1000) + (vFormat.longOrNull(MediaFormat.KEY_DURATION) ?: 0L)
             val info = MediaCodec.BufferInfo()
             var partIx = 0
             var offsetUs = parts[0].startMs * 1000
@@ -362,6 +358,11 @@ object Remux {
             }
         }
 
+    private fun MediaExtractor.open(context: Context, src: TrackSource) = when (src) {
+        is TrackSource.FromUri -> setDataSource(context, src.uri, null)
+        is TrackSource.FromFile -> setDataSource(src.file.absolutePath)
+    }
+
     private fun MuxOut.muxer(format: Int = MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4): MediaMuxer = when (this) {
         is MuxOut.ToFile -> MediaMuxer(file.absolutePath, format)
         is MuxOut.ToFd -> MediaMuxer(fd, format)
@@ -400,9 +401,6 @@ object Remux {
         }.getOrElse { runCatching { f.getInteger(key).toString() }.getOrDefault("?") }
     }
 
-    private fun segmentDurationUs(f: MediaFormat): Long =
-        if (f.containsKey(MediaFormat.KEY_DURATION)) f.getLong(MediaFormat.KEY_DURATION) else 0L
-
     /** One track being copied: its extractor, the muxer output track index, and a grow-on-demand buffer. */
     private class Src(var ext: MediaExtractor, val outTrack: Int, var buf: ByteBuffer, var eos: Boolean = false)
 
@@ -440,17 +438,14 @@ object Remux {
     }
 
     private fun allocFor(format: MediaFormat): ByteBuffer {
-        val cap = if (format.containsKey(MediaFormat.KEY_MAX_INPUT_SIZE))
-            format.getInteger(MediaFormat.KEY_MAX_INPUT_SIZE).coerceAtLeast(1 shl 16)
-        else (1 shl 20) // 1 MiB when the track format omits KEY_MAX_INPUT_SIZE
+        val cap = format.intOrNull(MediaFormat.KEY_MAX_INPUT_SIZE)?.coerceAtLeast(1 shl 16)
+            ?: (1 shl 20) // 1 MiB when the track format omits KEY_MAX_INPUT_SIZE
         return ByteBuffer.allocate(cap)
     }
 
     /** Track KEY_ROTATION is the authored value; fall back to MMR (mirrors FrameSampler.probe). */
     private fun rotationOf(context: Context, video: TrackSource, vFormat: MediaFormat): Int {
-        val fromFmt = if (vFormat.containsKey(MediaFormat.KEY_ROTATION))
-            vFormat.getInteger(MediaFormat.KEY_ROTATION) else null
-        val deg = fromFmt ?: run {
+        val deg = vFormat.intOrNull(MediaFormat.KEY_ROTATION) ?: run {
             val mmr = MediaMetadataRetriever()
             try {
                 when (video) {

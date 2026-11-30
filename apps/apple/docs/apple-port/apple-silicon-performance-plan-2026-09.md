@@ -30,7 +30,7 @@ The order of work is: establish trustworthy measurements, remove unnecessary wor
 
 ### 2.1 Downloading
 
-Relevant files: [Downloader.swift](../../naqi/Download/Downloader.swift), [NativeExtract.swift](../../naqi/Download/NativeExtract.swift), [YtDlp.swift](../../naqi/Download/YtDlp.swift), [MediaFormat.swift](../../naqi/Download/MediaFormat.swift), [MediaMux.swift](../../naqi/Download/MediaMux.swift), and [DownloadQuality.swift](../../NaqiShared/DownloadQuality.swift).
+Relevant files: [Downloader.swift](../../naqi/Download/Downloader.swift), [NativeExtract.swift](../../naqi/Download/NativeExtract.swift), [YtDlp.swift](../../naqi/Download/YtDlp.swift), [MediaFormat.swift](../../naqi/Download/MediaFormat.swift), [Remux.swift](../../naqi/Media/Remux.swift), and [DownloadQuality.swift](../../NaqiShared/DownloadQuality.swift).
 
 1. A remote job reaches `JobRunner.run`, which calls `Downloader.download` before media probing and processing.
 2. On macOS, extraction attempts the managed `yt-dlp_macos` executable, then falls back to `NativeExtract`. Some comments still describe a Python zipapp, but the implementation downloads the standalone executable. iOS uses native extraction.
@@ -228,7 +228,7 @@ Resolve the mismatch between `DownloadQuality.select` and its comment. Prefer a 
 
 Do not report a successful audio/video download when the merge failed. Preserve the selected files for a controlled retry, or return an explicit failure. Verify both tracks, duration, rotation, and timing before promotion from temporary state.
 
-`MediaMux.merge` currently ignores the loaded audio range, inserts an audio range based on video duration, and does not carry the video's preferred transform. Reuse the existing remux code only after defining how to preserve track start offsets and unequal lengths. `Remux.mux` also inserts its loaded ranges at zero, so replacing one call with the other does not by itself prove synchronization.
+The download merge (formerly `MediaMux.merge`, now `Remux.mux`) currently ignores the loaded audio range, inserts an audio range based on video duration, and does not carry the video's preferred transform. Reuse the existing remux code only after defining how to preserve track start offsets and unequal lengths. `Remux.mux` also inserts its loaded ranges at zero, so replacing one call with the other does not by itself prove synchronization.
 
 Acceptance: equivalent combined streams skip the merge; separate streams retain the selected quality; shorter audio, portrait video, nonzero starts and a failed merge cannot produce silent success or shifted content.
 

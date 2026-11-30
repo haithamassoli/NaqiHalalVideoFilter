@@ -213,7 +213,7 @@ final class FaceTracker {
         var overlaps: [(b: Int, t: Int, score: CGFloat)] = []
         for b in boxes.indices {
             for t in live {
-                let s = Self.iou(boxes[b], tracks[t].lastBox)
+                let s = boxes[b].iou(tracks[t].lastBox)
                 if s >= Self.iouFloor { overlaps.append((b, t, s)) }
             }
         }
@@ -239,13 +239,6 @@ final class FaceTracker {
             taken.insert(n.t)
         }
         return out
-    }
-
-    private static func iou(_ a: CGRect, _ b: CGRect) -> CGFloat {
-        let i = a.intersection(b)
-        guard !i.isNull, i.width > 0, i.height > 0 else { return 0 }
-        let inter = i.width * i.height
-        return inter / (a.width * a.height + b.width * b.height - inter)
     }
 
     // MARK: - Eviction and span construction

@@ -226,13 +226,7 @@ private fun FaceTrackEdl.rectAt(tMs: Long): NRect? {
     if (tMs <= first.first) return first.second
     val last = kf.last()
     if (tMs >= last.first) return last.second
-    // Binary search: largest index whose time <= tMs (the segment's left keyframe).
-    var lo = 0
-    var hi = kf.size - 1
-    while (lo < hi) {
-        val mid = (lo + hi + 1) ushr 1
-        if (kf[mid].first <= tMs) lo = mid else hi = mid - 1
-    }
+    val lo = segmentAt(tMs)
     val (t0, r0) = kf[lo]
     val (t1, r1) = kf[lo + 1]
     if (t1 <= t0 || tMs == t0) return r0
@@ -244,6 +238,17 @@ private fun FaceTrackEdl.rectAt(tMs: Long): NRect? {
         r0.right + (r1.right - r0.right) * f,
         r0.bottom + (r1.bottom - r0.bottom) * f,
     )
+}
+
+/** Binary search: the largest keyframe index whose time is <= [tMs] (the segment's left keyframe). */
+private fun FaceTrackEdl.segmentAt(tMs: Long): Int {
+    var lo = 0
+    var hi = keyframes.size - 1
+    while (lo < hi) {
+        val mid = (lo + hi + 1) ushr 1
+        if (keyframes[mid].first <= tMs) lo = mid else hi = mid - 1
+    }
+    return lo
 }
 
 /** Two observations further apart than this have held (unseen) samples between them. */
@@ -259,12 +264,7 @@ private fun FaceTrackEdl.masksAt(tMs: Long): List<BodyMask>? {
     val ms = masks ?: return null
     val kf = keyframes
     if (kf.isEmpty() || tMs < kf.first().first || tMs > kf.last().first) return null
-    var lo = 0
-    var hi = kf.size - 1
-    while (lo < hi) {
-        val mid = (lo + hi + 1) ushr 1
-        if (kf[mid].first <= tMs) lo = mid else hi = mid - 1
-    }
+    val lo = segmentAt(tMs)
     val a = ms[lo] ?: return null
     if (kf[lo].first == tMs) return listOf(a)
     val b = ms[lo + 1] ?: return null

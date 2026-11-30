@@ -476,7 +476,7 @@ enum JobRunner {
                 // sitting on hundreds of seconds of slack, so the audio branch
                 // takes `.userInitiated` …
                 group.addTask(priority: .userInitiated) {
-                    try await separate(src, ops: ops, to: audio, includeVideo: false,
+                    try await separate(src, ops: ops, to: audio,
                                        progress: { post(.separate, $0) }, isCancelled: aborted)
                 }
             }
@@ -694,7 +694,7 @@ enum JobRunner {
         if FileManager.default.fileExists(atPath: url.path) {
             resumed.withLock { _ = $0.insert(.separate) }
         } else {
-            try await separate(src, ops: ops, to: url, includeVideo: false,
+            try await separate(src, ops: ops, to: url,
                                progress: { post(.separate, $0) }, isCancelled: isCancelled)
         }
         post(.separate, 1)
@@ -705,18 +705,15 @@ enum JobRunner {
     /// checkpoint layer rests on — no manifest, and no way to reference a
     /// half-written track.
     private static func separate(_ src: MediaSource, ops: FilterOps, to url: URL,
-                                 includeVideo: Bool,
                                  progress: @escaping @Sendable (Double) -> Void,
                                  isCancelled: @escaping @Sendable () -> Bool) async throws {
         let part = url.appendingPathExtension("part")
         try? FileManager.default.removeItem(at: part)
-        // The server returns the audio track only; a pass that writes video too stays here.
-        let onServer = includeVideo ? false
-            : try await Cloud.removeMusic(src, keepStems: ops.keepStems, to: part,
-                                          progress: progress, isCancelled: isCancelled)
+        let onServer = try await Cloud.removeMusic(src, keepStems: ops.keepStems, to: part,
+                                                   progress: progress, isCancelled: isCancelled)
         if !onServer {
             _ = try await AudioPipeline.removeMusic(src, to: part, keepStems: ops.keepStems,
-                                                    includeVideo: includeVideo, useMusicGate: true,
+                                                    includeVideo: false, useMusicGate: true,
                                                     progress: progress, isCancelled: isCancelled)
         }
         try? FileManager.default.removeItem(at: url)

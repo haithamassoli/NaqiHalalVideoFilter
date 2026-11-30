@@ -66,7 +66,7 @@ final class ShareViewController: UIViewController {
         whoControl.selectedSegmentIndex = ["women", "men", "everyone"].firstIndex(of: options.who) ?? 0
         // Visual order matches the Android RTL screenshot (Audio…Best) and
         // flips with the system layout direction via UISegmentedControl.
-        qualityControl.selectedSegmentIndex = qualityIndex(DownloadQuality.loadLastUsed())
+        qualityControl.selectedSegmentIndex = DownloadQuality.allCases.firstIndex(of: .loadLastUsed()) ?? 0
         qualityControl.addTarget(self, action: #selector(qualityChanged), for: .valueChanged)
         qualityControl.isHidden = true
         processingControl.selectedSegmentIndex = options.processingMode == "fast" ? 1 : 0
@@ -292,16 +292,6 @@ final class ShareViewController: UIViewController {
         case 2: .p720
         case 3: .p480
         default: .audio
-        }
-    }
-
-    private func qualityIndex(_ q: DownloadQuality) -> Int {
-        switch q {
-        case .best: 0
-        case .p1080: 1
-        case .p720: 2
-        case .p480: 3
-        case .audio: 4
         }
     }
 

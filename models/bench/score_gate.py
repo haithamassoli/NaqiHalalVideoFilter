@@ -14,7 +14,6 @@ from __future__ import annotations
 import argparse
 import csv
 import json
-import os
 import subprocess
 import sys
 import time
@@ -34,7 +33,6 @@ VLOG = QA / "vlog" / "vlog_44k.wav"
 YAMNET = ASSETS / "yamnet.onnx"
 CLASSMAP_URL = "https://raw.githubusercontent.com/tensorflow/models/master/research/audioset/yamnet/yamnet_class_map.csv"
 CLASSMAP = MODELS / "yamnet_class_map.csv"
-PANNS_CSV = MODELS / "class_labels_indices.csv"
 PANNS_PTH = MODELS / "Cnn14_mAP=0.431.pth"
 SED_DIR = MODELS / "PretrainedSED"
 SED_CKPT = MODELS / "frame_mn06_strong_1.pt"
@@ -152,20 +150,6 @@ def n_chunks(n_samples: int) -> int:
     if end <= 0:
         return 0
     return (end - 1) // STRIDE + 1
-
-
-def chunk_windows(n_samples: int) -> list[tuple[int, int]]:
-    """Real-audio [start, end) for each chunk window handed to the gate (pre-pad is mean, not here)."""
-    n_c = n_chunks(n_samples)
-    out = []
-    for c in range(n_c):
-        off = c * STRIDE  # virtual
-        # real samples live at virtual >= MAX_SHIFT
-        real0 = max(0, off - MAX_SHIFT)
-        n_win = min(SEG, MAX_SHIFT + n_samples - off)
-        real1 = min(n_samples, real0 + max(0, n_win - max(0, MAX_SHIFT - off)))
-        out.append((real0, real1))
-    return out
 
 
 def fill_gate_mono(mono: np.ndarray, c: int, mean: float) -> np.ndarray:
@@ -499,9 +483,6 @@ def htdemucs_fallback_judge(mono44: np.ndarray) -> tuple[np.ndarray, str]:
 
 # ---- GATE-1 PretrainedSED ----------------------------------------------------
 
-SED_MUSIC_IDX = None  # filled after import
-
-
 def _sed_import():
     if not SED_DIR.exists():
         raise RuntimeError("PretrainedSED clone missing")
@@ -540,7 +521,7 @@ def load_sed_torch(name="frame_mn06", seq_len=65):
     return wrapper, idx, classes
 
 
-def _sed_mel_assets(wrapper, n_wave=41600):
+def _sed_mel_assets(wrapper):
     """Bake eval-mode mel basis + window. Waveform-in ONNX dies on complex STFT (opset 17)."""
     import torch
     import torchaudio
@@ -1035,7 +1016,7 @@ def main():
 
     print("GATE-0 / 0b", flush=True)
     g0 = YamnetGate(MUSIC_RANGES_0, names)
-    s0, sep0, tops0, accs0 = score_track(g0, vlog, detail=True)
+    s0, sep0, tops0, _ = score_track(g0, vlog, detail=True)
     m0 = metrics(sep0, jbin, len(vlog))
     g0b = YamnetGate(MUSIC_RANGES_0B, names)
     s0b, sep0b, _, _ = score_track(g0b, vlog, detail=False)
@@ -1081,7 +1062,6 @@ def main():
             )
         info = export_sed("frame_mn06")
         blob["gate1"] = info
-        lic_path = SED_DIR / "LICENSE"
         blob["sed_licence"] = (
             "PretrainedSED repo LICENSE is MIT (Copyright 2024 Florian Schmid). "
             "Release assets (frame_mn06_strong_1.pt) are published in that repo with no separate weights licence; "
@@ -1101,7 +1081,7 @@ def main():
         blob["arms"]["GATE-1"] = {"vlog": m1, "threshold": t1}
         gate1_ok = True
         print("GATE-1 thr", t1, "recall", m1["music_recall"], flush=True)
-    except Exception as e:
+    except Exception:
         import traceback
         blob["gate1_error"] = traceback.format_exc()
         print("GATE-1 failed:\n", blob["gate1_error"], flush=True)
@@ -1120,7 +1100,7 @@ def main():
         g = YamnetGate(ranges, names)
         return score_track(g, mono, detail=True)
 
-    sr0, sepr0, topr0, accr0 = run_arm_on(recite, MUSIC_RANGES_0)
+    sr0, sepr0, topr0, _ = run_arm_on(recite, MUSIC_RANGES_0)
     blob["arms"]["GATE-0"]["recite"] = metrics(sepr0, np.zeros(len(recite) // SR, dtype=bool), len(recite))
     sr0b, sepr0b, _, _ = run_arm_on(recite, MUSIC_RANGES_0B)
     blob["arms"]["GATE-0b"]["recite"] = metrics(sepr0b, np.zeros(len(recite) // SR, dtype=bool), len(recite))

@@ -298,8 +298,7 @@ struct JobTests {
             Preflight.requiredBytes(
                 sourceBytes: gib,
                 tempCopies: Preflight.tempCopies(for: ops, segmented: segmented),
-                extraScratch: Preflight.extraScratchBytes(for: ops, durationSeconds: seconds,
-                                                          segmented: segmented))
+                extraScratch: Preflight.extraScratchBytes(for: ops, durationSeconds: seconds))
         }
 
         // censor-only: one temp + the published copy, no scratch.
@@ -331,12 +330,10 @@ struct JobTests {
             extraScratch: 0) == 3 * gib + slack)
 
         // 192 kbit/s AAC on a 155-minute film is ~223 MB.
-        #expect(Preflight.extraScratchBytes(for: music, durationSeconds: 155 * 60,
-                                            segmented: false) == 223_200_000)
+        #expect(Preflight.extraScratchBytes(for: music, durationSeconds: 155 * 60) == 223_200_000)
         // A censor-only job encodes no audio at all, so nothing is charged for
         // one — the term has to be tied to the shape, not added everywhere.
-        #expect(Preflight.extraScratchBytes(for: censor, durationSeconds: 155 * 60,
-                                            segmented: true) == 0)
+        #expect(Preflight.extraScratchBytes(for: censor, durationSeconds: 155 * 60) == 0)
     }
 
     // MARK: - Failure taxonomy

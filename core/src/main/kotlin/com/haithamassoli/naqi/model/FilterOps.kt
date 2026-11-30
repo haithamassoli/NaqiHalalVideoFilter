@@ -7,16 +7,11 @@ package com.haithamassoli.naqi.model
  * dialogue/singing only, "vocals_other" also keeps SFX/ambience (melodic-music leakage tradeoff), both
  * with htdemucs (Strong); [KEEP_FAST] keeps voices only with Spleeter (Fast). Drums/bass are never kept.
  *
- * Face censoring is [censorWho], one of [NONE] · [EVERYONE] · [WOMEN] · [MEN]. It was a `censorWomen`
- * boolean until this rename, and that name had been a misnomer since plan-v2 §5.4 deleted the gender
- * vote: `FaceTracker` has censored *every* detected face ever since (`FaceTracker.kt:11-36`). So the
- * rename is the name catching up with the behaviour, not a behaviour change — [EVERYONE] is byte for
- * byte what `true` did. [WOMEN]/[MEN] need a face classifier the app does not have and that has not
- * passed its go/no-go bar yet (plan-censor-who §3); they parse and round-trip from day one so the four
- * wire formats never change again, but nothing offers them.
+ * Face censoring is [censorWho], one of [NONE] · [EVERYONE] · [WOMEN] · [MEN]. It replaced a
+ * `censorWomen` boolean whose `true` censored every detected face, which is what [EVERYONE] does
+ * (see [whoFromLegacy]).
  *
- * `blurUnknownFaces` was removed with the gender vote (plan-v2 §5.4): every detected face is censored
- * now, so there is no "unknown" bucket for it to open. Dropping the field also drops it from the
+ * `blurUnknownFaces` was removed in plan-v2 §5.4. Dropping the field also drops it from the
  * `QueuedWorker` wire mapping and from `queue.json`; both readers default absent keys, so a queue file
  * written by an older build still loads.
  */

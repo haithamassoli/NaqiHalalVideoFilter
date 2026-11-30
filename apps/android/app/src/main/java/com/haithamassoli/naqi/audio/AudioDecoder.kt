@@ -10,6 +10,8 @@ import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.SonicAudioProcessor
+import com.haithamassoli.naqi.media.intOrNull
+import com.haithamassoli.naqi.media.longOrNull
 import com.haithamassoli.naqi.media.requireTrackIndex
 import kotlinx.coroutines.CancellationException
 import java.nio.ByteBuffer
@@ -101,8 +103,7 @@ object AudioDecoder {
         return try {
             ext.setDataSource(context, uri, null)
             val f = ext.getTrackFormat(ext.requireTrackIndex("audio/"))
-            if (!f.containsKey(MediaFormat.KEY_DURATION)) 0L
-            else f.getLong(MediaFormat.KEY_DURATION) * SAMPLE_RATE / 1_000_000L
+            f.longOrNull(MediaFormat.KEY_DURATION)?.let { it * SAMPLE_RATE / 1_000_000L } ?: 0L
         } catch (_: Throwable) {
             0L // undecidable duration: the bar just runs off the container's word for it, or not at all
         } finally {
@@ -119,7 +120,7 @@ object AudioDecoder {
      * The shared decode+resample loop. Mirrors [com.haithamassoli.naqi.analysis.FrameSampler.sample]'s
      * non-blocking-input / blocking-output dequeue idiom, adapted for audio. Reads the AUTHORITATIVE
      * rate/channels from INFO_OUTPUT_FORMAT_CHANGED (HE-AAC/Opus rewrite them), converts PCM16 to float
-     * (/32768f), hand-fixes channels to stereo (mono duplicated, >2ch takes the first two — a 44100-only
+     * (/32768f), hand-fixes channels to stereo (mono duplicated, >2ch downmixed per BS.775 — a 44100-only
      * Sonic bypass is independent of the channel fix), and drives ONE Sonic float session per stream.
      * Returns the source's first audio-sample PTS (0 when the track is empty).
      *
@@ -152,8 +153,8 @@ object AudioDecoder {
             var firstPtsUs = 0L
             var haveFirst = false
             // Provisional until INFO_OUTPUT_FORMAT_CHANGED (which normally precedes any output buffer).
-            var pcmRate = if (trackFormat.containsKey(MediaFormat.KEY_SAMPLE_RATE)) trackFormat.getInteger(MediaFormat.KEY_SAMPLE_RATE) else SAMPLE_RATE
-            var pcmChannels = if (trackFormat.containsKey(MediaFormat.KEY_CHANNEL_COUNT)) trackFormat.getInteger(MediaFormat.KEY_CHANNEL_COUNT) else 2
+            var pcmRate = trackFormat.intOrNull(MediaFormat.KEY_SAMPLE_RATE) ?: SAMPLE_RATE
+            var pcmChannels = trackFormat.intOrNull(MediaFormat.KEY_CHANNEL_COUNT) ?: 2
             var resolved = false
             var useSonic = false
 
@@ -217,12 +218,11 @@ object AudioDecoder {
                     // one channel dropped on purpose. Level is irrelevant downstream: the separator
                     // normalizes by the whole-track std and denormalizes by the same scalar.
                     else -> {
-                        val c = if (pcmChannels > 2) 2 else -1
                         val ls = if (pcmChannels > 4) 4 else -1
                         val rs = if (pcmChannels > 5) 5 else -1
                         for (f in 0 until frames) {
                             val b = f * pcmChannels
-                            val ctr = if (c >= 0) HALF_POWER * shorts.get(b + c) else 0f
+                            val ctr = HALF_POWER * shorts.get(b + 2)
                             val sl = if (ls >= 0) HALF_POWER * shorts.get(b + ls) else 0f
                             val sr = if (rs >= 0) HALF_POWER * shorts.get(b + rs) else 0f
                             stereo[2 * f] = (shorts.get(b) + ctr + sl) / 32768f
@@ -354,8 +354,7 @@ object AudioDecoder {
      */
     private fun statsWindows(trackFormat: MediaFormat): LongArray? {
         if (STATS_WINDOWS <= 1) return null
-        if (!trackFormat.containsKey(MediaFormat.KEY_DURATION)) return null
-        val durationUs = trackFormat.getLong(MediaFormat.KEY_DURATION)
+        val durationUs = trackFormat.longOrNull(MediaFormat.KEY_DURATION) ?: return null
         if (durationUs <= 2 * STATS_WINDOWS * WINDOW_US) return null
         val span = durationUs - WINDOW_US
         return LongArray(STATS_WINDOWS) { k -> k * span / (STATS_WINDOWS - 1) }

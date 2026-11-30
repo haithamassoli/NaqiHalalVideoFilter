@@ -13,9 +13,10 @@ struct OptionsScreen: View {
     @State private var showLongJobConfirm = false
     @State private var startFeedback = 0
 
+    /// A second column on iPad regular width and in every Mac window.
     private var wide: Bool {
         #if canImport(UIKit)
-        isWideLayout(hSize)
+        hSize == .regular
         #else
         true
         #endif

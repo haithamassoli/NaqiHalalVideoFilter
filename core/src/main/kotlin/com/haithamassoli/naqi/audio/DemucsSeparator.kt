@@ -41,7 +41,7 @@ import kotlin.math.tanh
  */
 class DemucsSeparator(
     keepOther: Boolean,
-    mean: Float,
+    private val mean: Float,
     std: Float,
     /**
      * Frames the CONTAINER says the track holds. **A progress denominator and nothing else** (A3,
@@ -75,7 +75,7 @@ class DemucsSeparator(
      *
      * The callback takes DENORMALIZED mono (real amplitudes), because a music classifier and a silence
      * floor both need the signal the user would hear, not this class's unit-variance view of it. It is a
-     * lambda rather than a `MusicGate` so this class stays Android-free for its JVM tests.
+     * lambda rather than a `MusicGate` so the tests can script the scores.
      */
     private val musicScore: ((mono: FloatArray, frames: Int) -> Float)? = null,
     private val emit: (interleaved: FloatArray, frames: Int) -> Unit,
@@ -84,7 +84,6 @@ class DemucsSeparator(
     // ORT), so all this class needs is how many blocks came back. Derived through the same [keptStems]
     // the caller used to build the session, so the two cannot drift apart.
     private val nKeep = keptStems(keepOther).size
-    private val mean = mean
     private val std = std.coerceAtLeast(1e-8f) // same scalar for normalize and denormalize
 
     private val totalChunks = ((estimatedFrames + MAX_SHIFT + STRIDE - 1) / STRIDE).toInt()
@@ -345,7 +344,7 @@ class DemucsSeparator(
         for (k in (c - DILATE)..(c + DILATE)) {
             if (k < 0) continue                 // before the film starts: there is no music there
             if (k < gateFrom) return true       // never scored (start of a run, or a resume) -> separate
-            if (gateScore[k % GATE_RING] < MusicGate.THRESHOLD) continue // `const`, so inlined — no Android here
+            if (gateScore[k % GATE_RING] < MusicGate.THRESHOLD) continue
             // C1's two tiers. Reading [c]'s own score needs no guard: [gateFrom] is the first chunk this
             // separator was ever asked about, i.e. <= c, so an unscored [c] is impossible here — and a
             // resume's unscored BACKWARD ring already returned true on the line above.
@@ -590,7 +589,7 @@ class DemucsSeparator(
          * 8.9 % of a 449 376 ms stage) at **271/276 chunk agreement** — i.e. the two rules disagree on
          * exactly the 5 chunks this tier newly drops, and every one of those scored **≤ 0.0139, below
          * white noise**, which measures 0.0240 on this exact YAMNet artifact.
-         * ([MusicGate.THRESHOLD], i.e. what counts as music at all, is 0.15.)
+         * ([MusicGate.THRESHOLD], i.e. what counts as music at all, was 0.15 when this was measured.)
          *
          * `perf-plan-v4` §5's C1 row says "the 20 extra dropped chunks score ≤ 0.0139". That 20 does not
          * reconcile with its own 141-vs-136 and 271/276 in the same sentence, both of which give 5; the

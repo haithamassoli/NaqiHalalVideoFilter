@@ -39,13 +39,7 @@ enum ShareInbox {
             }
 
             if let page = handoff.url, VideoURL.first(in: page) != nil {
-                var ops = FilterOps.loadLastUsed()
-                if let shared = handoff.options {
-                    ops.removeMusic = shared.removeMusic
-                    ops.censor = shared.censor
-                    ops.who = FilterOps.Who(rawValue: shared.who) ?? ops.who
-                    ops.processingMode = FilterOps.ProcessingMode(rawValue: shared.processingMode ?? "") ?? .current
-                }
+                var ops = lastUsed(with: handoff.options)
                 let quality = DownloadQuality.of(handoff.quality)
                 if quality == .audio { ops.fit(hasVideo: false) }
                 let land = landing(audioOnly: quality == .audio,
@@ -95,13 +89,7 @@ enum ShareInbox {
     /// The video-track question is asked of the file, never of its extension:
     /// an audio-only `.mp4` is a movie container and gets this too.
     private static func ops(for url: URL, shared: ShareOptions?) async -> (ops: FilterOps, audioOnly: Bool) {
-        var ops = FilterOps.loadLastUsed()
-        if let shared {
-            ops.removeMusic = shared.removeMusic
-            ops.censor = shared.censor
-            ops.who = FilterOps.Who(rawValue: shared.who) ?? ops.who
-            ops.processingMode = FilterOps.ProcessingMode(rawValue: shared.processingMode ?? "") ?? .current
-        }
+        var ops = lastUsed(with: shared)
         // Not `MediaSource.probe`: this runs for every shared item at launch,
         // and precise-duration loading would read far more of the file than
         // "does it have a video track" needs.
@@ -114,6 +102,18 @@ enum ShareInbox {
         }
         ops.fit(hasVideo: hasVideo)
         return (ops, hasVideo == false)
+    }
+
+    /// Last-used options with whatever the share sheet chose laid over them.
+    private static func lastUsed(with shared: ShareOptions?) -> FilterOps {
+        var ops = FilterOps.loadLastUsed()
+        if let shared {
+            ops.removeMusic = shared.removeMusic
+            ops.censor = shared.censor
+            ops.who = FilterOps.Who(rawValue: shared.who) ?? ops.who
+            ops.processingMode = FilterOps.ProcessingMode(rawValue: shared.processingMode ?? "") ?? .current
+        }
+        return ops
     }
 
     /// Photos will not take a bare audio file, and a folder destination with

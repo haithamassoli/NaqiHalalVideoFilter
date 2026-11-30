@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -360,7 +359,7 @@ fun ShareSheet(
                     // A local file with no filters selected has nothing to do — the file already exists.
                     // A link with no filters is still a download, so it stays enabled.
                     enabled = spaceError == 0 && !clipPending && (isLink || effectiveOps.any),
-                    shape = RoundedCornerShape(NaqiTokens.radiusButton),
+                    shape = NaqiTokens.shapeButton,
                     modifier = Modifier
                         .weight(1f)
                         .height(52.dp),
