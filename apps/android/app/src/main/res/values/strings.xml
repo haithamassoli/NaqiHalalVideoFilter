@@ -424,6 +424,22 @@
     <string name="settings_eyebrow">Settings</string>
     <string name="battery_setting_title">Faster background processing</string>
     <string name="battery_setting_desc">Keeps queued videos processing at full speed while Naqi is in the background. To turn it off, set Battery to Optimized.</string>
+    <!-- Manufacturer battery managers (data/DeviceOem.kt): the Activity-screen card and the settings row.
+         The how-to lines name the phone maker's own menu labels, which differ between OS versions. -->
+    <string name="oem_card_title">Keep long videos running</string>
+    <string name="oem_card_lead">This phone\'s own battery manager can close Naqi in the background, even with battery limits off, and a long video then stops partway.</string>
+    <string name="oem_card_done">I\'ve done this</string>
+    <string name="oem_open_settings">Open settings</string>
+    <string name="oem_title_samsung">Add Naqi to Never sleeping apps</string>
+    <string name="oem_title_autostart">Let Naqi run in the background</string>
+    <string name="oem_howto_samsung">If you\'d rather not lift battery limits, Samsung can put Naqi to sleep mid-video. Open Never sleeping apps, tap Add apps and pick Naqi.</string>
+    <string name="oem_howto_xiaomi">Turn on Autostart for Naqi, then in App info → Battery saver choose No restrictions. Path: Settings → Apps → Permissions → Autostart.</string>
+    <string name="oem_howto_huawei">For Naqi, turn off Manage automatically, then turn on Auto-launch, Secondary launch and Run in background. Path: Settings → Battery → App launch.</string>
+    <string name="oem_howto_coloros">Turn on Allow auto launch and Allow background activity for Naqi. Not on the screen that opens? Look in App info → Battery usage.</string>
+    <string name="oem_howto_vivo">Turn on Autostart for Naqi, then allow it in Settings → Battery → Background power consumption management.</string>
+    <string name="oem_howto_transsion">Allow Naqi under Auto-start in the Phone Master app, and turn off any app freezing for it.</string>
+    <string name="oem_howto_asus">Allow Naqi under Auto-start Manager in the Mobile Manager app.</string>
+    <string name="oem_howto_other">Some phones have their own battery controls. In App info, turn on anything like Auto launch or Run in background for Naqi.</string>
     <string name="end_card_setting_title">Naqi end card</string>
     <string name="end_card_setting_desc">Add a 2-second Naqi card at the end of the video.</string>
     <string name="end_card_hint">This video ends with the Naqi card. You can turn it off in Settings &amp; about.</string>

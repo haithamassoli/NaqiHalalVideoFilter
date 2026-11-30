@@ -24,6 +24,7 @@ object Prefs {
     private const val KEY_SOLID_COLOR = "solid_color"
     private const val KEY_ONBOARDED = "onboarded"
     private const val KEY_BATTERY_CARD_DISMISSED = "battery_card_dismissed"
+    private const val KEY_OEM_STEP_DONE_ON = "oem_step_done_on"
     private const val KEY_END_CARD = "end_card"
     private const val KEY_END_CARD_HINT_SEEN = "end_card_hint_seen"
 
@@ -117,6 +118,13 @@ object Prefs {
 
     fun dismissBatteryCard(context: Context) {
         prefs(context).edit().putBoolean(KEY_BATTERY_CARD_DISMISSED, true).apply()
+    }
+
+    /** `Build.DEVICE` where the user said they did the manufacturer step (see [DeviceOem.showCard]). */
+    fun oemStepDoneOn(context: Context): String? = prefs(context).getString(KEY_OEM_STEP_DONE_ON, null)
+
+    fun markOemStepDone(context: Context, device: String) {
+        prefs(context).edit().putString(KEY_OEM_STEP_DONE_ON, device).apply()
     }
 
     /** The 2 s Naqi card at the end of a re-encoded video. On unless the user turned it off. */
