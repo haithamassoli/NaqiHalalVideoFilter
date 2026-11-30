@@ -40,6 +40,9 @@ import kotlin.math.roundToInt
 /** Black: the censor bar everyone already recognizes. */
 private val DEFAULT_SOLID = FilterOps.SOLID_COLORS[1]
 
+/** The Who segments, in the order of their labels. */
+private val WHO_CHOICES = listOf(FilterOps.EVERYONE, FilterOps.WOMEN, FilterOps.MEN)
+
 /**
  * Step 2, Android's `OptionsScreen`: tune the selected operations, choose where the result is saved, start.
  * A control shows only while the operation it tunes is on. Body modes are not on Windows yet, so Coverage is
@@ -69,8 +72,8 @@ internal fun OptionsScreen(
                     title = s.whoTitle,
                     desc = s.whoDesc,
                     labels = listOf(s.whoEveryone, s.whoWomen, s.whoMen),
-                    selected = listOf(FilterOps.EVERYONE, FilterOps.WOMEN, FilterOps.MEN).indexOf(ops.censorWho),
-                ) { onOpsChange(ops.copy(censorWho = listOf(FilterOps.EVERYONE, FilterOps.WOMEN, FilterOps.MEN)[it])) }
+                    selected = WHO_CHOICES.indexOf(ops.censorWho),
+                ) { onOpsChange(ops.copy(censorWho = WHO_CHOICES[it])) }
                 NaqiRowDivider()
                 Segments(
                     title = s.coverageTitle,
