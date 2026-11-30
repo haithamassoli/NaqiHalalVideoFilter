@@ -22,7 +22,7 @@ dependencyResolutionManagement {
             from(files("../android/gradle/libs.versions.toml"))
             library("onnxruntime", "com.microsoft.onnxruntime", "onnxruntime").versionRef("onnxruntime")
             library("kotlinx-coroutines-swing", "org.jetbrains.kotlinx", "kotlinx-coroutines-swing").versionRef("coroutines")
-            // A Kotlin 2.2-era release, to match the 2.2.10 compiler this build shares with Android.
+            // Pinned separately from the Kotlin compiler this build shares with Android (catalog `kotlin`).
             version("composeMultiplatform", "1.9.3")
             plugin("compose-multiplatform", "org.jetbrains.compose").versionRef("composeMultiplatform")
             // JavaCPP presets: <ffmpeg version>-<javacpp version>; the two must move together.
