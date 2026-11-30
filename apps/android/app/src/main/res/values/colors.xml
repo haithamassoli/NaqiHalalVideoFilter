@@ -2,4 +2,8 @@
 <resources>
     <color name="naqi_paper">#F5F7F3</color>
     <color name="naqi_deep">#0C1512</color>
+    <!-- The splash screen: the mark in the theme's primary (NaqiJade) on the window background, so the
+         hand-off to the first Compose frame changes nothing but the mark. -->
+    <color name="naqi_splash_background">@color/naqi_paper</color>
+    <color name="naqi_splash_mark">#1F6E5A</color>
 </resources>

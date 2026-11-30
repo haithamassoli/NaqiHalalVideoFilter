@@ -20,6 +20,9 @@ struct NaqiApp: App {
             // one sandbox extension per activation.
             RootView()
                 .font(Naqi.F.body)
+                #if os(iOS)
+                .overlay { LaunchSplash() }
+                #endif
         }
         #if os(macOS)
         .defaultSize(width: 760, height: 820)

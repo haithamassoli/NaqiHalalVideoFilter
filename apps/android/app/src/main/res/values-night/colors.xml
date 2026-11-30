@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark: the dark scheme's primary (NaqiJadeBright) on the dark window background. -->
+    <color name="naqi_splash_background">@color/naqi_deep</color>
+    <color name="naqi_splash_mark">#55C3A1</color>
+</resources>

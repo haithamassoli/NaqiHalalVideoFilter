@@ -58,6 +58,14 @@
 		<string>tiktok</string>
 		<string>snssdk1233</string>
 	</array>
+	<!-- The static launch screen is only the page colour (Naqi.C.background):
+	     SplashView then draws the mark on that same colour, so the hand-off
+	     from the system's snapshot to the animation is invisible. -->
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>LaunchBackground</string>
+	</dict>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>processing</string>

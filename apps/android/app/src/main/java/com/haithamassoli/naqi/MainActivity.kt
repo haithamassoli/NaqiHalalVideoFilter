@@ -4,8 +4,10 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.provider.DocumentsContract
 import android.provider.MediaStore
+import android.view.animation.PathInterpolator
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -25,6 +27,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.core.splashscreen.SplashScreenViewProvider
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -52,6 +56,8 @@ class MainActivity : ComponentActivity() {
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Before super.onCreate: it swaps the starting theme for the app's own.
+        installSplashScreen().setOnExitAnimationListener(::exitSplash)
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (BuildConfig.DEBUG_HOOKS) maybeAutorun()
@@ -79,6 +85,27 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    /**
+     * Let the mark finish drawing, then lift it and fade the splash onto the first frame. The wait is
+     * only what the icon animation has left (at most its 820 ms from launch, nothing on a slow start);
+     * the app has already drawn underneath, so nothing else is held up.
+     */
+    private fun exitSplash(splash: SplashScreenViewProvider) {
+        // API 31+ can show the splash without an icon (a launch that asked for a solid colour), and
+        // then iconView throws.
+        val icon = runCatching { splash.iconView }.getOrNull()
+        val left = splash.iconAnimationStartMillis + splash.iconAnimationDurationMillis - SystemClock.uptimeMillis()
+        val wait = left.coerceIn(0L, SPLASH_ICON_MS)
+        val ease = PathInterpolator(0.3f, 0f, 0.8f, 0.15f)
+        icon?.animate()
+            ?.setStartDelay(wait)?.setDuration(SPLASH_EXIT_MS)?.setInterpolator(ease)
+            ?.scaleX(1.12f)?.scaleY(1.12f)?.alpha(0f)
+        splash.view.animate()
+            .setStartDelay(wait).setDuration(SPLASH_EXIT_MS).setInterpolator(ease)
+            .alpha(0f)
+            .withEndAction(splash::remove)
     }
 
     /** The notification action uses CLEAR_TOP, so a running instance is reused rather than recreated. */
@@ -242,6 +269,10 @@ class MainActivity : ComponentActivity() {
         )
     }
 }
+
+/** Mirrors windowSplashScreenAnimationDuration in values-v31/themes.xml. */
+private const val SPLASH_ICON_MS = 820L
+private const val SPLASH_EXIT_MS = 280L
 
 @androidx.compose.runtime.Composable
 private fun ConfirmDeleteDialog(name: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {

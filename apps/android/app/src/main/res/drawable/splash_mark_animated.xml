@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The splash mark (splash_mark), animated: the bowl of ن is written from right to left, the way the
+     letter is, then its dot lands as a play triangle. 820 ms in all; the platform stops at 1000. -->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt">
+    <aapt:attr name="android:drawable">
+        <vector
+            android:width="288dp"
+            android:height="288dp"
+            android:viewportWidth="108"
+            android:viewportHeight="108">
+            <group
+                android:pivotX="54"
+                android:pivotY="53.54"
+                android:scaleX="1.25"
+                android:scaleY="1.25">
+                <!-- Starts at the right end, so trimming the end in from 0 draws it right to left. -->
+                <path
+                    android:name="bowl"
+                    android:pathData="M67.36,57.09 A13.36,13.36 0 0 1 40.64,57.09"
+                    android:strokeAlpha="0"
+                    android:strokeColor="@color/naqi_splash_mark"
+                    android:strokeLineCap="round"
+                    android:strokeWidth="7.88"
+                    android:trimPathEnd="0" />
+                <!-- Pivot on the triangle's centroid so it grows in place. -->
+                <group
+                    android:name="dot"
+                    android:pivotX="53.3"
+                    android:pivotY="40.64"
+                    android:rotation="-90"
+                    android:scaleX="0"
+                    android:scaleY="0">
+                    <path
+                        android:pathData="M49.36,34.31 L49.36,46.97 L61.17,40.64 Z"
+                        android:fillColor="@color/naqi_splash_mark"
+                        android:strokeColor="@color/naqi_splash_mark"
+                        android:strokeLineJoin="round"
+                        android:strokeWidth="3.23" />
+                </group>
+            </group>
+        </vector>
+    </aapt:attr>
+
+    <target android:name="bowl">
+        <aapt:attr name="android:animation">
+            <set>
+                <!-- A zero-length stroke with round caps would still paint a dot; hide it until it moves. -->
+                <objectAnimator
+                    android:duration="1"
+                    android:propertyName="strokeAlpha"
+                    android:startOffset="100"
+                    android:valueFrom="0"
+                    android:valueTo="1"
+                    android:valueType="floatType" />
+                <objectAnimator
+                    android:duration="480"
+                    android:interpolator="@android:interpolator/fast_out_slow_in"
+                    android:propertyName="trimPathEnd"
+                    android:startOffset="100"
+                    android:valueFrom="0"
+                    android:valueTo="1"
+                    android:valueType="floatType" />
+            </set>
+        </aapt:attr>
+    </target>
+
+    <target android:name="dot">
+        <aapt:attr name="android:animation">
+            <set>
+                <objectAnimator
+                    android:duration="380"
+                    android:interpolator="@android:anim/overshoot_interpolator"
+                    android:propertyName="scaleX"
+                    android:startOffset="440"
+                    android:valueFrom="0"
+                    android:valueTo="1"
+                    android:valueType="floatType" />
+                <objectAnimator
+                    android:duration="380"
+                    android:interpolator="@android:anim/overshoot_interpolator"
+                    android:propertyName="scaleY"
+                    android:startOffset="440"
+                    android:valueFrom="0"
+                    android:valueTo="1"
+                    android:valueType="floatType" />
+                <objectAnimator
+                    android:duration="380"
+                    android:interpolator="@android:interpolator/fast_out_slow_in"
+                    android:propertyName="rotation"
+                    android:startOffset="440"
+                    android:valueFrom="-90"
+                    android:valueTo="0"
+                    android:valueType="floatType" />
+            </set>
+        </aapt:attr>
+    </target>
+</animated-vector>
