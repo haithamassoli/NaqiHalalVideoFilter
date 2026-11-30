@@ -19,9 +19,9 @@ struct AboutScreen: View {
                     }
                     // App Review expects the privacy policy to be reachable
                     // from inside the app, not only from the App Store listing.
-                    // For an app that collects nothing and has no networking
-                    // code at all, the whole policy fits on a card — so it is
-                    // stated here rather than linked to a page that could rot.
+                    // For an app that collects nothing, the whole policy fits
+                    // on a card — so it is stated here rather than linked to a
+                    // page that could rot.
                     VStack(alignment: .leading, spacing: 0) {
                         SectionHeader(.aboutEyebrowPrivacy)
                         NaqiCard {

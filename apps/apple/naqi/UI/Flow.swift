@@ -243,15 +243,6 @@ func isDroppableSource(_ url: URL) -> Bool {
 
     /// Puts a survivor back in flight and points the screens at it.
     ///
-    /// Two calls, because they do two different things. `resume` is what starts
-    /// the row. `monitor.start` is the only way to bind `JobMonitor` to a job it
-    /// did not enqueue itself: `JobQueue.enqueue` is KEEP-not-REPLACE, so the
-    /// identical (source, options) matches the row we just revived and hands
-    /// back *its* id instead of creating a second one.
-    ///
-    /// Order is load-bearing — `resume` after `start` would write the row that
-    /// is now running back to `.pending`.
-    ///
     /// The source is deliberately **not** adopted as the picked one: `setSource`
     /// probes the file and lets `ops.fit` rewrite `ops` from the answer, so
     /// resuming an audio-only job would turn the user's *saved* censoring
