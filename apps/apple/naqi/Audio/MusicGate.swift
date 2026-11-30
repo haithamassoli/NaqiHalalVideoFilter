@@ -7,7 +7,9 @@ import os
 final class MusicGate {
     typealias Infer = (UnsafePointer<Float>) throws -> Float
 
-    static let threshold: Float = 0.15
+    /// 0.10, not 0.15: a quiet bed in a 4:29 vlog scored 0.11–0.13 and kept
+    /// ~1 s of music once the gate ran on short clips too.
+    static let threshold: Float = 0.10
     static let frame = Models.YamNet.frameSamples
     static let classes = Models.YamNet.classes
     private static let silencePeak: Float = 0.001 // -60 dBFS

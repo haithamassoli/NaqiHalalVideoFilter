@@ -313,8 +313,8 @@ struct CensorStyleRow: View {
     }
 }
 
-/// The two wire values are `vocals` / `vocalsAndOther`; drums and bass are
-/// never kept whichever is picked.
+/// The wire values are `vocalsFast` (Spleeter) and `vocals` / `vocalsAndOther`
+/// (htdemucs); drums and bass are never kept whichever is picked.
 struct MusicSection: View {
     @Bindable var flow: Flow
 
@@ -322,6 +322,12 @@ struct MusicSection: View {
         VStack(alignment: .leading, spacing: 0) {
             SectionHeader(.optSectionRemoveMusic)
             NaqiCard(padding: 0) {
+                SelectRow(title: .optKeepFastTitle,
+                          desc: .optKeepFastDesc,
+                          isSelected: flow.ops.keepStems == .vocalsFast) {
+                    withAnimation(Naqi.spring) { flow.ops.keepStems = .vocalsFast }
+                }
+                NaqiRowDivider()
                 SelectRow(title: .optKeepVocalsTitle,
                           desc: .optKeepVocalsDesc,
                           isSelected: flow.ops.keepStems == .vocals) {

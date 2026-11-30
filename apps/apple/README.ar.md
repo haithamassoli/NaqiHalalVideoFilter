@@ -44,7 +44,8 @@
 - **إزالة الموسيقى** — نموذج HTDemucs يفصل الصوت إلى مسارات ويُبقي ما تختاره أنت
   (`الأصوات` فقط، أو `الأصوات + المؤثرات` للاحتفاظ بالمؤثرات الصوتية مقابل تسرّب بعض الموسيقى).
   يبقى الكلام والغناء، لأنهما عند نموذج الفصل شيء واحد. ويتحقق نموذج YAMNet أولًا من وجود موسيقى،
-  فتُتخطّى المقاطع الخالية منها.
+  فتُتخطّى المقاطع الخالية منها. والوضع **السريع** يستبدل Spleeter بـ HTDemucs: الأصوات البشرية فقط،
+  وأسرع بعدة مرات، لكن يبقى شيء أكثر من الموسيقى الخافتة تحت الكلام.
 - **حجب الأشخاص** — يكتشف Vision الوجوه ويتتبعها، ويحدد تصويتُ نموذج InsightFace `genderage`
   جنسَ كل مسار. أنت تختار **من** يُحجب: الجميع أو النساء أو الرجال. ومن لم يتضح تصنيفه يُحجب.
 
@@ -157,6 +158,7 @@ xcodebuild -project naqi.xcodeproj -scheme naqi \
 | النموذج | المهمة | الحجم | بيئة التشغيل |
 | --- | --- | --- | --- |
 | [htdemucs](https://github.com/facebookresearch/demucs) (مقطع 2.6 ث، fp32) | فصل الموسيقى عن الأصوات | 173 MB | ONNX Runtime |
+| [Spleeter](https://github.com/deezer/spleeter) بمسارين (مبني كما في [Musicless](https://github.com/ieasybooks/musicless)) | قناع الأصوات في الوضع السريع | 39 MB | ONNX Runtime |
 | [YAMNet](https://github.com/tensorflow/models/tree/master/research/audioset/yamnet) | «هل هنا موسيقى؟» قبل الفصل | 16 MB | ONNX Runtime |
 | [nsfw_model](https://github.com/GantMan/nsfw_model) MobileNetV2 1.4-224 | كاشف المشاهد غير اللائقة | 17 MB | ONNX Runtime |
 | [InsightFace](https://github.com/deepinsight/insightface) `genderage` (buffalo_l) | تصويت الجنس لكل مسار وجه | 1.3 MB | ONNX Runtime |

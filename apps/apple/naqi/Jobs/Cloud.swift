@@ -48,7 +48,8 @@ enum Cloud {
     static func removeMusic(_ src: MediaSource, keepStems: FilterOps.KeepStems, to out: URL,
                             progress: @escaping @Sendable (Double) -> Void,
                             isCancelled: @escaping @Sendable () -> Bool) async throws -> Bool {
-        guard eligible(src), src.audio != nil else { return false }
+        // Fast is Spleeter on the device; the server only runs htdemucs.
+        guard keepStems != .vocalsFast, eligible(src), src.audio != nil else { return false }
         let track = out.deletingLastPathComponent().appendingPathComponent("cloud-audio.m4a")
         defer { try? FileManager.default.removeItem(at: track) }
         let ok = try await attempt("music") { () async throws -> Void in

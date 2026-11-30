@@ -61,12 +61,14 @@ def main() -> None:
     fixed(args.source / "genderage.onnx",
           args.destination / "genderage_static.onnx", "data", [1, 3, 96, 96])
     shutil.copy2(args.source / "yamnet.onnx", args.destination / "yamnet.onnx")
+    shutil.copy2(args.source / "spleeter-2stems.onnx", args.destination / "spleeter-2stems.onnx")
 
     shipping = {
         "htdemucs_s26_f32.onnx",
         "nsfw_mnv2_140_f32_static.onnx",
         "genderage_static.onnx",
         "yamnet.onnx",
+        "spleeter-2stems.onnx",
     }
     for stale in ["htdemucs_s26_f16.onnx", "nsfw_mnv2_140_f32.onnx", "genderage.onnx"]:
         (args.destination / stale).unlink(missing_ok=True)

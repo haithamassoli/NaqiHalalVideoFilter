@@ -208,10 +208,10 @@ struct AudioTests {
         #expect(abs(ends.v[2] - expected(n - 1)) < 1e-6)
     }
 
-    @Test("a score at 0.15 exits without scoring later frames")
+    @Test("a score at the threshold exits without scoring later frames")
     func gateThresholdEarlyExit() throws {
         let calls = Box(0)
-        let scores: [Float] = [0.10, MusicGate.threshold, 0.90]
+        let scores: [Float] = [0.05, MusicGate.threshold, 0.90]
         let gate = MusicGate { _ in defer { calls.v += 1 }; return scores[calls.v] }
         let mono = [Float](repeating: 0.25, count: Demucs.seg)
         let got = try mono.withUnsafeBufferPointer {
