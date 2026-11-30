@@ -144,10 +144,7 @@ object Remux {
         var muxer: MediaMuxer? = null
         var failed = true
         try {
-            when (video) {
-                is TrackSource.FromUri -> vExt.setDataSource(context, video.uri, null)
-                is TrackSource.FromFile -> vExt.setDataSource(video.file.absolutePath)
-            }
+            vExt.open(context, video)
             val vTrackIx = vExt.requireTrackIndex("video/")
             vExt.selectTrack(vTrackIx)
             val vFormat = vExt.getTrackFormat(vTrackIx)
@@ -228,15 +225,12 @@ object Remux {
 
             muxer = out.muxer()
             val videoSrc = Src(vExt, muxer.addTrack(vFormat), allocFor(vFormat)) // CSD rides in vFormat
-            val audioSrc = aExt?.let { ext ->
-                when (audio) {
-                    is TrackSource.FromUri -> ext.setDataSource(context, audio.uri, null)
-                    is TrackSource.FromFile -> ext.setDataSource(audio.file.absolutePath)
-                    null -> error("unreachable")
-                }
-                val ix = ext.requireTrackIndex("audio/")
-                ext.selectTrack(ix)
-                Src(ext, muxer.addTrack(ext.getTrackFormat(ix)), allocFor(ext.getTrackFormat(ix)))
+            val audioSrc = if (aExt == null || audio == null) null else {
+                aExt.open(context, audio)
+                val ix = aExt.requireTrackIndex("audio/")
+                aExt.selectTrack(ix)
+                val aFormat = aExt.getTrackFormat(ix)
+                Src(aExt, muxer.addTrack(aFormat), allocFor(aFormat))
             }
             muxer.setOrientationHint(rotationOf(context, TrackSource.FromFile(parts[0].file), vFormat))
             muxer.start()
@@ -363,6 +357,11 @@ object Remux {
                 if (failed) out.discard()
             }
         }
+
+    private fun MediaExtractor.open(context: Context, src: TrackSource) = when (src) {
+        is TrackSource.FromUri -> setDataSource(context, src.uri, null)
+        is TrackSource.FromFile -> setDataSource(src.file.absolutePath)
+    }
 
     private fun MuxOut.muxer(format: Int = MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4): MediaMuxer = when (this) {
         is MuxOut.ToFile -> MediaMuxer(file.absolutePath, format)
