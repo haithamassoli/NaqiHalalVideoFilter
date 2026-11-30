@@ -3,8 +3,9 @@ import SwiftUI
 import UIKit
 #endif
 
-/// Step 3. One card — the pass strip — carrying the stage label, the percent,
-/// the wavy bar and Cancel.
+/// Step 3. The file name, then one card — the pass strip — carrying the stage,
+/// a large percent, the wavy bar and the time left. Cancel is pinned at the
+/// bottom, in the slot every other step keeps its one action in.
 struct ProgressScreen: View {
     @Bindable var flow: Flow
 
@@ -14,44 +15,59 @@ struct ProgressScreen: View {
     #endif
 
     var body: some View {
-        ScrollView {
-            ReadableColumn {
-                VStack(alignment: .leading, spacing: Naqi.S.s5) {
-                    if let name = flow.source?.name {
-                        Text(name)
-                            .font(Naqi.F.bodyMedium)
-                            .foregroundStyle(Naqi.C.onSurfaceVariant)
-                            .lineLimit(1)
-                            .truncationMode(.middle)
-                    }
+        VStack(spacing: 0) {
+            ScrollView {
+                ReadableColumn {
+                    VStack(alignment: .leading, spacing: 0) {
+                        if let name = flow.source?.name {
+                            Text(name)
+                                .font(Naqi.F.section)
+                                .foregroundStyle(Naqi.C.onSurfaceVariant)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                                .padding(.horizontal, Naqi.S.s4)
+                                .padding(.bottom, Naqi.S.s2)
+                        }
 
-                    if let failure = flow.monitor.failure {
-                        failureCard(failure)
-                    } else {
-                        passStrip
-                        // iOS has no WorkManager: the job stops when the app
-                        // does. Saying so is the honest version of Android's
-                        // foreground-service notification.
-                        NoteLine(icon: .shield, text: .progressKeepOpen)
-                        NoteLine(icon: .check, text: .progressBackgroundResume)
-                    }
+                        if let failure = flow.monitor.failure {
+                            failureCard(failure)
+                        } else {
+                            passStrip
+                            // iOS has no WorkManager: the job stops when the
+                            // app does. Saying so is the honest version of
+                            // Android's foreground-service notification.
+                            SectionFooter(.progressKeepOpen)
+                            SectionFooter(.progressBackgroundResume)
+                                .padding(.top, -Naqi.S.s1)
+                        }
 
-                    // Outside the failure branch: a job that failed does not
-                    // take the rest of the queue with it (spec §9 carry-over
-                    // 7), so the ones still waiting are exactly as real then.
-                    if flow.monitor.othersQueued > 0 {
-                        Text(.progressMoreQueued(Int32(flow.monitor.othersQueued)))
-                            .font(Naqi.F.bodySmall)
-                            .monospacedDigit()
-                            .foregroundStyle(Naqi.C.onSurfaceVariant)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .transition(.opacity)
+                        // Outside the failure branch: a job that failed does
+                        // not take the rest of the queue with it (spec §9
+                        // carry-over 7), so the ones still waiting are exactly
+                        // as real then.
+                        if flow.monitor.othersQueued > 0 {
+                            Text(.progressMoreQueued(Int32(flow.monitor.othersQueued)))
+                                .font(Naqi.F.bodySmall)
+                                .monospacedDigit()
+                                .foregroundStyle(Naqi.C.onSurfaceVariant)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.horizontal, Naqi.S.s4)
+                                .padding(.top, Naqi.S.section)
+                                .transition(.opacity)
+                        }
                     }
                 }
+                .padding(.horizontal, Naqi.S.gutter)
+                .padding(.top, Naqi.S.s4)
+                .padding(.bottom, Naqi.S.section)
             }
-            .padding(.horizontal, Naqi.S.gutter)
-            .padding(.top, Naqi.S.s4)
-            .padding(.bottom, Naqi.S.s5)
+            // The failure card carries its own way forward; Cancel is for a
+            // job that is still running.
+            if flow.monitor.failure == nil {
+                NaqiBottomAction(title: .actionCancel, id: "action.cancel", secondary: true) {
+                    showCancelConfirm = true
+                }
+            }
         }
         .animation(Naqi.spring, value: flow.monitor.othersQueued)
         .background(Naqi.C.background)
@@ -99,53 +115,45 @@ struct ProgressScreen: View {
     private var passStrip: some View {
         NaqiCard {
             // Stage, percent and bar are one statement about one thing, and
-            // VoiceOver read them as three. Cancel stays outside the merge so
-            // it is still an element that can be activated, and the bar's own
-            // value and `updatesFrequently` trait carry into the group.
+            // VoiceOver read them as three. The bar's own value and
+            // `updatesFrequently` trait carry into the group.
             VStack(alignment: .leading, spacing: 0) {
-                HStack(alignment: .firstTextBaseline, spacing: Naqi.S.s3) {
-                    Text(flow.monitor.stage?.label ?? .jobsStageStarting)
-                        .font(Naqi.F.titleMedium)
-                        .foregroundStyle(Naqi.C.onSurface)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Text(.jobsProgressPercent(Int32(flow.monitor.percent)))
-                        .font(Naqi.F.titleMedium)
-                        .monospacedDigit()
-                        .foregroundStyle(Naqi.C.primary)
-                        // The bar says the same number with a noun in front of
-                        // it. Two elements reading "37 %" is one too many.
-                        .accessibilityHidden(true)
-                }
-                .padding(.bottom, Naqi.S.s3)
+                Text(flow.monitor.stage?.label ?? .jobsStageStarting)
+                    .font(Naqi.F.titleMedium)
+                    .foregroundStyle(Naqi.C.onSurface)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Text(.jobsProgressPercent(Int32(flow.monitor.percent)))
+                    .font(Naqi.F.display)
+                    .monospacedDigit()
+                    .foregroundStyle(Naqi.C.primary)
+                    .contentTransition(.numericText())
+                    .animation(.snappy, value: flow.monitor.percent)
+                    // The bar says the same number with a noun in front of
+                    // it. Two elements reading "37 %" is one too many.
+                    .accessibilityHidden(true)
+                    .padding(.top, Naqi.S.s1)
+                    .padding(.bottom, Naqi.S.s3)
 
                 WavyProgress(value: Double(flow.monitor.percent) / 100,
                              animating: flow.monitor.isRunning)
-                    .padding(.bottom, Naqi.S.s3)
             }
             .accessibilityElement(children: .combine)
             // Merging drops the children's identifiers, and the bar's is the
             // documented handle on this row, so it moves up to the group.
             .accessibilityIdentifier("progress.wavy")
 
-            HStack {
+            Group {
                 if let stats = flow.monitor.progress?.download {
                     Text(downloadStatsText(stats))
-                        .font(Naqi.F.bodySmall)
-                        .foregroundStyle(Naqi.C.onSurfaceVariant)
-                        .monospacedDigit()
                 } else if flow.monitor.etaMs > 0 {
                     Text(.jobsEtaRemaining(String(localized: durationText(ms: flow.monitor.etaMs))))
-                        .font(Naqi.F.bodySmall)
-                        .foregroundStyle(Naqi.C.onSurfaceVariant)
                 }
-                Spacer(minLength: 0)
-                Button { showCancelConfirm = true } label: {
-                    Text(.actionCancel)
-                        .font(Naqi.F.labelLarge)
-                        .foregroundStyle(Naqi.C.primary)
-                }
-                .buttonStyle(.plain)
             }
+            .font(Naqi.F.bodySmall)
+            .monospacedDigit()
+            .foregroundStyle(Naqi.C.onSurfaceVariant)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, Naqi.S.s3)
         }
     }
 
@@ -189,7 +197,7 @@ struct ProgressScreen: View {
                         .font(Naqi.F.labelLarge)
                         .frame(maxWidth: .infinity, minHeight: 48)
                 }
-                .buttonStyle(NaqiOutlineButtonStyle())
+                .buttonStyle(NaqiSecondaryButtonStyle())
                 .padding(.top, Naqi.S.s4)
             }
             #endif
@@ -216,7 +224,7 @@ struct ProgressScreen: View {
                     .font(Naqi.F.labelLarge)
                     .frame(maxWidth: .infinity, minHeight: 48)
             }
-            .buttonStyle(NaqiOutlineButtonStyle())
+            .buttonStyle(NaqiSecondaryButtonStyle())
             .padding(.top, Naqi.S.s3)
         }
     }

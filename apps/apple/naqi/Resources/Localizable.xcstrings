@@ -2917,23 +2917,6 @@
         }
       }
     },
-    "opt_censor_style_desc" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تمويه المنطقة أو تغطيتها بلون كامل."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Blur the area, or cover it with a solid color."
-          }
-        }
-      }
-    },
     "opt_censor_style_title" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3144,13 +3127,13 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "يُبقي الكلام والغناء والتلاوة مع تقليل الآلات. قد تتغيّر بعض تفاصيل الصوت."
+            "value" : "يُبقي الكلام والغناء والتلاوة مع تقليل الآلات."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Preserves speech, singing and recitation while suppressing instruments. Some vocal details may change."
+            "value" : "Keeps speech, singing and recitation; suppresses instruments."
           }
         }
       }
@@ -3161,13 +3144,13 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "يُبقي مزيدًا من أصوات المحيط والمؤثرات، وقد يُبقي أصوات آلات موسيقية."
+            "value" : "يُبقي أيضًا أصوات المحيط والمؤثرات، وقد تبقى بعض الآلات."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Keeps more ambience and sound effects, and may also retain musical instruments."
+            "value" : "Also keeps ambience and effects; some instruments may remain."
           }
         }
       }
@@ -3212,13 +3195,13 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "يستخدم نموذج NSFW لحجب الصورة كاملة عندما يُصنَّف المشهد على أنه مخالف."
+            "value" : "يحجب الصورة كاملة أثناء المشاهد المخالفة."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Uses the NSFW model to cover the whole frame when a scene is flagged."
+            "value" : "Covers the whole picture during flagged scenes."
           }
         }
       }
@@ -3263,13 +3246,13 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "معالجة أسرع. يحجب الوجوه ويُبقي الأجسام ظاهرة."
+            "value" : "أسرع. يحجب الوجوه وتبقى الأجسام ظاهرة."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Faster processing. Covers faces and leaves bodies visible."
+            "value" : "Faster. Covers faces; bodies stay visible."
           }
         }
       }
@@ -3297,13 +3280,13 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "الفلترة أبطأ لأن نموذجًا إضافيًا يبحث عن الأجسام. يحجب الوجه وحدود الجسم فقط ويُبقي الخلفية واضحة. يُحجب من لم يتضح تصنيفه؛ وقد تُحجب الصورة كاملة عند تعذّر تحديد الجسم."
+            "value" : "أبطأ. يحجب الوجه وحدود الجسم، وتبقى الخلفية واضحة."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Filtering is slower because an extra model looks for bodies. Covers faces and only the body's outline, keeping the background clear. Unknown people are covered; the whole picture may be covered when a body cannot be identified."
+            "value" : "Slower. Covers the face and the body's outline; the background stays clear."
           }
         }
       }
@@ -3331,13 +3314,13 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "الفلترة أبطأ لأن نموذجًا إضافيًا يبحث عن الأجسام. يحجب الوجه والجسم بمستطيل يشمل ما حوله. يُحجب من لم يتضح تصنيفه؛ وقد تُحجب الصورة كاملة عند تعذّر تحديد الجسم."
+            "value" : "أبطأ. يحجب الوجه والجسم بمستطيل."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Filtering is slower because an extra model looks for bodies. Covers faces and bodies with a rectangle that includes what is around them. Unknown people are covered; the whole picture may be covered when a body cannot be identified."
+            "value" : "Slower. Covers the face and body with a box."
           }
         }
       }
@@ -3501,13 +3484,13 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "مدى سهولة حجب المشهد كاملًا. حجب الوجوه مستقل عن هذا الإعداد."
+            "value" : "مدى سهولة حجب المشهد كاملًا. حجب الوجوه مستقل."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "How eagerly whole scenes are censored. Face coverage is independent of this setting."
+            "value" : "How readily whole scenes are covered. Face coverage is separate."
           }
         }
       }
@@ -3593,23 +3576,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Options"
-          }
-        }
-      }
-    },
-    "opt_who_desc" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "أيّ الأشخاص يُحجبون. حجب المشاهد خيار مستقل."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Which people get covered. Scene censoring is controlled separately."
           }
         }
       }
@@ -3875,13 +3841,13 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "لا يُمسّ الملف الأصلي أبدًا."
+            "value" : "على جهازك وبخصوصية تامة. لا يُمسّ الأصلي أبدًا."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Original file is never changed."
+            "value" : "On-device and private. Your original is never changed."
           }
         }
       }
@@ -4001,23 +3967,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Filtering happens on your device.\nYour videos never leave your phone."
-          }
-        }
-      }
-    },
-    "pick_video_change" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "انقر للتغيير"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tap to change"
           }
         }
       }
@@ -4514,8 +4463,8 @@
     "opt_performance_fast_desc" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : { "stringUnit" : { "state" : "translated", "value" : "يُنهي الفيديو أسرع بدقة تصل إلى 720 بكسل للضلع الأقصر. إزالة الموسيقى لا تتغير." } },
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Finishes video faster with a short side up to 720 pixels. Music removal is unchanged." } }
+        "ar" : { "stringUnit" : { "state" : "translated", "value" : "أسرع: تُخفَّض دقة الفيديو إلى 720p كحدّ أقصى. إزالة الموسيقى لا تتغير." } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Faster: video is scaled down to at most 720p. Music removal is unchanged." } }
       }
     },
     "share_eyebrow_quality" : {
@@ -4993,6 +4942,125 @@
                 "value" : "The downloader fetches the current yt-dlp release from GitHub and runs it locally. yt-dlp is Unlicense (public domain)."
               }
             }
+      }
+    },
+    "pick_video_choose" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اختر ملف فيديو أو صوت"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a video or audio file"
+          }
+        }
+      }
+    },
+    "pick_video_change_action" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تغيير"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change"
+          }
+        }
+      }
+    },
+    "opt_section_advanced" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "خيارات متقدّمة"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Advanced"
+          }
+        }
+      }
+    },
+    "opt_advanced_desc" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "السرعة والضبط الدقيق"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speed and fine-tuning"
+          }
+        }
+      }
+    },
+    "opt_body_footer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يُحجب من لم يتضح تصنيفه، وقد تُحجب الصورة كاملة عند تعذّر تحديد الجسم."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unknown people are covered. If a body can't be found, the whole picture may be covered."
+          }
+        }
+      }
+    },
+    "state_expanded" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مفتوح"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expanded"
+          }
+        }
+      }
+    },
+    "state_collapsed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مطويّ"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collapsed"
+          }
+        }
       }
     }
   },

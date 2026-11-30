@@ -29,9 +29,8 @@ struct SettingsScreen: View {
                         .foregroundStyle(Naqi.C.onSurfaceVariant)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, Naqi.S.s1)
+                        .padding(.horizontal, Naqi.S.s4)
 
-                    ProcessingModeSection(selection: $flow.ops.processingMode)
                     // The pair the Pick screen shows, because they are defaults
                     // too — a shared-in file inherits `censor` and
                     // `removeMusic` before it inherits anything either section
@@ -58,6 +57,9 @@ struct SettingsScreen: View {
                     // would grey Photos out for every future video because the
                     // last pick happened to be an MP3.
                     DestinationSection(flow: flow)
+                    // Speed and the censor fine-tuning, collapsed the way
+                    // Options shows them.
+                    AdvancedSection(flow: flow)
                     NaqiCard(padding: 0) {
                         ToggleTile(icon: .video,
                                    title: .settingsEndCardTitle,
@@ -96,7 +98,7 @@ struct SettingsScreen: View {
     }
 
     private var appearanceSection: some View {
-        VStack(alignment: .leading, spacing: Naqi.S.s2) {
+        VStack(alignment: .leading, spacing: 0) {
             SectionHeader(.settingsAppearanceTitle)
             Picker(String(localized: .settingsAppearanceTitle), selection: Binding(
                 get: { theme },
@@ -169,7 +171,7 @@ private struct StorageSection: View {
                     Text(.actionDelete).font(Naqi.F.labelLarge).padding(.horizontal, Naqi.S.s3)
                         .frame(minHeight: 44)
                 }
-                .buttonStyle(NaqiOutlineButtonStyle())
+                .buttonStyle(NaqiSecondaryButtonStyle())
                 .disabled(!enabled)
                 .opacity(enabled ? 1 : 0.4)
             }
