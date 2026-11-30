@@ -109,10 +109,7 @@ final class OrtModel: @unchecked Sendable {
     ///     oversubscribing the P-cores.
     convenience init(bundledModel name: String, compute: ComputeUnit = .cpu, threads: Int = 1,
                      disableArena: Bool = false) throws {
-        guard let path = Bundle.main.path(forResource: name, ofType: "onnx", inDirectory: "Models")
-                ?? Bundle.main.path(forResource: name, ofType: "onnx") else {
-            throw OrtError.modelMissing(name)
-        }
+        guard let path = Models.url(name)?.path else { throw OrtError.modelMissing(name) }
         try self.init(name: name, path: path, compute: compute, threads: threads,
                       disableArena: disableArena)
     }
