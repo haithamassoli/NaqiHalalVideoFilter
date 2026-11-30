@@ -238,19 +238,22 @@ enum RenderPass {
             cardFrame.v = 0
             return true
         }
+        @Sendable func pooledBuffer(at what: String) throws -> CVPixelBuffer {
+            guard let pool = sink.pixelBufferPool else {
+                throw MediaError.writerFailed("adaptor has no pixel buffer pool")
+            }
+            var dst: CVPixelBuffer?
+            guard CVPixelBufferPoolCreatePixelBuffer(nil, pool, &dst) == kCVReturnSuccess, let dst else {
+                throw MediaError.writerFailed("pixel buffer pool exhausted at \(what)")
+            }
+            return dst
+        }
 
         try await pump(input, label: "video") {
             if isCancelled() { throw MediaError.cancelled }
             if let endCard, let i = cardFrame.v {
                 guard i < endCard.frameCount else { return false }
-                guard let pool = sink.pixelBufferPool else {
-                    throw MediaError.writerFailed("adaptor has no pixel buffer pool")
-                }
-                var dst: CVPixelBuffer?
-                guard CVPixelBufferPoolCreatePixelBuffer(nil, pool, &dst) == kCVReturnSuccess,
-                      let dst else {
-                    throw MediaError.writerFailed("pixel buffer pool exhausted at end card frame \(i)")
-                }
+                let dst = try pooledBuffer(at: "end card frame \(i)")
                 effect.render(endCard.image(frame: i, over: last.v.frame), to: dst, like: last.v.frame)
                 guard sink.append(dst, withPresentationTime: endCard.time(of: i, after: last.v.end)) else {
                     throw MediaError.writerFailed("append end card frame \(i)")
@@ -289,14 +292,7 @@ enum RenderPass {
             let (regions, masks) = full ? ([], []) : edl.coverage(at: ms)
 
             if effect.needsRender(wholeFrame: full, regions: regions, masks: masks) {
-                guard let pool = sink.pixelBufferPool else {
-                    throw MediaError.writerFailed("adaptor has no pixel buffer pool")
-                }
-                var dst: CVPixelBuffer?
-                guard CVPixelBufferPoolCreatePixelBuffer(nil, pool, &dst) == kCVReturnSuccess,
-                      let dst else {
-                    throw MediaError.writerFailed("pixel buffer pool exhausted at frame \(counts.v.frames)")
-                }
+                let dst = try pooledBuffer(at: "frame \(counts.v.frames)")
                 effect.render(src, to: dst, wholeFrame: full, regions: regions, masks: masks)
                 guard sink.append(dst, withPresentationTime: outPts) else {
                     throw MediaError.writerFailed("append censored frame \(counts.v.frames)")
