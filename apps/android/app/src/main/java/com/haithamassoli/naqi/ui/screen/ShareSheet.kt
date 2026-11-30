@@ -13,9 +13,9 @@ import android.text.format.DateUtils
 import android.text.format.Formatter
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -259,12 +259,12 @@ fun ShareSheet(
             if (isLink) {
                 SectionHeader(stringResource(R.string.share_eyebrow_quality))
                 // Chips, not a connected button group: five equal segments cut "Audio only" to an ellipsis
-                // on a phone, so each chip takes its own width and the row scrolls. Single choice, so the
-                // row is one radio group to TalkBack; the selected chip fills and turns its corners round.
-                Row(
+                // on a phone, so each chip takes its own width and the row wraps — every quality stays in
+                // view rather than one hiding past the edge. Single choice, so the row is one radio group
+                // to TalkBack; the selected chip fills and turns its corners round.
+                FlowRow(
                     Modifier
                         .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
                         .selectableGroup(),
                     horizontalArrangement = Arrangement.spacedBy(NaqiTokens.space2),
                 ) {
