@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Adapted from PennyWise (github.com/sarim2000/pennywiseai-tracker), used with its author's permission.
+     The profiling variants only (benchmarkRelease, nonMinifiedRelease; app/build.gradle.kts), never
+     release. DUMP is held by adb shell but cannot be granted to an installed app, so only adb and the
+     Macrobenchmark's shell can send this. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <receiver
+            android:name="com.haithamassoli.naqi.benchmark.BenchmarkSeedReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
+    </application>
+</manifest>

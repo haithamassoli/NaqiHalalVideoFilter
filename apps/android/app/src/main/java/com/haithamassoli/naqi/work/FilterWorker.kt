@@ -1412,7 +1412,7 @@ class FilterWorker(ctx: Context, params: WorkerParameters) : QueuedWorker(ctx, p
     override suspend fun getForegroundInfo(): ForegroundInfo =
         foregroundInfo(stage(R.string.stage_analyzing), 0)
 
-    private fun stage(resId: Int): String = applicationContext.getString(resId)
+    private fun stage(resId: Int): String = appLanguage.getString(resId)
 
     // The ETA is derived here rather than passed in, so every existing call site posts it for free.
     private fun foregroundInfo(stage: String, progress: Int) =

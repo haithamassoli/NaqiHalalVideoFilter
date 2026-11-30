@@ -1,0 +1,78 @@
+# Resolves the Gradle dependencies of apps/android and apps/windows on main and submits them to GitHub's
+# dependency graph. GitHub does not read Gradle version catalogs (gradle/libs.versions.toml), so without this
+# snapshot Dependabot alerts and dependency-review.yml see no Gradle dependency at all. npm and Actions need
+# nothing here: GitHub parses those manifests itself.
+#
+# Neither build needs the ONNX models: they are assets, checked only by Android's :app:verifyModels (wired to
+# preBuild) and Windows' :app:stageModels, and resolving dependencies runs neither.
+#
+# Pull requests get no Gradle snapshot: GitHub takes a long while to show one to the compare API, and a fork's
+# token cannot submit one. A vulnerable Gradle dependency shows up as a Dependabot alert once it reaches main.
+# https://github.com/gradle/actions/blob/main/docs/dependency-submission.md
+#
+# Adapted from PennyWise (github.com/sarim2000/pennywiseai-tracker), used with its author's permission.
+name: Dependency Graph
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - apps/android/**
+      - apps/windows/**
+      - core/** # included by both builds
+      - .github/workflows/dependency-graph.yml
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Keep the workflow name and the two job ids: together they are the snapshot key (job correlator), and GitHub
+# keeps the latest snapshot per key. One job per build keeps the two snapshots apart; renaming a job would
+# leave its old snapshot, and the alerts that come with it, in place for good.
+jobs:
+  android:
+    name: Submit apps/android
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write # POST /repos/{owner}/{repo}/dependency-graph/snapshots
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21 # gradle/gradle-daemon-jvm.properties: toolchainVersion=21
+
+      # The runner's preinstalled Android SDK is enough, as in android.yml.
+      - uses: gradle/actions/dependency-submission@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          build-root-directory: apps/android
+          # The default also uploads the graph as an artifact, which nothing reads.
+          dependency-graph: generate-and-submit
+
+  windows:
+    name: Submit apps/windows
+    runs-on: ubuntu-latest # resolving needs no Windows; gradle.properties' javacpp.platform lists every shipped native
+    timeout-minutes: 20
+    permissions:
+      contents: write # POST /repos/{owner}/{repo}/dependency-graph/snapshots
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21 # gradle/gradle-daemon-jvm.properties: toolchainVersion=21
+
+      - uses: gradle/actions/dependency-submission@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          build-root-directory: apps/windows
+          dependency-graph: generate-and-submit

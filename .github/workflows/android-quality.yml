@@ -1,0 +1,161 @@
+# Detekt findings and unit-test coverage for apps/android, report only. Every job is continue-on-error and
+# none is part of the gate (android.yml), so nothing here blocks a merge. Coverage skips pull requests: it
+# re-runs the unit tests android.yml already gates on. See apps/android/README.md, "Code quality".
+# Adapted from PennyWise (github.com/sarim2000/pennywiseai-tracker), used with its author's permission.
+name: Android quality (advisory)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - apps/android/**
+      - core/** # shared Kotlin, included by settings.gradle.kts and checked by detekt
+      - .github/workflows/android-quality.yml
+  pull_request:
+    paths:
+      - apps/android/**
+      - core/**
+      - .github/workflows/android-quality.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  detekt:
+    name: Detekt (advisory)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    continue-on-error: true
+    defaults:
+      run:
+        working-directory: apps/android
+    # No models: detekt reads the sources only and never reaches :app:preBuild's verifyModels.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21 # gradle/gradle-daemon-jvm.properties: toolchainVersion=21
+
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      # The step may fail (new findings) without failing the job; the next one turns a failure into a
+      # warning annotation and a summary, so it does not pass silently.
+      - name: Detekt against the baseline
+        id: detekt
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          ./gradlew detekt 2>&1 | tee "$RUNNER_TEMP/detekt.log"
+
+      - name: Summarise Detekt result
+        if: always()
+        env:
+          DETEKT_OUTCOME: ${{ steps.detekt.outcome }}
+        run: |
+          report=build/reports/detekt/detekt.txt
+          if [ "$DETEKT_OUTCOME" = "success" ]; then
+            echo "Detekt: no findings beyond apps/android/config/detekt/baseline.xml." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          weighted=$(grep -oE 'Analysis failed with [0-9]+ weighted issues?' "$RUNNER_TEMP/detekt.log" | grep -oE '[0-9]+' | head -n 1 || true)
+          if [ -z "$weighted" ]; then
+            echo "::warning title=Detekt (advisory)::Detekt did not finish ($DETEKT_OUTCOME); see the job log."
+            echo "Detekt did not finish ($DETEKT_OUTCOME); see the job log." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          findings=0
+          if [ -f "$report" ]; then
+            findings=$(wc -l < "$report" | tr -d ' ')
+          fi
+          echo "::warning title=Detekt (advisory)::Detekt found $findings new finding(s), $weighted weighted issue(s). See the detekt-report artifact."
+          {
+            echo "### Detekt: $findings finding(s), $weighted weighted issue(s) not in the baseline"
+            echo
+            echo "Fix them, or update apps/android/config/detekt/baseline.xml when a baselined finding only moved."
+            if [ -f "$report" ]; then
+              echo
+              echo '```'
+              # One command reads the whole report: piping into head could SIGPIPE sed and fail this
+              # step under pipefail.
+              sed -n -e "s|$GITHUB_WORKSPACE/||" -e 's| - Signature=.*||' -e '1,50p' "$report"
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Detekt report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: detekt-report
+          path: apps/android/build/reports/detekt/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  coverage:
+    name: Coverage (advisory)
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    continue-on-error: true
+    defaults:
+      run:
+        working-directory: apps/android
+    env:
+      # The unit tests pass through :app:preBuild, which needs the gitignored models. Fetched exactly as
+      # android.yml does it, from the same cache key and the same release APK.
+      MODELS_APK: https://github.com/haithamassoli/NaqiHalalVideoFilter/releases/download/v1.9.0/naqi-1.9.0.apk
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21 # gradle/gradle-daemon-jvm.properties: toolchainVersion=21
+
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      - name: Restore ONNX models
+        id: models
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: apps/android/app/src/main/assets/models
+          key: android-models-${{ hashFiles('apps/android/scripts/fetch-models.sh', 'apps/web/scripts/build-spleeter.sh', 'apps/web/scripts/build_model.py') }}
+
+      - name: Download ONNX models
+        if: steps.models.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p app/src/main/assets/models
+          curl -fL --retry 3 -o "$RUNNER_TEMP/models.apk" "$MODELS_APK"
+          unzip -j -o "$RUNNER_TEMP/models.apk" 'assets/models/*.onnx' -d app/src/main/assets/models
+          rm "$RUNNER_TEMP/models.apk"
+
+      # The release APK predates Spleeter; fetch-models.sh builds it with apps/web's script, which needs uv.
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        if: steps.models.outputs.cache-hit != 'true'
+
+      # With every model present the script only checks each file's SHA-256.
+      - name: Verify ONNX models
+        run: ./scripts/fetch-models.sh
+
+      - name: Unit tests with Kover reports
+        run: ./gradlew -Pcoverage :app:koverXmlReportDebug :app:koverHtmlReportDebug :app:koverLogDebug
+
+      - name: Upload coverage reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-coverage
+          path: apps/android/app/build/reports/kover/
+          if-no-files-found: ignore
+          retention-days: 7

@@ -48,8 +48,10 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.haithamassoli.naqi.BuildConfig
 import com.haithamassoli.naqi.R
 import com.haithamassoli.naqi.data.Battery
+import com.haithamassoli.naqi.data.DeviceOem
 import com.haithamassoli.naqi.data.Prefs
 import com.haithamassoli.naqi.download.Downloader
+import com.haithamassoli.naqi.i18n.bidiIsolate
 import com.haithamassoli.naqi.ml.ModelSmoke
 import com.haithamassoli.naqi.ml.SmokeReport
 import com.haithamassoli.naqi.ui.ActionTile
@@ -94,6 +96,14 @@ fun AboutScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     }
 
     var smoke by remember { mutableStateOf<SmokeReport?>(null) }
+
+    // The exemption lives in the system, so it is re-read on every resume rather than remembered: the
+    // user flips it in a system screen. Hoisted because the manufacturer row depends on it too.
+    var unrestricted by remember { mutableStateOf(Battery.unrestricted(context)) }
+    LifecycleResumeEffect(Unit) {
+        unrestricted = Battery.unrestricted(context)
+        onPauseOrDispose {}
+    }
     LaunchedEffect(Unit) { smoke = withContext(Dispatchers.Default) { ModelSmoke.run(context) } }
 
     Scaffold(
@@ -121,7 +131,7 @@ fun AboutScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 )
                 Spacer(Modifier.height(NaqiTokens.space2))
                 Text(
-                    stringResource(R.string.about_version, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),
+                    stringResource(R.string.about_version, bidiIsolate(BuildConfig.VERSION_NAME), BuildConfig.VERSION_CODE),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -135,7 +145,11 @@ fun AboutScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             Spacer(Modifier.height(NaqiTokens.sectionGap))
             SectionHeader(stringResource(R.string.settings_eyebrow))
             NaqiSegmentedGroup {
-                item(key = "battery") { BatteryToggle(it) }
+                item(key = "battery") { BatteryToggle(unrestricted, it) }
+                // The manufacturer's extra step, beside the exemption it builds on; always reachable
+                // here, even after "I've done this" took the card off the Activity screen.
+                val oem = DeviceOem.current
+                if (oem != null && oem.needsStep(unrestricted)) item(key = "oem") { OemTile(oem, it) }
                 item(key = "endCard") { EndCardToggle(it) }
             }
 
@@ -315,23 +329,27 @@ private fun DownloaderCard() {
     }
 }
 
-/**
- * Mirrors the system's battery-optimization exemption for Naqi — see [Battery]. The state lives in the
- * system, so it is re-read on every resume rather than remembered: the user flips it in a system screen.
- */
+/** Mirrors the system's battery-optimization exemption for Naqi — see [Battery]. */
 @Composable
-private fun BatteryToggle(shapes: ListItemShapes) {
+private fun BatteryToggle(unrestricted: Boolean, shapes: ListItemShapes) {
     val context = LocalContext.current
-    var unrestricted by remember { mutableStateOf(Battery.unrestricted(context)) }
-    LifecycleResumeEffect(Unit) {
-        unrestricted = Battery.unrestricted(context)
-        onPauseOrDispose {}
-    }
     ToggleTile(
         title = stringResource(R.string.battery_setting_title),
         desc = stringResource(R.string.battery_setting_desc),
         checked = unrestricted,
         onCheckedChange = { on -> if (on) Battery.request(context) else Battery.openSettings(context) },
+        shapes = shapes,
+    )
+}
+
+/** The manufacturer's own background setting — see [DeviceOem]. Opens its screen, or App info. */
+@Composable
+private fun OemTile(oem: DeviceOem, shapes: ListItemShapes) {
+    val context = LocalContext.current
+    LinkTile(
+        title = stringResource(oem.titleRes),
+        desc = stringResource(oem.howToRes),
+        onClick = { oem.open(context) },
         shapes = shapes,
     )
 }

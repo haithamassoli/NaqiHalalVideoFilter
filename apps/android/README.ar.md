@@ -127,6 +127,55 @@ naqiKeyPassword=...
 
 وسوم الإصدارات بصيغة `vX.Y.Z`، وخطوات الإصدار في [`docs/RELEASING.md`](../../docs/RELEASING.md).
 
+### جودة الشيفرة
+
+- **اختبارات البنية** ([Konsist](https://docs.konsist.lemonappdev.com/)) تعمل مع اختبارات الوحدات،
+  فهي جزء من بوّابة البناء. مكانها `app/src/test/.../architecture/`، وتحرس حدود الحزم القائمة اليوم:
+  خط المعالجة لا يستورد `ui`، و`ui` لا يتعامل مباشرة مع ONNX Runtime أو ML Kit أو Media3 أو yt-dlp،
+  وCompose يبقى في `ui` والأنشطة، والمحركات (`ml` و`media` و`analysis` و`render`) لا تستورد طبقة
+  المهام.
+- **LeakCanary** موجود في نسخة التطوير (debug) وحدها، ولا يدخل أبدًا في `release` أو `benchmark`.
+  يبلّغ عن الأنشطة والشاشات المسرّبة في إشعار، ويتوقف التطبيق بضع ثوانٍ عند أخذ لقطة الذاكرة.
+  أيقونته «Leaks» في قائمة التطبيقات معطّلة (`app/src/debug/res/values/leakcanary.xml`)، فتشغيل نسخة
+  التطوير باسم الحزمة يفتح نقي مباشرةً لا نافذة «فتح باستخدام» في النظام.
+- **Detekt** و**Kover** استشاريان، وليسا جزءًا من بوّابة البناء. يشغّلهما CI في
+  [`android-quality.yml`](../../.github/workflows/android-quality.yml) ولا يفشل بسببهما أبدًا.
+
+</div>
+
+```bash
+./gradlew detekt                                   # التقرير في build/reports/detekt/
+./gradlew detektBaseline                           # لحذف ما أُصلح فقط، لا لقبول ملاحظات جديدة
+./gradlew -Pcoverage :app:koverHtmlReportDebug     # التقرير في app/build/reports/kover/
+```
+
+<div dir="rtl">
+
+يقرأ Detekt شيفرة التطبيق و`core/` دون تحليل الأنواع، فلا يحتاج النماذج. الملاحظات القديمة مسجّلة في
+`config/detekt/baseline.xml`، فلا يبلّغ إلا عن الجديد. ولا يقيس Kover التغطية إلا مع `-Pcoverage`، على
+اختبارات الوحدات لنسخة التطوير، وهذه الاختبارات تحتاج النماذج كما تحتاجها البوّابة.
+
+### الأداء
+
+تحمل نسخ الإصدار ملف Baseline Profile (في `app/src/main/generated/baselineProfiles/`) تترجمه مكتبة
+`profileinstaller` عند التثبيت، فيبدأ التطبيق أسرع بعد تثبيته لأول مرة. تولّده الوحدة `:baselineprofile`،
+وفيها أيضًا اختبارات Macrobenchmark للتشغيل البارد وللتنقل بين شاشة الاختيار والخيارات والنشاط. كلاهما
+يحتاج جهازًا، ولا تلمس الجهاز إلا مهامهما الخاصة: لا `assembleDebug` ولا البوّابة ولا `assembleRelease`.
+ولا تبدأ أي رحلة منها مهمة فلترة.
+
+</div>
+
+```bash
+ANDROID_SERIAL=<serial> ./gradlew :app:generateBaselineProfile   # إعادة توليد الملف
+ANDROID_SERIAL=<serial> scripts/perf-report.sh                   # الأزمنة والذاكرة وحجم APK
+```
+
+<div dir="rtl">
+
+التفاصيل ومتطلبات الجهاز وآخر قياس في [`docs/performance.md`](docs/performance.md). ويكتب CI حجم ملف APK
+للإصدار، والنماذج ضمنه، في ملخص [`android-perf-report.yml`](../../.github/workflows/android-perf-report.yml)
+كل أسبوع، للاطلاع فقط.
+
 ## كيف يعمل
 
 التحليل والإخراج مرحلتان منفصلتان، وهذا ليس تحسينًا للأداء: تصويت الأغلبية على الجنس يحتاج مسار

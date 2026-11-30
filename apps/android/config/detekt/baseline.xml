@@ -1,0 +1,314 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComplexCondition:OptionsScreen.kt$BuildConfig.NAQI_CLOUD_URL.isNotEmpty() &amp;&amp; (ops.removeMusic || (ops.censorFaces &amp;&amp; ops.bodyBlur &amp;&amp; !ops.wholeFrameBlur))</ID>
+    <ID>ComplexCondition:ShareSheet.kt$!showAdvanced &amp;&amp; effectiveOps.censorFaces &amp;&amp; effectiveOps.bodyBlur &amp;&amp; !effectiveOps.wholeFrameBlur</ID>
+    <ID>CyclomaticComplexMethod:AppUpdate.kt$AppUpdate$fun pickRelease(json: String, installed: Version): Release?</ID>
+    <ID>CyclomaticComplexMethod:AudioDecoder.kt$AudioDecoder$private fun decode( context: Context, uri: Uri, isCancelled: () -&gt; Boolean, sampled: Boolean, sink: (FloatArray, Int) -&gt; Unit, ): Long</ID>
+    <ID>CyclomaticComplexMethod:AudioPipeline.kt$AudioPipeline$private suspend fun removeMusicResumable( context: Context, uri: Uri, keepStems: String, tempM4a: File, onProgress: (Int) -&gt; Unit, isCancelled: () -&gt; Boolean, jobDir: File, demoteWhile: () -&gt; Boolean, )</ID>
+    <ID>CyclomaticComplexMethod:BenchModel.kt$BenchModel$private fun go(ctx: Context, intent: Intent)</ID>
+    <ID>CyclomaticComplexMethod:BenchModel.kt$BenchModel$private fun report( intern: File, ext: File?, tag: String, path: String, ep: String, threads: Int, times: List&lt;Double&gt;, stamps: List&lt;Long&gt;, createMs: Long, seconds: Int, start: Probe, end: Probe, profile: Boolean, )</ID>
+    <ID>CyclomaticComplexMethod:BodyTracker.kt$BodyTracker$fun onFrame( people: List&lt;NRect&gt;, faces: List&lt;NRect&gt;, width: Int, height: Int, ptsMs: Long, sceneCut: Boolean = false, vote: ((NRect) -&gt; Int)? = null, masks: List&lt;BodyMask?&gt; = emptyList(), )</ID>
+    <ID>CyclomaticComplexMethod:CensorEffect.kt$CensorShaderProgram$override fun configure(inputWidth: Int, inputHeight: Int): Size</ID>
+    <ID>CyclomaticComplexMethod:CensorEffect.kt$internal fun rasterizeMasks(masks: List&lt;BodyMask&gt;, rotation: Int, w: Int, h: Int, out: ByteArray)</ID>
+    <ID>CyclomaticComplexMethod:Cloud.kt$Cloud$private suspend fun run( context: Context, path: String, durationMs: Long, upload: Upload, onProgress: (Int) -&gt; Unit, isCancelled: () -&gt; Boolean, sink: (InputStream, Long) -&gt; Unit, )</ID>
+    <ID>CyclomaticComplexMethod:DownloadWorker.kt$DownloadWorker$override suspend fun work(): Result</ID>
+    <ID>CyclomaticComplexMethod:Downloader.kt$Downloader$internal fun parseProgress(line: String): DlProgress?</ID>
+    <ID>CyclomaticComplexMethod:Downloader.kt$Downloader$suspend fun download( context: Context, url: String, quality: Quality, processing: Processing, processId: String, clip: Clip? = null, onSpaceCheck: () -&gt; Boolean = { true }, onProgress: (DlProgress) -&gt; Unit, ): File</ID>
+    <ID>CyclomaticComplexMethod:FaceTracker.kt$FaceTracker$fun onFaces(faces: List&lt;Face&gt;, image: InputImage, uprightW: Int, uprightH: Int, ptsMs: Long)</ID>
+    <ID>CyclomaticComplexMethod:FilterWorker.kt$FilterWorker$override suspend fun work(): Result</ID>
+    <ID>CyclomaticComplexMethod:FrameSampler.kt$FrameSampler$suspend fun sample( context: Context, uri: Uri, fps: Float = 10f, maxDim: Int = 640, gateEvery: Int = 2, gateEnabled: Boolean = true, startMs: Long = 0L, endMs: Long = Long.MAX_VALUE, onFrame: suspend (image: InputImage, gateBytes: ByteBuffer?, uprightW: Int, uprightH: Int, ptsMs: Long) -&gt; Unit, )</ID>
+    <ID>CyclomaticComplexMethod:JobsScreen.kt$@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class) @Composable fun JobsScreen( onNewJob: () -&gt; Unit, /** * Re-enqueue the same job (`long-film-plan.md` Phase 2). Null when the app has no picked video to * resume with — after process death the saved state can be gone even though the segments are not. */ onResume: (() -&gt; Unit)? = null, /** Ask to delete the source, via the same confirm dialog the notification action opens. */ onDeleteOriginal: (Uri, String?) -&gt; Unit = { _, _ -&gt; }, modifier: Modifier = Modifier, )</ID>
+    <ID>CyclomaticComplexMethod:JobsScreen.kt$@OptIn(ExperimentalMaterial3ExpressiveApi::class) @Composable private fun SavedCard( name: String?, uri: Uri?, sourceUri: String?, endCardHint: Boolean, onDeleteOriginal: (Uri, String?) -&gt; Unit, context: Context, onPublish: (Uri, String?) -&gt; Unit, )</ID>
+    <ID>CyclomaticComplexMethod:ModelDownloader.kt$ModelDownloader$private suspend fun fetchToPart( url: URL, dir: File, part: File, onProgress: (Long, Long) -&gt; Unit, ): DownloadResult.Failed?</ID>
+    <ID>CyclomaticComplexMethod:NaqiApp.kt$@Composable fun NaqiApp( /** Changes whenever a notification body asks to show the activities screen. */ activitiesRequest: Int = 0, /** Hands a source back to the activity's confirm-then-delete; the Saved card's only use for it. */ onDeleteOriginal: (Uri, String?) -&gt; Unit = { _, _ -&gt; }, modifier: Modifier = Modifier, )</ID>
+    <ID>CyclomaticComplexMethod:OptionsScreen.kt$@Composable internal fun FilterOptions(ops: FilterOps, collapseAdvanced: Boolean = true, onOpsChange: (FilterOps) -&gt; Unit)</ID>
+    <ID>CyclomaticComplexMethod:PersonDetector.kt$PersonDetector$fun detect(image: InputImage, width: Int, height: Int): Frame</ID>
+    <ID>CyclomaticComplexMethod:PersonDetector.kt$PersonDetector.Companion$fun decode(out: FloatBuffer, proto: FloatBuffer?): List&lt;Pair&lt;NRect, MaskBuilder?&gt;&gt;</ID>
+    <ID>CyclomaticComplexMethod:PickOpsScreen.kt$@OptIn(ExperimentalMaterial3ExpressiveApi::class) @Composable fun PickOpsScreen( pickedUri: Uri?, pickedName: String?, ops: FilterOps, onPicked: (Uri, String?) -&gt; Unit, onOpsChange: (FilterOps) -&gt; Unit, onContinue: () -&gt; Unit, onJobs: () -&gt; Unit, onAbout: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>CyclomaticComplexMethod:PublishSheet.kt$@Composable fun PublishSheet(uri: Uri, name: String, onDismiss: () -&gt; Unit, initial: String? = null)</ID>
+    <ID>CyclomaticComplexMethod:Remux.kt$Remux$suspend fun concat( context: Context, parts: List&lt;ConcatPart&gt;, audio: TrackSource?, out: MuxOut, onProgress: (Int) -&gt; Unit, )</ID>
+    <ID>CyclomaticComplexMethod:Remux.kt$Remux$suspend fun copyRange( context: Context, uri: Uri, startUs: Long, endUs: Long, out: MuxOut, webm: Boolean = false, audioM4a: File? = null, )</ID>
+    <ID>CyclomaticComplexMethod:RenderPipeline.kt$RenderPipeline$suspend fun renderCensor( context: Context, inputUri: Uri, outputFile: File, edl: Edl, blurAmount: Int, grayscale: Boolean, meta: VideoMeta, solidColor: Int = com.haithamassoli.naqi.model.FilterOps.BLUR, segment: RenderSegment? = null, removeAudio: Boolean = false, bitrate: Int? = null, endCard: Boolean = false, onProgress: (Int) -&gt; Unit, ): Boolean</ID>
+    <ID>CyclomaticComplexMethod:ShareSheet.kt$@Composable fun ShareSheet( shared: Shared, onDismiss: () -&gt; Unit, onQueued: () -&gt; Unit, /** * The two decisions the pick screen already asked for, when the sheet is opened from its link * field. Toggles and coverage travel; other saved tuning stays because carrying its * whole [FilterOps] would silently reset strictness and blur amount. Null from the share intent, * which has no screen behind it. */ initialOps: FilterOps? = null, modifier: Modifier = Modifier, )</ID>
+    <ID>EmptyElseBlock:Cloud.kt$Cloud$if (r &lt; 0) break</ID>
+    <ID>FunctionParameterNaming:Dsp.kt$Stft$T: Int</ID>
+    <ID>InstanceOfCheckForException:ModelDownloader.kt$ModelDownloader$e is SocketException</ID>
+    <ID>InstanceOfCheckForException:ModelDownloader.kt$ModelDownloader$e is SocketTimeoutException</ID>
+    <ID>InstanceOfCheckForException:ModelDownloader.kt$ModelDownloader$e is UnknownHostException</ID>
+    <ID>LargeClass:FilterWorker.kt$FilterWorker : QueuedWorker</ID>
+    <ID>LongMethod:AboutScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun AboutScreen(onBack: () -&gt; Unit, modifier: Modifier = Modifier)</ID>
+    <ID>LongMethod:AudioPipeline.kt$AudioPipeline$private suspend fun removeMusicResumable( context: Context, uri: Uri, keepStems: String, tempM4a: File, onProgress: (Int) -&gt; Unit, isCancelled: () -&gt; Boolean, jobDir: File, demoteWhile: () -&gt; Boolean, )</ID>
+    <ID>LongMethod:AudioPipeline.kt$AudioPipeline$suspend fun removeMusic( context: Context, uri: Uri, keepStems: String, tempM4a: File, onProgress: (Int) -&gt; Unit, isCancelled: () -&gt; Boolean, jobDir: File? = null, demoteWhile: () -&gt; Boolean = { false }, )</ID>
+    <ID>LongMethod:BenchModel.kt$BenchModel$private fun go(ctx: Context, intent: Intent)</ID>
+    <ID>LongMethod:BenchModel.kt$BenchModel$private fun report( intern: File, ext: File?, tag: String, path: String, ep: String, threads: Int, times: List&lt;Double&gt;, stamps: List&lt;Long&gt;, createMs: Long, seconds: Int, start: Probe, end: Probe, profile: Boolean, )</ID>
+    <ID>LongMethod:Cloud.kt$Cloud$private suspend fun run( context: Context, path: String, durationMs: Long, upload: Upload, onProgress: (Int) -&gt; Unit, isCancelled: () -&gt; Boolean, sink: (InputStream, Long) -&gt; Unit, )</ID>
+    <ID>LongMethod:DownloadWorker.kt$DownloadWorker$override suspend fun work(): Result</ID>
+    <ID>LongMethod:EndCard.kt$EndCardShaderProgram$private fun paint(canvas: Canvas, w: Float, h: Float, pose: EndCardPose)</ID>
+    <ID>LongMethod:FilterWorker.kt$FilterWorker$private suspend fun runSegmented( inputUri: Uri, plan: List&lt;RenderSegment&gt;, removeMusic: Boolean, audioPlan: ConcatAudio, durationMs: Long, meta: VideoMeta, ): Result</ID>
+    <ID>LongMethod:FrameSampler.kt$FrameSampler$suspend fun sample( context: Context, uri: Uri, fps: Float = 10f, maxDim: Int = 640, gateEvery: Int = 2, gateEnabled: Boolean = true, startMs: Long = 0L, endMs: Long = Long.MAX_VALUE, onFrame: suspend (image: InputImage, gateBytes: ByteBuffer?, uprightW: Int, uprightH: Int, ptsMs: Long) -&gt; Unit, )</ID>
+    <ID>LongMethod:JobsScreen.kt$@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class) @Composable fun JobsScreen( onNewJob: () -&gt; Unit, /** * Re-enqueue the same job (`long-film-plan.md` Phase 2). Null when the app has no picked video to * resume with — after process death the saved state can be gone even though the segments are not. */ onResume: (() -&gt; Unit)? = null, /** Ask to delete the source, via the same confirm dialog the notification action opens. */ onDeleteOriginal: (Uri, String?) -&gt; Unit = { _, _ -&gt; }, modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:JobsScreen.kt$@OptIn(ExperimentalMaterial3ExpressiveApi::class) @Composable private fun SavedCard( name: String?, uri: Uri?, sourceUri: String?, endCardHint: Boolean, onDeleteOriginal: (Uri, String?) -&gt; Unit, context: Context, onPublish: (Uri, String?) -&gt; Unit, )</ID>
+    <ID>LongMethod:NaqiApp.kt$@Composable fun NaqiApp( /** Changes whenever a notification body asks to show the activities screen. */ activitiesRequest: Int = 0, /** Hands a source back to the activity's confirm-then-delete; the Saved card's only use for it. */ onDeleteOriginal: (Uri, String?) -&gt; Unit = { _, _ -&gt; }, modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:OnboardingScreen.kt$@Composable fun OnboardingScreen(onDone: (FilterOps) -&gt; Unit, modifier: Modifier = Modifier)</ID>
+    <ID>LongMethod:OptionsScreen.kt$@Composable internal fun FilterOptions(ops: FilterOps, collapseAdvanced: Boolean = true, onOpsChange: (FilterOps) -&gt; Unit)</ID>
+    <ID>LongMethod:OptionsScreen.kt$@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class) @Composable fun OptionsScreen( inputUri: Uri, ops: FilterOps, onOpsChange: (FilterOps) -&gt; Unit, onBack: () -&gt; Unit, onStarted: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:PickOpsScreen.kt$@OptIn(ExperimentalMaterial3ExpressiveApi::class) @Composable fun PickOpsScreen( pickedUri: Uri?, pickedName: String?, ops: FilterOps, onPicked: (Uri, String?) -&gt; Unit, onOpsChange: (FilterOps) -&gt; Unit, onContinue: () -&gt; Unit, onJobs: () -&gt; Unit, onAbout: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:PublishSheet.kt$@Composable fun PublishSheet(uri: Uri, name: String, onDismiss: () -&gt; Unit, initial: String? = null)</ID>
+    <ID>LongMethod:Remux.kt$Remux$suspend fun concat( context: Context, parts: List&lt;ConcatPart&gt;, audio: TrackSource?, out: MuxOut, onProgress: (Int) -&gt; Unit, )</ID>
+    <ID>LongMethod:RenderPipeline.kt$RenderPipeline$suspend fun renderCensor( context: Context, inputUri: Uri, outputFile: File, edl: Edl, blurAmount: Int, grayscale: Boolean, meta: VideoMeta, solidColor: Int = com.haithamassoli.naqi.model.FilterOps.BLUR, segment: RenderSegment? = null, removeAudio: Boolean = false, bitrate: Int? = null, endCard: Boolean = false, onProgress: (Int) -&gt; Unit, ): Boolean</ID>
+    <ID>LongMethod:ShareSheet.kt$@Composable fun ShareSheet( shared: Shared, onDismiss: () -&gt; Unit, onQueued: () -&gt; Unit, /** * The two decisions the pick screen already asked for, when the sheet is opened from its link * field. Toggles and coverage travel; other saved tuning stays because carrying its * whole [FilterOps] would silently reset strictness and blur amount. Null from the share intent, * which has no screen behind it. */ initialOps: FilterOps? = null, modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:UpdateCard.kt$@Composable fun UpdateCard(modifier: Modifier = Modifier)</ID>
+    <ID>LongParameterList:AudioPipeline.kt$AudioPipeline$( context: Context, uri: Uri, keepStems: String, tempM4a: File, onProgress: (Int) -&gt; Unit, isCancelled: () -&gt; Boolean, jobDir: File, demoteWhile: () -&gt; Boolean, )</ID>
+    <ID>LongParameterList:AudioPipeline.kt$AudioPipeline$( context: Context, uri: Uri, keepStems: String, tempM4a: File, onProgress: (Int) -&gt; Unit, isCancelled: () -&gt; Boolean, jobDir: File? = null, demoteWhile: () -&gt; Boolean = { false }, )</ID>
+    <ID>LongParameterList:AudioPipeline.kt$AudioPipeline$( context: Context, uri: Uri, tempM4a: File, onProgress: (Int) -&gt; Unit, isCancelled: () -&gt; Boolean, demoteWhile: () -&gt; Boolean, )</ID>
+    <ID>LongParameterList:AudioPipeline.kt$AudioPipeline$( s: DemucsSeparator, estFrames: Long, decodeNs: Long, yieldNs: Long, sessionCreateNs: Long, gateOpenNs: Long, )</ID>
+    <ID>LongParameterList:BenchModel.kt$BenchModel$( intern: File, ext: File?, tag: String, path: String, ep: String, threads: Int, times: List&lt;Double&gt;, stamps: List&lt;Long&gt;, createMs: Long, seconds: Int, start: Probe, end: Probe, profile: Boolean, )</ID>
+    <ID>LongParameterList:BodyTracker.kt$BodyTracker$( people: List&lt;NRect&gt;, faces: List&lt;NRect&gt;, width: Int, height: Int, ptsMs: Long, sceneCut: Boolean = false, vote: ((NRect) -&gt; Int)? = null, masks: List&lt;BodyMask?&gt; = emptyList(), )</ID>
+    <ID>LongParameterList:CensorEffect.kt$CensorGlEffect$( private val edl: Edl, private val blurAmount: Int, private val grayscale: Boolean, private val meta: VideoMeta, private val timeOffsetMs: Long = 0L, private val solidColor: Int = FilterOps.BLUR, private val endCard: EndCardHandoff? = null, )</ID>
+    <ID>LongParameterList:CensorEffect.kt$CensorShaderProgram$( private val edl: Edl, private val blurAmount: Int, private val grayscale: Boolean, private val meta: VideoMeta, private val useHdr: Boolean, private val timeOffsetMs: Long, private val solidColor: Int, /** Non-null when an end card follows this clip: told the frame geometry, handed the last frame. */ private val endCard: EndCardHandoff?, )</ID>
+    <ID>LongParameterList:Cloud.kt$Cloud$( context: Context, path: String, durationMs: Long, upload: Upload, onProgress: (Int) -&gt; Unit, isCancelled: () -&gt; Boolean, sink: (InputStream, Long) -&gt; Unit, )</ID>
+    <ID>LongParameterList:Cloud.kt$Cloud$( context: Context, uri: Uri, durationMs: Long, who: String, precise: Boolean, nsfw: Boolean, strictness: Int, cache: File, onProgress: (Int) -&gt; Unit, isCancelled: () -&gt; Boolean, )</ID>
+    <ID>LongParameterList:Cloud.kt$Cloud$( context: Context, uri: Uri, keepStems: String, out: File, onProgress: (Int) -&gt; Unit, isCancelled: () -&gt; Boolean, )</ID>
+    <ID>LongParameterList:Cloud.kt$Cloud$( src: InputStream, dst: OutputStream, size: Long, base: Int, span: Int, onProgress: (Int) -&gt; Unit, isCancelled: () -&gt; Boolean, )</ID>
+    <ID>LongParameterList:Components.kt$( title: String, checked: Boolean, onCheckedChange: (Boolean) -&gt; Unit, shapes: ListItemShapes, desc: String? = null, icon: ImageVector? = null, enabled: Boolean = true, )</ID>
+    <ID>LongParameterList:Components.kt$( title: String, onClick: () -&gt; Unit, shapes: ListItemShapes, desc: String? = null, icon: ImageVector? = null, trailing: @Composable (() -&gt; Unit)? = null, onClickLabel: String? = null, )</ID>
+    <ID>LongParameterList:Components.kt$( title: String, selected: Boolean, onSelect: () -&gt; Unit, shapes: ListItemShapes, desc: String? = null, icon: ImageVector? = null, enabled: Boolean = true, )</ID>
+    <ID>LongParameterList:DemucsSeparator.kt$DemucsSeparator$( keepOther: Boolean, private val mean: Float, std: Float, /** * Frames the CONTAINER says the track holds. **A progress denominator and nothing else** (A3, * `plan-v2` §5.7). It used to be `totalFrames` and it fixed the entire chunk grid, the emitted-frame * cap and the tail geometry — which meant a stream that delivered fewer frames than declared was * silently zero-padded to look complete (correctness item 7.5). The end of the grid now resolves in * [finish] from [framesFed], so this may be wrong in either direction and the only consequence is a * progress bar that finishes slightly early or late. */ private val estimatedFrames: Long, /** * One chunk through the model -&gt; (masked spec, time branch) for the KEPT stems only, **compacted**: * `keptStems(keepOther).size` contiguous blocks in that array's order, NOT the graph's four (A4, * `plan-v2` §5.9). Both arrays may be reused across calls; this class consumes them within the chunk. */ private val infer: (wav: FloatArray, spec: FloatArray) -&gt; Pair&lt;FloatArray, FloatArray&gt;, private val onChunk: (done: Int, total: Int) -&gt; Unit, /** * Frames an interrupted earlier run already wrote to the PCM scratch (`long-film-plan.md` Phase 2). * Their inference is skipped and they are not re-emitted; everything from [resumeFrames] on is * bit-identical to an uninterrupted run, provided the same input is fed again. * * Declared before [emit] so [emit] stays the trailing parameter its callers pass as a lambda. */ private val resumeFrames: Long = 0L, /** * A1 (`plan-v2` §5.5): "how much music is in this window of mono 44.1 kHz audio?" — null disables the * gate and every chunk is separated, which is also what happens when the model is not installed. * A SCORE rather than the old boolean since C1, because the far half of the dilation now depends on * how much a chunk has in it and not only on whether it cleared the gate — see [separateChunk]. * * The callback takes DENORMALIZED mono (real amplitudes), because a music classifier and a silence * floor both need the signal the user would hear, not this class's unit-variance view of it. It is a * lambda rather than a `MusicGate` so the tests can script the scores. */ private val musicScore: ((mono: FloatArray, frames: Int) -&gt; Float)? = null, private val emit: (interleaved: FloatArray, frames: Int) -&gt; Unit, )</ID>
+    <ID>LongParameterList:Downloader.kt$Downloader$( context: Context, url: String, quality: Quality, processing: Processing, processId: String, clip: Clip? = null, onSpaceCheck: () -&gt; Boolean = { true }, onProgress: (DlProgress) -&gt; Unit, )</ID>
+    <ID>LongParameterList:Downloader.kt$Downloader$( url: String, output: String, quality: Quality, processing: Processing, hw: Map&lt;String, Int&gt;, attempt: Attempt, clip: Clip? = null, sdk: Int = Build.VERSION.SDK_INT, )</ID>
+    <ID>LongParameterList:FilterWorker.kt$FilterWorker$( crop: FloatBuffer, pMale: Float, rect: NRect, uprightW: Int, uprightH: Int, rotation: Int, )</ID>
+    <ID>LongParameterList:FilterWorker.kt$FilterWorker$( inputUri: Uri, plan: List&lt;RenderSegment&gt;, edl: Edl, meta: VideoMeta, progressBase: Int, progressSpan: Int, )</ID>
+    <ID>LongParameterList:FilterWorker.kt$FilterWorker$( inputUri: Uri, plan: List&lt;RenderSegment&gt;, removeMusic: Boolean, audioPlan: ConcatAudio, durationMs: Long, meta: VideoMeta, )</ID>
+    <ID>LongParameterList:FilterWorker.kt$FilterWorker$( tracker: FaceTracker, image: InputImage, gateBytes: ByteBuffer?, uprightW: Int, uprightH: Int, ptsMs: Long, t: PassTimers, firings: MutableList&lt;Long&gt;, )</ID>
+    <ID>LongParameterList:FilterWorker.kt$FilterWorker$( uri: Uri, tempFile: File, edl: Edl, meta: VideoMeta, removeAudio: Boolean = false, endCard: Boolean = false, progressBase: Int = 50, progressSpan: Int = 50, )</ID>
+    <ID>LongParameterList:FrameSampler.kt$FrameSampler$( context: Context, uri: Uri, fps: Float = 10f, maxDim: Int = 640, gateEvery: Int = 2, gateEnabled: Boolean = true, startMs: Long = 0L, endMs: Long = Long.MAX_VALUE, onFrame: suspend (image: InputImage, gateBytes: ByteBuffer?, uprightW: Int, uprightH: Int, ptsMs: Long) -&gt; Unit, )</ID>
+    <ID>LongParameterList:FrameSampler.kt$FrameSampler$( image: Image, rotation: Int, maxDim: Int, ptsMs: Long, wantGate: Boolean, nv21Reuse: ByteBuffer?, gateReuse: ByteBuffer?, )</ID>
+    <ID>LongParameterList:FrameSampler.kt$FrameSampler$( nv21: ByteBuffer, dispW: Int, dispH: Int, rotation: Int, uprightW: Int, uprightH: Int, rect: NRect, out: FloatBuffer, )</ID>
+    <ID>LongParameterList:FrameSampler.kt$FrameSampler$( yBuf: ByteBuffer, yRow: Int, yPix: Int, yBase: Int, uBuf: ByteBuffer, uRow: Int, uPix: Int, uBase: Int, vBuf: ByteBuffer, vRow: Int, vPix: Int, vBase: Int, rotation: Int, sxMap: IntArray, syMap: IntArray, out: ByteBuffer, )</ID>
+    <ID>LongParameterList:FrameSampler.kt$FrameSampler$( yBuf: ByteBuffer, yRow: Int, yPix: Int, yBase: Int, uBuf: ByteBuffer, uRow: Int, uPix: Int, uBase: Int, vBuf: ByteBuffer, vRow: Int, vPix: Int, vBase: Int, rotation: Int, sxMap: IntArray, syMap: IntArray, out: FloatBuffer, )</ID>
+    <ID>LongParameterList:FrameSampler.kt$FrameSampler$( yBuf: ByteBuffer, yRow: Int, yPix: Int, yBase: Int, uBuf: ByteBuffer, uRow: Int, uPix: Int, uBase: Int, vBuf: ByteBuffer, vRow: Int, vPix: Int, vBase: Int, sxMap: IntArray, syMap: IntArray, out: ByteBuffer, )</ID>
+    <ID>LongParameterList:FrameSampler.kt$FrameSampler.Frame$( val nv21: ByteBuffer, val image: InputImage, val gateBytes: ByteBuffer?, val uprightW: Int, val uprightH: Int, val ptsMs: Long, val packNs: Long, val mlkitNs: Long, val gatherNs: Long, )</ID>
+    <ID>LongParameterList:JobController.kt$JobController$( context: Context, ops: FilterOps, inputUri: String?, forceIntervalsMs: String? = null, segmentMs: Long = 0L, policy: ExistingWorkPolicy = ExistingWorkPolicy.KEEP, queueId: String? = null, skipSilence: Boolean = false, )</ID>
+    <ID>LongParameterList:JobController.kt$JobController$( context: Context, url: String, quality: Downloader.Quality, ops: FilterOps, title: String? = null, sizeBytes: Long = 0L, queueId: String? = null, skipSilence: Boolean = false, clip: Downloader.Clip? = null, )</ID>
+    <ID>LongParameterList:JobNotifications.kt$JobNotifications$( context: Context, workId: UUID, title: String, text: String, progress: Int, determinate: IntRange, )</ID>
+    <ID>LongParameterList:JobsScreen.kt$( item: LibraryItem, shapes: ListItemShapes, onOpen: () -&gt; Unit, onDelete: () -&gt; Unit, onPublish: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>LongParameterList:JobsScreen.kt$( name: String?, uri: Uri?, sourceUri: String?, endCardHint: Boolean, onDeleteOriginal: (Uri, String?) -&gt; Unit, context: Context, onPublish: (Uri, String?) -&gt; Unit, )</ID>
+    <ID>LongParameterList:OptionsScreen.kt$( inputUri: Uri, ops: FilterOps, onOpsChange: (FilterOps) -&gt; Unit, onBack: () -&gt; Unit, onStarted: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>LongParameterList:PersonDetector.kt$PersonDetector.MaskBuilder$(box: NRect, width: Int, height: Int, scale: Float, left: Int, top: Int)</ID>
+    <ID>LongParameterList:PickOpsScreen.kt$( pickedUri: Uri?, pickedName: String?, ops: FilterOps, onPicked: (Uri, String?) -&gt; Unit, onOpsChange: (FilterOps) -&gt; Unit, onContinue: () -&gt; Unit, onJobs: () -&gt; Unit, onAbout: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>LongParameterList:Preflight.kt$Preflight$( context: Context, uri: Uri, needsAudio: Boolean, tempCopies: Int, extraScratchBytes: Long = 0L, allowNoVideo: Boolean = false, )</ID>
+    <ID>LongParameterList:Publish.kt$Publish$( context: Context, tempFile: File, displayName: String, mime: String, publicDir: String, collection: Uri, isStopped: () -&gt; Boolean, )</ID>
+    <ID>LongParameterList:Remux.kt$Remux$( context: Context, uri: Uri, startUs: Long, endUs: Long, out: MuxOut, webm: Boolean = false, audioM4a: File? = null, )</ID>
+    <ID>LongParameterList:RenderPipeline.kt$RenderPipeline$( context: Context, inputUri: Uri, outputFile: File, edl: Edl, blurAmount: Int, grayscale: Boolean, meta: VideoMeta, solidColor: Int = com.haithamassoli.naqi.model.FilterOps.BLUR, segment: RenderSegment? = null, removeAudio: Boolean = false, bitrate: Int? = null, endCard: Boolean = false, onProgress: (Int) -&gt; Unit, )</ID>
+    <ID>LongParameterList:ShareSheet.kt$( on: Boolean, durationSec: Long, start: Long, end: Long, onToggle: (Boolean) -&gt; Unit, onRange: (Float, Float) -&gt; Unit, )</ID>
+    <ID>LongParameterList:UpdateCard.kt$( title: String, sub: String?, action: String, onAction: () -&gt; Unit, modifier: Modifier = Modifier, bar: Boolean = false, fraction: Float? = null, onDismiss: (() -&gt; Unit)? = null, )</ID>
+    <ID>LoopWithTooManyJumpStatements:AppUpdate.kt$AppUpdate$for</ID>
+    <ID>LoopWithTooManyJumpStatements:BodyTracker.kt$BodyTracker$for</ID>
+    <ID>LoopWithTooManyJumpStatements:DemucsSeparator.kt$DemucsSeparator$for</ID>
+    <ID>LoopWithTooManyJumpStatements:Edl.kt$Edl$for</ID>
+    <ID>LoopWithTooManyJumpStatements:FaceTracker.kt$FaceTracker$for</ID>
+    <ID>LoopWithTooManyJumpStatements:FrameSampler.kt$FrameSampler$while</ID>
+    <ID>LoopWithTooManyJumpStatements:PersonDetector.kt$PersonDetector.Companion$for</ID>
+    <ID>MatchingDeclarationName:ShareSheet.kt$Shared</ID>
+    <ID>MatchingDeclarationName:Tokens.kt$NaqiTokens</ID>
+    <ID>MaxLineLength:AboutScreen.kt$Text(stringResource(R.string.pick_diag_running), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)</ID>
+    <ID>MaxLineLength:AboutScreen.kt$trailing = { Text(open, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary) }</ID>
+    <ID>MaxLineLength:AudioDecoder.kt$AudioDecoder$codecInst.queueInputBuffer(inIx, 0, 0, 0, if (full) MediaCodec.BUFFER_FLAG_END_OF_STREAM else 0)</ID>
+    <ID>MaxLineLength:BenchModel.kt$BenchModel$val threads = if (intent.hasExtra("bench_threads")) intent.getIntExtra("bench_threads", defaultThreads) else defaultThreads</ID>
+    <ID>MaxLineLength:BodyTracker.kt$BodyTracker$// ponytail: IoU with reciprocal ambiguity guards, no re-identification. Crossings restart evidence and cover unknown people.</ID>
+    <ID>MaxLineLength:BodyTracker.kt$BodyTracker$fun retention()</ID>
+    <ID>MaxLineLength:CensorEffect.kt$CensorShaderProgram$if (meta.width == meta.height) Log.w(TAG, "square rotated source: orientation ambiguous, mapping as stored")</ID>
+    <ID>MaxLineLength:Checkpoint.kt$Checkpoint$fun</ID>
+    <ID>MaxLineLength:Cloud.kt$Cloud$is Upload.Source -&gt; context.contentResolver.openAssetFileDescriptor(upload.uri, "r")?.use { it.length } ?: -1L</ID>
+    <ID>MaxLineLength:Cloud.kt$Cloud$is Upload.Source -&gt; context.contentResolver.openInputStream(upload.uri) ?: throw IOException("unreadable source")</ID>
+    <ID>MaxLineLength:Cloud.kt$Cloud$onProgress(20 + 70 * JSONObject(c.inputStream.bufferedReader().readText()).optInt("progress") / 100)</ID>
+    <ID>MaxLineLength:Cloud.kt$Cloud$run</ID>
+    <ID>MaxLineLength:Components.kt$Icon(it, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))</ID>
+    <ID>MaxLineLength:Components.kt$Text(title, style = MaterialTheme.typography.titleLargeEmphasized, maxLines = 1, overflow = TextOverflow.Ellipsis)</ID>
+    <ID>MaxLineLength:Components.kt$done.takeIf { it &gt; 0 }?.let { if (total &gt; 0) context.getString(R.string.dl_done_of_total, size(it), size(total)) else size(it) }</ID>
+    <ID>MaxLineLength:Components.kt$modifier = if (onClickLabel != null) Modifier.semantics { onClick(label = onClickLabel) { onClick(); true } } else Modifier</ID>
+    <ID>MaxLineLength:Downloader.kt$Downloader$"""\[#(\w+) ([\d.]+)([KMG]?i?B)/([\d.]+)([KMG]?i?B)(?:\(\d+%\))?.*?DL:([\d.]+)([KMG]?i?B)(?: ETA:(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?)?]"""</ID>
+    <ID>MaxLineLength:Downloader.kt$Downloader$"|%(progress.total_bytes,progress.total_bytes_estimate)s|%(progress.speed)s|%(progress.eta)s|%(info.format_id)s"</ID>
+    <ID>MaxLineLength:Downloader.kt$Downloader$?.</ID>
+    <ID>MaxLineLength:Downloader.kt$Downloader$formatArgs(quality, processing, DeviceCodecs.hwDecodeHeights, Build.VERSION.SDK_INT).chunked(2).forEach { (k, v) -&gt; addOption(k, v) }</ID>
+    <ID>MaxLineLength:Downloader.kt$Downloader$has("http error 429", "too many requests", "try again later", "rate-limit", "rate limit") -&gt; DlError.RATE_LIMITED</ID>
+    <ID>MaxLineLength:Downloader.kt$Downloader$if (saved != null) addOption("--load-info-json", saved.absolutePath) else addOption("--socket-timeout", 10)</ID>
+    <ID>MaxLineLength:Downloader.kt$Downloader$val dir = if (clip == null) quarantineDir(context, url) else quarantineDir(context, "$url#${clip.section}#$quality")</ID>
+    <ID>MaxLineLength:Downloader.kt$Downloader.Clip$if (bytes &lt;= 0 || durationSec &lt;= 0) bytes else bytes * (endSec - startSec).coerceAtMost(durationSec) / durationSec</ID>
+    <ID>MaxLineLength:Downloader.kt$Downloader.DlProgress$data</ID>
+    <ID>MaxLineLength:Edl.kt$BodyMask.Companion$NRect(a.getDouble(0).toFloat(), a.getDouble(1).toFloat(), a.getDouble(2).toFloat(), a.getDouble(3).toFloat())</ID>
+    <ID>MaxLineLength:Edl.kt$Edl$tr.masks?.let { masks -&gt; track.put("masks", JSONArray().also { a -&gt; masks.forEach { a.put(it?.toJson() ?: JSONObject.NULL) } }) }</ID>
+    <ID>MaxLineLength:Edl.kt$if (union) return NRect(min(r0.left, r1.left), min(r0.top, r1.top), max(r0.right, r1.right), max(r0.bottom, r1.bottom))</ID>
+    <ID>MaxLineLength:EndCard.kt$EndCard$"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGPgERUCAABkADQdRPiQAAAAAElFTkSuQmCC"</ID>
+    <ID>MaxLineLength:EndCard.kt$EndCardShaderProgram$program.setSamplerTexIdUniform("uLastTex", if (hasLast) handoff.lastFrameTex else cardTex, /* texUnitIndex = */ 1)</ID>
+    <ID>MaxLineLength:FaceTracker.kt$FaceTracker$body?.retention() ?: "tracks=$trackCount faces=$faceCount untracked=$untrackedCount liveTracks=${tracks.size} spared=$sparedCount"</ID>
+    <ID>MaxLineLength:FilterWorker.kt$FilterWorker$AudioPipeline.transcodeToAac(applicationContext, Uri.fromFile(audioTemp), it, SilenceGate()) { isStopped }</ID>
+    <ID>MaxLineLength:FilterWorker.kt$FilterWorker$Log.i(TAG, "pass1 cloud: gateFirings=${a.firingsMs.size} intervalCount=${intervals.size} faceTracks=${tracks.size}")</ID>
+    <ID>MaxLineLength:FilterWorker.kt$FilterWorker$extraScratchBytes</ID>
+    <ID>MaxLineLength:FilterWorker.kt$FilterWorker$private fun newTracker()</ID>
+    <ID>MaxLineLength:FilterWorker.kt$FilterWorker$render(inputUri, renderTemp, Edl(emptyList(), emptyList()), meta, removeAudio = true, progressBase = 0, progressSpan = 1)</ID>
+    <ID>MaxLineLength:FilterWorker.kt$FilterWorker$val</ID>
+    <ID>MaxLineLength:FilterWorker.kt$FilterWorker$val intervals = mergeRanges(censorSpans(a.firingsMs, durationMs, tracks) + a.edl.censorIntervalsMs, bridgeMs = 0)</ID>
+    <ID>MaxLineLength:FilterWorker.kt$FilterWorker$val intervals = mergeRanges(censorSpans(firings, durationMs, faceTracks) + faceTracker.bodyFallback, bridgeMs = 0)</ID>
+    <ID>MaxLineLength:Infer.kt$Infer$check(proto == null || proto.remaining() == 32 * 160 * 160) { "Unexpected person-model prototype shape" }</ID>
+    <ID>MaxLineLength:Infer.kt$Infer$internal</ID>
+    <ID>MaxLineLength:JobsScreen.kt$FilledTonalButton(onClick = onAllow, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.battery_card_allow)) }</ID>
+    <ID>MaxLineLength:JobsScreen.kt$FilledTonalButton(onClick = onOpen, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.oem_open_settings)) }</ID>
+    <ID>MaxLineLength:JobsScreen.kt$NaqiMenuItem(stringResource(R.string.action_delete), 0, 1, onClick = { menu = false; onDelete() }, textColor = cs.error)</ID>
+    <ID>MaxLineLength:JobsScreen.kt$NaqiMenuItem(stringResource(R.string.action_prepare_publish), 1, shareCount, onClick = { menu = false; onPublish() })</ID>
+    <ID>MaxLineLength:JobsScreen.kt$NaqiMenuItem(stringResource(R.string.action_share), 0, shareCount, onClick = { menu = false; share(context, uri) })</ID>
+    <ID>MaxLineLength:JobsScreen.kt$TextButton(onClick = onCancel, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.action_cancel)) }</ID>
+    <ID>MaxLineLength:JobsScreen.kt$TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.action_keep)) }</ID>
+    <ID>MaxLineLength:JobsScreen.kt$TextButton(onClick = onDone, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.oem_card_done)) }</ID>
+    <ID>MaxLineLength:JobsScreen.kt$TextButton(onClick = onLater, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.battery_card_later)) }</ID>
+    <ID>MaxLineLength:JobsScreen.kt$publishing?.let { (uri, name, preset) -&gt; PublishSheet(uri, name, onDismiss = { publishing = null }, initial = preset) }</ID>
+    <ID>MaxLineLength:JobsScreen.kt$runCatching { context.contentResolver.loadThumbnail(it, Size(320, 320), null).asImageBitmap() }.getOrNull()</ID>
+    <ID>MaxLineLength:JobsScreen.kt$runCatching { p to context.packageManager.getApplicationIcon(pkg).toBitmap(96, 96).asImageBitmap() }</ID>
+    <ID>MaxLineLength:JobsScreen.kt$showSaved</ID>
+    <ID>MaxLineLength:JobsScreen.kt$text = { Text(stringResource(R.string.jobs_delete_body, bidiIsolate(name)), style = MaterialTheme.typography.bodyMedium) }</ID>
+    <ID>MaxLineLength:JobsScreen.kt$val shown by animateFloatAsState(progress / 100f, ProgressIndicatorDefaults.ProgressAnimationSpec, label = "progress")</ID>
+    <ID>MaxLineLength:MainActivity.kt$MainActivity$Toast.makeText(this@MainActivity, "yt-dlp: ${status.getOrNull() ?: status.exceptionOrNull()}", Toast.LENGTH_LONG).show()</ID>
+    <ID>MaxLineLength:MainActivity.kt$MainActivity$android.util.Log.i("NaqiOps", "autorun censorWho=${ops.censorWho} censorFaces=${ops.censorFaces} censorNsfw=${ops.censorNsfw} removeMusic=${ops.removeMusic} wholeFrame=${ops.wholeFrameBlur} body=${ops.bodyBlur} precise=${ops.bodyPrecise}")</ID>
+    <ID>MaxLineLength:MainActivity.kt$MainActivity$if (intent.hasExtra("cloud")) com.haithamassoli.naqi.data.Prefs.setCloud(this, intent.getBooleanExtra("cloud", true))</ID>
+    <ID>MaxLineLength:MainActivity.kt$MainActivity$val uri = intent.getStringExtra(JobNotifications.EXTRA_DELETE_ORIGINAL)?.takeIf { it.isNotBlank() } ?: return null</ID>
+    <ID>MaxLineLength:Models.kt$ModelSmoke$ModelReport(model, bundled = true, ok = true, detail = "$ms ms → ${out.contentToString()}")</ID>
+    <ID>MaxLineLength:MusicGate.kt$MusicGate.Companion$*</ID>
+    <ID>MaxLineLength:NsfwGate.kt$NsfwGate$private val nsfwIdx = intArrayOf(NSFW_CLASSES.indexOf("porn"), NSFW_CLASSES.indexOf("sexy"), NSFW_CLASSES.indexOf("hentai"))</ID>
+    <ID>MaxLineLength:OnboardingScreen.kt$Page.Blur</ID>
+    <ID>MaxLineLength:OnboardingScreen.kt$Page.Music</ID>
+    <ID>MaxLineLength:OnboardingScreen.kt$Page.Ready</ID>
+    <ID>MaxLineLength:OnboardingScreen.kt$Page.Welcome</ID>
+    <ID>MaxLineLength:OnboardingScreen.kt$Text(stringResource(text), style = MaterialTheme.typography.bodyLarge, color = cs.onSurface, modifier = Modifier.weight(1f))</ID>
+    <ID>MaxLineLength:OnboardingScreen.kt$WhoRow(ops.censorWho, shapes) { Prefs.saveWho(context, it); ops = ops.copy(censorWho = it) }</ID>
+    <ID>MaxLineLength:OnboardingScreen.kt$if (index &gt; 0) NaqiIconButton(NaqiIcons.ArrowBack, stringResource(R.string.action_back), onClick = { index-- })</ID>
+    <ID>MaxLineLength:OnboardingScreen.kt$item { shapes -&gt; Feature(NaqiIcons.Check, R.string.onb_feat_private, FeatureShape.Burst, shapes) }</ID>
+    <ID>MaxLineLength:OnboardingScreen.kt$item { shapes -&gt; Feature(NaqiIcons.MusicOff, R.string.onb_feat_music, FeatureShape.Clover, shapes) }</ID>
+    <ID>MaxLineLength:OnboardingScreen.kt$item { shapes -&gt; Feature(NaqiIcons.Shield, R.string.onb_feat_blur, FeatureShape.Cookie, shapes) }</ID>
+    <ID>MaxLineLength:OnboardingScreen.kt$val width by animateDpAsState(if (active) 24.dp else 8.dp, MaterialTheme.motionScheme.fastSpatialSpec(), label = "dot")</ID>
+    <ID>MaxLineLength:OptionsScreen.kt$if</ID>
+    <ID>MaxLineLength:OptionsScreen.kt$onSelect = { i -&gt; onChange(ops.copy(bodyBlur = i == 1 || i == 2, bodyPrecise = i == 2, wholeFrameBlur = i == 3)) }</ID>
+    <ID>MaxLineLength:OptionsScreen.kt$val labels = listOf(R.string.opt_cover_face, R.string.opt_cover_body, R.string.opt_cover_precise, R.string.opt_cover_frame)</ID>
+    <ID>MaxLineLength:PersonDetector.kt$PersonDetector$// ponytail: coarse appearance cut; gradual transitions can evade it. Add shot detection if QA shows vote transfer.</ID>
+    <ID>MaxLineLength:PersonDetector.kt$PersonDetector$val cut = previous?.let { old -&gt; signature.indices.sumOf { abs(signature[it] - old[it]).toDouble() } / signature.size &gt; 0.20 } ?: false</ID>
+    <ID>MaxLineLength:PickOpsScreen.kt$.</ID>
+    <ID>MaxLineLength:PickOpsScreen.kt$NaqiMenuItem(stringResource(R.string.about_open), first, count, onClick = { open = false; onAbout() })</ID>
+    <ID>MaxLineLength:Prefs.kt$Prefs$fun</ID>
+    <ID>MaxLineLength:Prefs.kt$Prefs$getString("device_id", null) ?: java.util.UUID.randomUUID().toString().also { edit().putString("device_id", it).apply() }</ID>
+    <ID>MaxLineLength:Publish.kt$Publish$private</ID>
+    <ID>MaxLineLength:PublishPreset.kt$PublishPreset.Companion$PublishPreset("snapchat-story", R.string.preset_snapchat_story, 120_000, true, listOf("com.snapchat.android"))</ID>
+    <ID>MaxLineLength:PublishPreset.kt$PublishPreset.Companion$listOf("com.instagram.android/com.instagram.share.handleractivity.ReelShareHandlerActivity", "com.instagram.android")</ID>
+    <ID>MaxLineLength:PublishPreset.kt$PublishPreset.Companion$listOf("com.instagram.android/com.instagram.share.handleractivity.StoryShareHandlerActivity", "com.instagram.android")</ID>
+    <ID>MaxLineLength:PublishSheet.kt$Text(stringResource(R.string.action_prepare_publish), style = MaterialTheme.typography.titleMediumEmphasized)</ID>
+    <ID>MaxLineLength:Queue.kt$Queue$clip = if (o.has("clipStart")) runCatching { Downloader.Clip(o.getLong("clipStart"), o.getLong("clipEnd")) }.getOrNull() else null</ID>
+    <ID>MaxLineLength:Queue.kt$Queue$put("error", i.error?.let { runCatching { context.resources.getResourceEntryName(it) }.getOrNull() } ?: JSONObject.NULL)</ID>
+    <ID>MaxLineLength:QueueSection.kt$NaqiIconButton(NaqiIcons.Close, stringResource(R.string.action_cancel), onClick = { JobController.cancelItem(context, item) })</ID>
+    <ID>MaxLineLength:Remux.kt$Remux$ensureActive()</ID>
+    <ID>MaxLineLength:Remux.kt$Remux$if (audioM4a != null) aExt.setDataSource(audioM4a.absolutePath) else aExt.setDataSource(context, uri, null)</ID>
+    <ID>MaxLineLength:Remux.kt$Remux$if (webm) MediaMuxer.OutputFormat.MUXER_OUTPUT_WEBM else MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4</ID>
+    <ID>MaxLineLength:Remux.kt$Remux$private</ID>
+    <ID>MaxLineLength:RenderPipeline.kt$RenderPipeline$sourceBitrate = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_BITRATE)?.toIntOrNull()</ID>
+    <ID>MaxLineLength:RenderPipeline.kt$RenderPipeline$val h = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: 0</ID>
+    <ID>MaxLineLength:RenderPipeline.kt$RenderPipeline$val w = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: 0</ID>
+    <ID>MaxLineLength:RenderPipeline.kt$RenderPipeline.&lt;no name provided&gt;$override</ID>
+    <ID>MaxLineLength:ShareSheet.kt$Text</ID>
+    <ID>MaxLineLength:SpleeterSession.kt$SpleeterSession$/** The ORT half of [SpleeterSeparator]: |X| (2, 1, 512, 1024) in, the vocal mask out. Serialized, like the separator. */</ID>
+    <ID>MaxLineLength:Splitter.kt$Splitter$*</ID>
+    <ID>MaxLineLength:Splitter.kt$Splitter$Remux.copyRange(context, source, start, end, MuxOut.ToFd(fd), webm, audioM4a.takeIf { transcoded })</ID>
+    <ID>MaxLineLength:Splitter.kt$Splitter$arrayOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.DURATION)</ID>
+    <ID>MaxLineLength:Splitter.kt$Splitter$if (component != null) Intent(intent).setComponent(component) else Intent(intent).setPackage(target)</ID>
+    <ID>MaxLineLength:Type.kt$displayLarge = base.displayLarge.copy(fontFamily = ThmanyahSans, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.5).sp, fontFeatureSettings = "salt")</ID>
+    <ID>MaxLineLength:Type.kt$displayLargeEmphasized = base.displayLargeEmphasized.copy(fontFamily = ThmanyahSans, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp, fontFeatureSettings = "salt")</ID>
+    <ID>MaxLineLength:Type.kt$displayMedium = base.displayMedium.copy(fontFamily = ThmanyahSans, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.25).sp, fontFeatureSettings = "salt")</ID>
+    <ID>MaxLineLength:Type.kt$displayMediumEmphasized = base.displayMediumEmphasized.copy(fontFamily = ThmanyahSans, fontWeight = FontWeight.Bold, letterSpacing = (-0.25).sp, fontFeatureSettings = "salt")</ID>
+    <ID>MaxLineLength:Type.kt$displaySmall = base.displaySmall.copy(fontFamily = ThmanyahSans, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "salt")</ID>
+    <ID>MaxLineLength:Type.kt$displaySmallEmphasized = base.displaySmallEmphasized.copy(fontFamily = ThmanyahSans, fontWeight = FontWeight.Bold, fontFeatureSettings = "salt")</ID>
+    <ID>MaxLineLength:Type.kt$headlineLarge = base.headlineLarge.copy(fontFamily = ThmanyahSans, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "salt")</ID>
+    <ID>MaxLineLength:Type.kt$headlineLargeEmphasized = base.headlineLargeEmphasized.copy(fontFamily = ThmanyahSans, fontWeight = FontWeight.Bold, fontFeatureSettings = "salt")</ID>
+    <ID>MaxLineLength:Type.kt$headlineMedium = base.headlineMedium.copy(fontFamily = ThmanyahSans, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "salt")</ID>
+    <ID>MaxLineLength:Type.kt$headlineMediumEmphasized = base.headlineMediumEmphasized.copy(fontFamily = ThmanyahSans, fontWeight = FontWeight.Bold, fontFeatureSettings = "salt")</ID>
+    <ID>MaxLineLength:Type.kt$headlineSmall = base.headlineSmall.copy(fontFamily = ThmanyahSans, fontWeight = FontWeight.Medium, fontFeatureSettings = "salt")</ID>
+    <ID>MaxLineLength:Type.kt$headlineSmallEmphasized = base.headlineSmallEmphasized.copy(fontFamily = ThmanyahSans, fontWeight = FontWeight.Bold, fontFeatureSettings = "salt")</ID>
+    <ID>MaxLineLength:Type.kt$labelMedium = base.labelMedium.copy(fontFamily = ThmanyahSans, fontWeight = FontWeight.Medium, letterSpacing = 0.8.sp)</ID>
+    <ID>MaxLineLength:Type.kt$labelMediumEmphasized = base.labelMediumEmphasized.copy(fontFamily = ThmanyahSans, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)</ID>
+    <ID>MaxLineLength:Type.kt$labelSmall = base.labelSmall.copy(fontFamily = ThmanyahSans, fontWeight = FontWeight.Medium, letterSpacing = 0.8.sp)</ID>
+    <ID>MaxLineLength:Type.kt$labelSmallEmphasized = base.labelSmallEmphasized.copy(fontFamily = ThmanyahSans, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)</ID>
+    <ID>MaxLineLength:Type.kt$titleLarge = base.titleLarge.copy(fontFamily = ThmanyahSans, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "salt")</ID>
+    <ID>MaxLineLength:Type.kt$titleLargeEmphasized = base.titleLargeEmphasized.copy(fontFamily = ThmanyahSans, fontWeight = FontWeight.Bold, fontFeatureSettings = "salt")</ID>
+    <ID>MaxLineLength:Type.kt$titleMedium = base.titleMedium.copy(fontFamily = ThmanyahSans, fontWeight = FontWeight.Medium, fontFeatureSettings = "salt")</ID>
+    <ID>MaxLineLength:Type.kt$titleMediumEmphasized = base.titleMediumEmphasized.copy(fontFamily = ThmanyahSans, fontWeight = FontWeight.Bold, fontFeatureSettings = "salt")</ID>
+    <ID>MaxLineLength:Type.kt$titleSmall = base.titleSmall.copy(fontFamily = ThmanyahSans, fontWeight = FontWeight.Medium, fontFeatureSettings = "salt")</ID>
+    <ID>MaxLineLength:Type.kt$titleSmallEmphasized = base.titleSmallEmphasized.copy(fontFamily = ThmanyahSans, fontWeight = FontWeight.Bold, fontFeatureSettings = "salt")</ID>
+    <ID>MemberNameEqualsClassName:Prefs.kt$Prefs$private fun prefs(context: Context)</ID>
+    <ID>NestedBlockDepth:AudioDecoder.kt$AudioDecoder$private fun decode( context: Context, uri: Uri, isCancelled: () -&gt; Boolean, sampled: Boolean, sink: (FloatArray, Int) -&gt; Unit, ): Long</ID>
+    <ID>NestedBlockDepth:AudioPipeline.kt$AudioPipeline$private fun encodePcm(pcm: File, writer: AacWriter, onProgress: (Int) -&gt; Unit, isCancelled: () -&gt; Boolean)</ID>
+    <ID>NestedBlockDepth:AudioPipeline.kt$AudioPipeline$private suspend fun removeMusicResumable( context: Context, uri: Uri, keepStems: String, tempM4a: File, onProgress: (Int) -&gt; Unit, isCancelled: () -&gt; Boolean, jobDir: File, demoteWhile: () -&gt; Boolean, )</ID>
+    <ID>NestedBlockDepth:BenchModel.kt$BenchModel$private fun go(ctx: Context, intent: Intent)</ID>
+    <ID>NestedBlockDepth:CensorEffect.kt$CensorShaderProgram$override fun configure(inputWidth: Int, inputHeight: Int): Size</ID>
+    <ID>NestedBlockDepth:CensorEffect.kt$internal fun rasterizeMasks(masks: List&lt;BodyMask&gt;, rotation: Int, w: Int, h: Int, out: ByteArray)</ID>
+    <ID>NestedBlockDepth:Dsp.kt$Fft$private fun transform(re: FloatArray, im: FloatArray, inverse: Boolean)</ID>
+    <ID>NestedBlockDepth:HtdemucsSession.kt$HtdemucsSession$fun infer(wav: FloatArray, spec: FloatArray): Pair&lt;FloatArray, FloatArray&gt;</ID>
+    <ID>NestedBlockDepth:ModelDownloader.kt$ModelDownloader$private suspend fun fetchToPart( url: URL, dir: File, part: File, onProgress: (Long, Long) -&gt; Unit, ): DownloadResult.Failed?</ID>
+    <ID>NestedBlockDepth:Models.kt$ModelSmoke$private fun smokeOne(context: Context, env: OrtEnvironment, model: NaqiModel): ModelReport</ID>
+    <ID>NestedBlockDepth:Publish.kt$Publish$private fun into( context: Context, tempFile: File, displayName: String, mime: String, publicDir: String, collection: Uri, isStopped: () -&gt; Boolean, ): Uri</ID>
+    <ID>ReturnCount:AppLanguage.kt$fun Context.inAppLanguage(): Context</ID>
+    <ID>ReturnCount:AppUpdate.kt$AppUpdate$private fun apkAsset(assets: JSONArray?): Pair&lt;String, Long&gt;?</ID>
+    <ID>ReturnCount:AppUpdate.kt$AppUpdate.Version$override fun compareTo(other: Version): Int</ID>
+    <ID>ReturnCount:AudioDecoder.kt$AudioDecoder$private fun statsWindows(trackFormat: MediaFormat): LongArray?</ID>
+    <ID>ReturnCount:AudioPipeline.kt$AudioPipeline$private fun thermalYield(context: Context, isCancelled: () -&gt; Boolean, demoteWhile: () -&gt; Boolean)</ID>
+    <ID>ReturnCount:Checkpoint.kt$Checkpoint$fun plan(durationMs: Long, forcedSegmentMs: Long = 0L, cutAtMs: (Long) -&gt; Long = { it }): List&lt;RenderSegment&gt;</ID>
+    <ID>ReturnCount:Cloud.kt$Cloud$private fun extractAudio(context: Context, uri: Uri, dst: File, isCancelled: () -&gt; Boolean): Boolean</ID>
+    <ID>ReturnCount:Cloud.kt$Cloud$suspend fun analyze( context: Context, uri: Uri, durationMs: Long, who: String, precise: Boolean, nsfw: Boolean, strictness: Int, cache: File, onProgress: (Int) -&gt; Unit, isCancelled: () -&gt; Boolean, ): Checkpoint.Analysis?</ID>
+    <ID>ReturnCount:DemucsSeparator.kt$DemucsSeparator$private fun separateChunk(c: Int): Boolean</ID>
+    <ID>ReturnCount:DownloadWorker.kt$DownloadWorker$override suspend fun work(): Result</ID>
+    <ID>ReturnCount:Downloader.kt$Downloader$internal fun parseProgress(line: String): DlProgress?</ID>
+    <ID>ReturnCount:Edl.kt$private fun FaceTrackEdl.masksAt(tMs: Long): List&lt;BodyMask&gt;?</ID>
+    <ID>ReturnCount:Edl.kt$private fun FaceTrackEdl.rectAt(tMs: Long): NRect?</ID>
+    <ID>ReturnCount:Eta.kt$Eta$fun estimateMs(durationMs: Long, ops: FilterOps): Long</ID>
+    <ID>ReturnCount:FaceTrackerLogic.kt$fun edlFor(track: FaceTrack, who: String = FilterOps.EVERYONE): FaceTrackEdl?</ID>
+    <ID>ReturnCount:FilterWorker.kt$FilterWorker$override suspend fun work(): Result</ID>
+    <ID>ReturnCount:FilterWorker.kt$FilterWorker$private suspend fun cloudEdl(uri: Uri, durationMs: Long, progressBase: Int, progressSpan: Int): Edl?</ID>
+    <ID>ReturnCount:JobStats.kt$JobStats$private fun battCJson(): String</ID>
+    <ID>ReturnCount:JobStats.kt$JobStats$private fun headroomJson(pm: PowerManager?): String</ID>
+    <ID>ReturnCount:MainActivity.kt$MainActivity$private fun deleteTargetOf(intent: Intent): Pair&lt;Uri, String&gt;?</ID>
+    <ID>ReturnCount:MainActivity.kt$MainActivity$private fun maybeAutorun()</ID>
+    <ID>ReturnCount:ModelDownloader.kt$ModelDownloader$private fun sourceUrl(model: NaqiModel): URL?</ID>
+    <ID>ReturnCount:ModelDownloader.kt$ModelDownloader$private suspend fun fetchToPart( url: URL, dir: File, part: File, onProgress: (Long, Long) -&gt; Unit, ): DownloadResult.Failed?</ID>
+    <ID>ReturnCount:MusicGate.kt$MusicGate$fun score(mono44k: FloatArray, frames: Int): Float</ID>
+    <ID>ReturnCount:MusicGateSession.kt$fun MusicGate.Companion.open(context: Context): MusicGate?</ID>
+    <ID>ReturnCount:Preflight.kt$Preflight$@StringRes fun check( context: Context, uri: Uri, needsAudio: Boolean, tempCopies: Int, extraScratchBytes: Long = 0L, allowNoVideo: Boolean = false, ): Int?</ID>
+    <ID>ReturnCount:ShareActivity.kt$ShareActivity$private fun sharedOf(intent: Intent): Shared?</ID>
+    <ID>ReturnCount:UpdateCard.kt$@Composable fun UpdateCard(modifier: Modifier = Modifier)</ID>
+    <ID>SpreadOperator:JobController.kt$JobController$( *ops.pairs(), DownloadWorker.KEY_URL to url, DownloadWorker.KEY_QUALITY to quality.name, DownloadWorker.KEY_TITLE to title, DownloadWorker.KEY_SIZE_BYTES to sizeBytes, FilterWorker.KEY_QUEUE_ID to queueId, FilterWorker.KEY_SKIP_SILENCE to skipSilence, DownloadWorker.KEY_CLIP_START to (clip?.startSec ?: -1L), DownloadWorker.KEY_CLIP_END to (clip?.endSec ?: -1L), )</ID>
+    <ID>SpreadOperator:JobController.kt$JobController$( *ops.pairs(), FilterWorker.KEY_INPUT_URI to inputUri, FilterWorker.KEY_FORCE_INTERVALS to forceIntervalsMs, FilterWorker.KEY_SEGMENT_MS to segmentMs, FilterWorker.KEY_QUEUE_ID to queueId, FilterWorker.KEY_SKIP_SILENCE to skipSilence, )</ID>
+    <ID>ThrowsCount:Cloud.kt$Cloud$private fun putPart(job: String, part: Int, buf: ByteArray, n: Int, isCancelled: () -&gt; Boolean)</ID>
+    <ID>ThrowsCount:Cloud.kt$Cloud$private suspend fun run( context: Context, path: String, durationMs: Long, upload: Upload, onProgress: (Int) -&gt; Unit, isCancelled: () -&gt; Boolean, sink: (InputStream, Long) -&gt; Unit, )</ID>
+    <ID>ThrowsCount:Publish.kt$Publish$private fun into( context: Context, tempFile: File, displayName: String, mime: String, publicDir: String, collection: Uri, isStopped: () -&gt; Boolean, ): Uri</ID>
+    <ID>TooGenericExceptionCaught:AacWriter.kt$AacWriter$t: Throwable</ID>
+    <ID>TooGenericExceptionCaught:AudioPipeline.kt$AudioPipeline$t: Throwable</ID>
+    <ID>TooGenericExceptionCaught:BenchModel.kt$BenchModel$t: Throwable</ID>
+    <ID>TooGenericExceptionCaught:Cloud.kt$Cloud$t: Throwable</ID>
+    <ID>TooGenericExceptionCaught:DownloadWorker.kt$DownloadWorker$t: Throwable</ID>
+    <ID>TooGenericExceptionCaught:Downloader.kt$Downloader$t: Throwable</ID>
+    <ID>TooGenericExceptionCaught:FilterWorker.kt$FilterWorker$t: Throwable</ID>
+    <ID>TooGenericExceptionCaught:Models.kt$ModelSmoke$t: Throwable</ID>
+    <ID>TooGenericExceptionCaught:Publish.kt$Publish$t: Throwable</ID>
+    <ID>TooGenericExceptionCaught:QueuedWorker.kt$QueuedWorker$t: Throwable</ID>
+    <ID>TooGenericExceptionCaught:Splitter.kt$Splitter$t: Throwable</ID>
+    <ID>TooManyFunctions:AppUpdate.kt$AppUpdate</ID>
+    <ID>TooManyFunctions:AudioPipeline.kt$AudioPipeline</ID>
+    <ID>TooManyFunctions:BenchModel.kt$BenchModel</ID>
+    <ID>TooManyFunctions:Checkpoint.kt$Checkpoint</ID>
+    <ID>TooManyFunctions:Components.kt$com.haithamassoli.naqi.ui.Components.kt</ID>
+    <ID>TooManyFunctions:Downloader.kt$Downloader</ID>
+    <ID>TooManyFunctions:FilterWorker.kt$FilterWorker : QueuedWorker</ID>
+    <ID>TooManyFunctions:FrameSampler.kt$FrameSampler</ID>
+    <ID>TooManyFunctions:JobController.kt$JobController</ID>
+    <ID>TooManyFunctions:JobStats.kt$JobStats</ID>
+    <ID>TooManyFunctions:JobsScreen.kt$com.haithamassoli.naqi.ui.screen.JobsScreen.kt</ID>
+    <ID>TooManyFunctions:Prefs.kt$Prefs</ID>
+    <ID>TooManyFunctions:Queue.kt$Queue</ID>
+    <ID>TooManyFunctions:Remux.kt$Remux</ID>
+  </CurrentIssues>
+</SmellBaseline>

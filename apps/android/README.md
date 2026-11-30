@@ -115,6 +115,48 @@ device. The server itself is [`server/naqi_modal.py`](../../server/naqi_modal.py
 
 Releases are tagged `vX.Y.Z`; the process is in [`docs/RELEASING.md`](../../docs/RELEASING.md).
 
+### Code quality
+
+- **Architecture tests** ([Konsist](https://docs.konsist.lemonappdev.com/)) run with the unit tests,
+  so they are part of the gate. They live in `app/src/test/.../architecture/` and keep the package
+  boundaries that hold today: the pipeline does not import `ui`, `ui` does not drive ONNX Runtime,
+  ML Kit, Media3 or yt-dlp directly, Compose stays in `ui` and the activities, and the engines (`ml`,
+  `media`, `analysis`, `render`) do not import the job layer.
+- **LeakCanary** is in the debug build only, never in `release` or `benchmark`. It reports leaked
+  activities and screens in a notification; a heap dump pauses the app for a few seconds. Its
+  "Leaks" launcher icon is off (`app/src/debug/res/values/leakcanary.xml`), so launching the debug
+  build by package name opens Naqi, not the system's "Open with" chooser.
+- **Detekt** and **Kover** are advisory, never part of the gate. CI runs both in
+  [`android-quality.yml`](../../.github/workflows/android-quality.yml) and never fails on them.
+
+```bash
+./gradlew detekt                                   # report in build/reports/detekt/
+./gradlew detektBaseline                           # only to drop fixed findings, never to accept new ones
+./gradlew -Pcoverage :app:koverHtmlReportDebug     # report in app/build/reports/kover/
+```
+
+Detekt reads the app's and `core/`'s sources without type resolution, so it needs no models. Older
+findings are in `config/detekt/baseline.xml`, so it reports only new ones. Kover instruments the
+debug unit tests only when `-Pcoverage` is given; the tests need the models, like the gate.
+
+### Performance
+
+Release APKs ship a Baseline Profile (`app/src/main/generated/baselineProfiles/`), which
+`profileinstaller` compiles on install, so a fresh install starts faster. The `:baselineprofile`
+module generates it and holds Macrobenchmarks for cold start and for pick → options → activity. Both
+need a device, and only their own tasks touch one: `assembleDebug`, the gate and `assembleRelease`
+never do. No journey starts a filter job.
+
+```bash
+ANDROID_SERIAL=<serial> ./gradlew :app:generateBaselineProfile   # regenerate the profile
+ANDROID_SERIAL=<serial> scripts/perf-report.sh                   # timings, memory and APK size
+```
+
+Details, device requirements and the last measurement are in
+[`docs/performance.md`](docs/performance.md). CI writes the release APK's size, models included, to
+the summary of [`android-perf-report.yml`](../../.github/workflows/android-perf-report.yml) every
+week, report only.
+
 ## How it works
 
 Analysis and rendering are two separate passes, and that is not an optimization — majority-vote

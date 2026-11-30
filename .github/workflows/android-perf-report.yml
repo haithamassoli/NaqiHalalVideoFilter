@@ -1,0 +1,76 @@
+# The release APK's size for apps/android, and how much of it is assets/models, in the job summary.
+# Report only: nothing here blocks a merge, and it never runs on a pull request (absolute sizes with no
+# baseline say no more there than a weekly trend). Device timings need a device: run
+# apps/android/scripts/perf-report.sh locally. See apps/android/docs/performance.md.
+# Adapted from PennyWise (github.com/sarim2000/pennywiseai-tracker), used with its author's permission.
+name: Android performance report
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 4 * * 1' # Mondays
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk-size:
+    name: APK size
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    continue-on-error: true
+    defaults:
+      run:
+        working-directory: apps/android
+    env:
+      # Same source as android.yml: preBuild's verifyModels fails without the gitignored ONNX models.
+      MODELS_APK: https://github.com/haithamassoli/NaqiHalalVideoFilter/releases/download/v1.9.0/naqi-1.9.0.apk
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21 # gradle/gradle-daemon-jvm.properties: toolchainVersion=21
+
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      - name: Restore ONNX models
+        id: models
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: apps/android/app/src/main/assets/models
+          key: android-models-${{ hashFiles('apps/android/scripts/fetch-models.sh', 'apps/web/scripts/build-spleeter.sh', 'apps/web/scripts/build_model.py') }}
+
+      - name: Download ONNX models
+        if: steps.models.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p app/src/main/assets/models
+          curl -fL --retry 3 -o "$RUNNER_TEMP/models.apk" "$MODELS_APK"
+          unzip -j -o "$RUNNER_TEMP/models.apk" 'assets/models/*.onnx' -d app/src/main/assets/models
+          rm "$RUNNER_TEMP/models.apk"
+
+      # The release APK predates Spleeter; fetch-models.sh builds it with apps/web's script, which needs uv.
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        if: steps.models.outputs.cache-hit != 'true'
+
+      # Checks each model's SHA-256, so the size below is the size of the real release.
+      - name: Verify ONNX models
+        run: ./scripts/fetch-models.sh
+
+      # No signing properties on the runner, so this is the unsigned release: the same bytes, minus the
+      # signature block.
+      - name: Build release APK (unsigned)
+        run: ./gradlew :app:assembleRelease
+
+      - name: Report
+        run: |
+          apks=()
+          for apk in app/build/outputs/apk/release/*.apk; do apks+=(--apk "$apk"); done
+          python3 scripts/perf_report.py "${apks[@]}" | tee -a "$GITHUB_STEP_SUMMARY"

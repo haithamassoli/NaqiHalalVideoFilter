@@ -9,6 +9,7 @@ import androidx.work.Data
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.haithamassoli.naqi.R
+import com.haithamassoli.naqi.i18n.inAppLanguage
 import com.haithamassoli.naqi.model.FilterOps
 import kotlinx.coroutines.CancellationException
 
@@ -32,6 +33,13 @@ abstract class QueuedWorker(ctx: Context, params: WorkerParameters) : CoroutineW
 
     /** Non-null when this run came from the share queue rather than the picker or the debug intent. */
     internal val queueId: String? = inputData.getString(FilterWorker.KEY_QUEUE_ID)
+
+    /**
+     * The context to resolve anything the user reads from: stage lines (shown in the jobs screen too),
+     * download stats. In the app's language, not necessarily the device's — see [inAppLanguage]. A
+     * getter, so a language changed mid-job reaches the next progress tick.
+     */
+    internal val appLanguage: Context get() = applicationContext.inAppLanguage()
 
     /** The worker's body. Implement this, not [doWork]. */
     internal abstract suspend fun work(): Result

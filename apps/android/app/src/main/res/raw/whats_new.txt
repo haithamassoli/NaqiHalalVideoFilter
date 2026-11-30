@@ -1,0 +1,4 @@
+• A simpler, redesigned look across the app.
+• An animated splash screen.
+• On phones whose maker adds its own battery manager (Xiaomi, Oppo, vivo, Huawei and others), Naqi shows the extra step that keeps long jobs running in the background.
+• Notifications now follow the language you chose for Naqi, and file names no longer scramble the line around them.

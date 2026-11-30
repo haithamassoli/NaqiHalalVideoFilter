@@ -12,12 +12,36 @@ Every platform publishes its GitHub Releases in this repo. Installed Android bui
 
 ```sh
 # Android
-gh release create v1.10.0 naqi-1.10.0.apk
+.github/scripts/android-release-guard.sh 1.10.0   # see "Android" below
+gh release create v1.10.0 --target "$(git rev-parse HEAD)" naqi-1.10.0.apk
 
 # Apple
 .github/scripts/release-depth.sh 9   # see "Page depth" below
 gh release create apple-v1.0.0 --latest=false Naqi-1.0.0.dmg
 ```
+
+### Android
+
+Bump `versionName` and `versionCode` in `apps/android/app/build.gradle.kts` through a pull request into `main`. In the same pull request, rewrite both release-notes files for the new version: `apps/android/app/src/main/res/raw/whats_new.txt` (English) and `apps/android/app/src/main/res/raw-ar/whats_new.txt` (Arabic), one `•` bullet per line and the same bullets in both. The app shows them once after it updates to a new `versionCode` (`update/WhatsNew.kt`), so stale notes would describe the previous release; `WhatsNewTest` fails if either file has no bullets or the two counts differ. Wait for the Android workflow (`.github/workflows/android.yml`) to pass on the merge commit. Then, from that commit:
+
+```sh
+git checkout main && git pull --ff-only
+.github/scripts/android-release-guard.sh 1.10.0   # or 1.10.0-beta1; without the v
+# build and sign naqi-1.10.0.apk from this checkout
+gh release create v1.10.0 --target "$(git rev-parse HEAD)" naqi-1.10.0.apk
+```
+
+`--target` puts the new tag on the commit the guard checked and the APK was built from. Without it, GitHub creates the tag on the tip of `main` at the moment the release is published, so a pull request merged during the build would get the tag instead. The guard prints this command with the SHA filled in.
+
+The guard lists every problem it finds and stops when:
+
+- the working tree has changes or untracked files (the APK is built from it),
+- `HEAD` is not `main`, or not `origin/main` after a fetch,
+- the tag `v<version>` already exists locally or on `origin`,
+- the version is not `versionName` in `apps/android/app/build.gradle.kts`, or
+- the Android workflow has no successful `push` run on exactly `HEAD` (`gh run list --workflow android.yml --event push --commit <HEAD>`; it needs `gh` signed in). `main` is not branch-protected, so a pull request can merge with red or unfinished checks.
+
+The Android workflow runs on a push to `main` only when the push touches its paths (`apps/android/`, `core/`, `models/` and a few more). If the newest commit on `main` touches none of them, it has no run and the guard refuses: merge the version bump last. It runs no page-depth check, because an Android release goes in at the top of the list. `android-release-guard.test.sh` tests every refusal in throwaway repositories with a fake `gh`; the Release depth workflow runs it.
 
 ### Windows
 

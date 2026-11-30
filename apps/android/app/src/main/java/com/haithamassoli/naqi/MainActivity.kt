@@ -33,6 +33,7 @@ import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import com.haithamassoli.naqi.download.Downloader
+import com.haithamassoli.naqi.i18n.bidiIsolate
 import com.haithamassoli.naqi.model.FilterOps
 import com.haithamassoli.naqi.ui.NaqiApp
 import com.haithamassoli.naqi.ui.theme.NaqiTheme
@@ -69,10 +70,14 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) {
             lifecycleScope.launch(Dispatchers.IO) { JobController.reconcile(this@MainActivity) }
         }
+        // Profiling variants only: see BenchmarkPick. Null in release, whatever the intent carries.
+        val benchmarkPick = BenchmarkPick.source(BuildConfig.BENCHMARK_HOOKS, intent.getStringExtra(BenchmarkPick.EXTRA))
+            ?.takeIf { savedInstanceState == null }?.toUri()
         setContent {
             NaqiTheme {
                 NaqiApp(
                     activitiesRequest = activitiesRequest,
+                    initialPick = benchmarkPick,
                     onDeleteOriginal = ::confirmDeleteOriginal,
                     modifier = Modifier.fillMaxSize(),
                 )
@@ -281,7 +286,7 @@ private fun ConfirmDeleteDialog(name: String, onDismiss: () -> Unit, onConfirm: 
         title = { Text(stringResource(R.string.dlg_delete_original_title)) },
         text = {
             Text(
-                stringResource(R.string.dlg_delete_original_body, name),
+                stringResource(R.string.dlg_delete_original_body, bidiIsolate(name)),
                 style = MaterialTheme.typography.bodyMedium,
             )
         },

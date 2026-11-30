@@ -24,8 +24,10 @@ object Prefs {
     private const val KEY_SOLID_COLOR = "solid_color"
     private const val KEY_ONBOARDED = "onboarded"
     private const val KEY_BATTERY_CARD_DISMISSED = "battery_card_dismissed"
+    private const val KEY_OEM_STEP_DONE_ON = "oem_step_done_on"
     private const val KEY_END_CARD = "end_card"
     private const val KEY_END_CARD_HINT_SEEN = "end_card_hint_seen"
+    private const val KEY_WHATS_NEW_SEEN = "whats_new_seen_code"
 
     /** Read-only legacy: what [KEY_CENSOR_WHO] replaced. Still read so an upgrade keeps the last pick. */
     private const val KEY_CENSOR_WOMEN = "censor_women"
@@ -119,6 +121,13 @@ object Prefs {
         prefs(context).edit().putBoolean(KEY_BATTERY_CARD_DISMISSED, true).apply()
     }
 
+    /** `Build.DEVICE` where the user said they did the manufacturer step (see [DeviceOem.showCard]). */
+    fun oemStepDoneOn(context: Context): String? = prefs(context).getString(KEY_OEM_STEP_DONE_ON, null)
+
+    fun markOemStepDone(context: Context, device: String) {
+        prefs(context).edit().putString(KEY_OEM_STEP_DONE_ON, device).apply()
+    }
+
     /** The 2 s Naqi card at the end of a re-encoded video. On unless the user turned it off. */
     fun endCard(context: Context): Boolean = prefs(context).getBoolean(KEY_END_CARD, true)
 
@@ -131,6 +140,18 @@ object Prefs {
 
     fun markEndCardHintSeen(context: Context) {
         prefs(context).edit().putBoolean(KEY_END_CARD_HINT_SEEN, true).apply()
+    }
+
+    /**
+     * The `versionCode` whose "What's new" dialog was last shown or skipped (see `update/WhatsNew.kt`);
+     * null when the key was never written: a fresh install, or an update from a build without the dialog.
+     */
+    fun whatsNewSeenCode(context: Context): Int? = with(prefs(context)) {
+        if (contains(KEY_WHATS_NEW_SEEN)) getInt(KEY_WHATS_NEW_SEEN, 0) else null
+    }
+
+    fun markWhatsNewSeen(context: Context, versionCode: Int) {
+        prefs(context).edit().putInt(KEY_WHATS_NEW_SEEN, versionCode).apply()
     }
 
     /** Long videos' music removal on the server (`audio/CloudSeparator`). On unless turned off. */

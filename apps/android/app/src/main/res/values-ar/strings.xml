@@ -123,7 +123,7 @@
     <string name="opt_keep_vocals_other_desc">يُبقي أيضًا المؤثرات الصوتية وأصوات المحيط؛ وقد يتسرّب شيء من الموسيقى.</string>
     <string name="opt_section_cloud">السيرفر</string>
     <string name="opt_cloud_title">استخدام السيرفر للفيديوهات الطويلة</string>
-    <string name="opt_cloud_desc">الفيديوهات التي مدتها 10 دقائق فأكثر تُرسل إلى سيرفر نقي ليزيل الموسيقى ويحدد الأشخاص لتغبيش الجسم بسرعة أكبر بكثير، ثم تُحذف فورًا. إذا تعذّر السيرفر يقوم هاتفك بذلك.</string>
+    <string name="opt_cloud_desc">الفيديوهات التي مدتها ١٠ دقائق فأكثر تُرسل إلى سيرفر نقي ليزيل الموسيقى ويحدد الأشخاص لتغبيش الجسم بسرعة أكبر بكثير، ثم تُحذف فورًا. إذا تعذّر السيرفر يقوم هاتفك بذلك.</string>
 
     <!-- action_hide/action_show are the two states of one affordance (the about screen's licence block). -->
 
@@ -406,7 +406,26 @@
     <string name="settings_eyebrow">الإعدادات</string>
     <string name="battery_setting_title">معالجة أسرع في الخلفية</string>
     <string name="battery_setting_desc">تُبقي الفيديوهات في قائمة الانتظار تُعالَج بسرعتها الكاملة ونقي في الخلفية. لإيقافها اختر «مُحسَّن» من إعدادات البطارية.</string>
+    <!-- مديرو البطارية الخاصون بالشركات المصنّعة (data/DeviceOem.kt): بطاقة شاشة النشاط وصف الإعدادات.
+         أسماء القوائم في الشرح هي أسماء الشركة المصنّعة نفسها، وتختلف بين إصدارات النظام. -->
+    <string name="oem_card_title">إبقاء الفيديوهات الطويلة قيد المعالجة</string>
+    <string name="oem_card_lead">قد يُغلق مدير البطارية الخاص بهذا الهاتف نقي في الخلفية حتى بعد رفع قيود البطارية، فتتوقف معالجة الفيديو الطويل في منتصفها.</string>
+    <string name="oem_card_done">فعلت ذلك</string>
+    <string name="oem_open_settings">فتح الإعدادات</string>
+    <string name="oem_title_samsung">إضافة نقي إلى التطبيقات التي لا تدخل في السكون أبدًا</string>
+    <string name="oem_title_autostart">السماح لنقي بالعمل في الخلفية</string>
+    <string name="oem_howto_samsung">إن فضّلت عدم رفع قيود البطارية، فقد تُدخل Samsung نقي في السكون أثناء معالجة الفيديو. افتح «التطبيقات التي لا تدخل في السكون أبدًا»، واضغط «إضافة تطبيقات» واختر نقي.</string>
+    <string name="oem_howto_xiaomi">فعّل «التشغيل التلقائي» لنقي، ثم اختر «بلا قيود» من معلومات التطبيق ← توفير البطارية. المسار: الإعدادات ← التطبيقات ← الأذونات ← التشغيل التلقائي.</string>
+    <string name="oem_howto_huawei">أوقف «الإدارة التلقائية» لنقي، ثم فعّل «التشغيل التلقائي» و«التشغيل الثانوي» و«التشغيل في الخلفية». المسار: الإعدادات ← البطارية ← تشغيل التطبيقات.</string>
+    <string name="oem_howto_coloros">فعّل «السماح بالتشغيل التلقائي» و«السماح بالنشاط في الخلفية» لنقي. إن لم تجدهما في الشاشة التي تُفتح، فابحث في معلومات التطبيق ← استخدام البطارية.</string>
+    <string name="oem_howto_vivo">فعّل «التشغيل التلقائي» لنقي، ثم اسمح له من الإعدادات ← البطارية ← إدارة استهلاك الطاقة في الخلفية.</string>
+    <string name="oem_howto_transsion">اسمح لنقي ضمن «التشغيل التلقائي» في تطبيق Phone Master، وأوقف أي تجميد للتطبيق.</string>
+    <string name="oem_howto_asus">اسمح لنقي ضمن «إدارة التشغيل التلقائي» في تطبيق Mobile Manager.</string>
+    <string name="oem_howto_other">لبعض الهواتف إعدادات بطارية خاصة بها. من معلومات التطبيق، فعّل أي خيار مثل «التشغيل التلقائي» أو «التشغيل في الخلفية» لنقي.</string>
     <string name="end_card_setting_title">خاتمة نقي</string>
     <string name="end_card_setting_desc">أضف شعار نقي لثانيتين في نهاية الفيديو.</string>
     <string name="end_card_hint">ينتهي الفيديو بخاتمة نقي، ويمكنك إيقافها من «الإعدادات وعن التطبيق».</string>
+    <string name="whats_new_title">ما الجديد</string>
+    <string name="whats_new_version">الإصدار %1$s</string>
+    <string name="whats_new_got_it">حسنًا</string>
 </resources>

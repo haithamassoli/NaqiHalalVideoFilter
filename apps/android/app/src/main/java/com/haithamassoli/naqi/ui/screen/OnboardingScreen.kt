@@ -8,10 +8,6 @@ import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -70,6 +66,7 @@ import com.haithamassoli.naqi.ui.NoteLine
 import com.haithamassoli.naqi.ui.RadioTile
 import com.haithamassoli.naqi.ui.ToggleTile
 import com.haithamassoli.naqi.ui.theme.NaqiTokens
+import com.haithamassoli.naqi.ui.theme.naqiStep
 
 private enum class Page { Language, Welcome, Blur, Music, Ready }
 
@@ -111,13 +108,10 @@ fun OnboardingScreen(onDone: (FilterOps) -> Unit, modifier: Modifier = Modifier)
         }
         // Forward slides in from the reading direction's end; backward just fades.
         val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+        val motion = MaterialTheme.motionScheme
         AnimatedContent(
             targetState = index,
-            transitionSpec = {
-                val forward = targetState > initialState
-                (if (forward) slideInHorizontally { if (rtl) -it / 3 else it / 3 } + fadeIn() else fadeIn())
-                    .togetherWith(fadeOut())
-            },
+            transitionSpec = { naqiStep(motion, forward = targetState > initialState, rtl = rtl) },
             label = "onboardingPage",
             modifier = Modifier.weight(1f),
         ) { i ->

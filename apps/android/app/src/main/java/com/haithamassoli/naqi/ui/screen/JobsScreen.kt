@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.core.graphics.drawable.toBitmap
+import com.haithamassoli.naqi.i18n.bidiIsolate
 import com.haithamassoli.naqi.media.containerDurationMs
 import com.haithamassoli.naqi.publish.PublishPreset
 import com.haithamassoli.naqi.ui.NaqiRowDivider
@@ -96,6 +97,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.work.WorkInfo
 import com.haithamassoli.naqi.R
 import com.haithamassoli.naqi.data.Battery
+import com.haithamassoli.naqi.data.DeviceOem
 import com.haithamassoli.naqi.data.Prefs
 import com.haithamassoli.naqi.publish.Splitter
 import com.haithamassoli.naqi.ui.NaqiBottomAction
@@ -180,8 +182,19 @@ fun JobsScreen(
     // Re-read on resume: "Allow" leaves for a system dialog, and the card must be gone when the user
     // comes back from granting it.
     var showBatteryCard by remember { mutableStateOf(false) }
+    // The manufacturer's own battery manager, next in line once the system exemption is answered: it
+    // closes hours-long jobs even on an exempted app. Also re-read on resume, for the same reason.
+    var showOemCard by remember { mutableStateOf(false) }
     LifecycleResumeEffect(Unit) {
-        showBatteryCard = !Battery.unrestricted(context) && !Prefs.batteryCardDismissed(context)
+        val unrestricted = Battery.unrestricted(context)
+        showBatteryCard = !unrestricted && !Prefs.batteryCardDismissed(context)
+        showOemCard = DeviceOem.showCard(
+            oem = DeviceOem.current,
+            batteryUnrestricted = unrestricted,
+            batteryCardShowing = showBatteryCard,
+            doneOnDevice = Prefs.oemStepDoneOn(context),
+            device = Build.DEVICE,
+        )
         onPauseOrDispose {}
     }
 
@@ -256,6 +269,15 @@ fun JobsScreen(
                 BatteryCard(
                     onAllow = { Battery.request(context) },
                     onLater = { Prefs.dismissBatteryCard(context); showBatteryCard = false },
+                )
+                Spacer(Modifier.height(NaqiTokens.sectionGap))
+            }
+            val oem = DeviceOem.current
+            if (showOemCard && oem != null) item(key = "oem") {
+                OemCard(
+                    oem = oem,
+                    onOpen = { oem.open(context) },
+                    onDone = { Prefs.markOemStepDone(context, Build.DEVICE); showOemCard = false },
                 )
                 Spacer(Modifier.height(NaqiTokens.sectionGap))
             }
@@ -348,7 +370,7 @@ private fun DeleteOutputDialog(name: String, onDismiss: () -> Unit, onConfirm: (
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.jobs_delete_title)) },
-        text = { Text(stringResource(R.string.jobs_delete_body, name), style = MaterialTheme.typography.bodyMedium) },
+        text = { Text(stringResource(R.string.jobs_delete_body, bidiIsolate(name)), style = MaterialTheme.typography.bodyMedium) },
         confirmButton = {
             TextButton(
                 onClick = onConfirm,
@@ -807,6 +829,33 @@ private fun BatteryCard(onAllow: () -> Unit, onLater: () -> Unit) {
         ) {
             TextButton(onClick = onLater, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.battery_card_later)) }
             FilledTonalButton(onClick = onAllow, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.battery_card_allow)) }
+        }
+    }
+}
+
+/**
+ * The manufacturer's extra step — see [DeviceOem]. Nothing can read whether it was done, so the how-to
+ * stays on the card and "I've done this" is the user's word for it; the same row stays in Settings.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun OemCard(oem: DeviceOem, onOpen: () -> Unit, onDone: () -> Unit) {
+    NaqiCard {
+        RowText(stringResource(R.string.oem_card_title), stringResource(R.string.oem_card_lead))
+        Spacer(Modifier.height(NaqiTokens.space2))
+        Text(
+            stringResource(oem.howToRes),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Spacer(Modifier.height(NaqiTokens.space3))
+        // Same pairing as the battery card: tonal for the way forward, text for "leave me be".
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(NaqiTokens.space2, Alignment.End),
+        ) {
+            TextButton(onClick = onDone, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.oem_card_done)) }
+            FilledTonalButton(onClick = onOpen, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.oem_open_settings)) }
         }
     }
 }

@@ -8,10 +8,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -79,6 +75,8 @@ import com.haithamassoli.naqi.ui.SectionHeader
 import com.haithamassoli.naqi.ui.ToggleTile
 import com.haithamassoli.naqi.ui.durationText
 import com.haithamassoli.naqi.ui.theme.NaqiTokens
+import com.haithamassoli.naqi.ui.theme.naqiCollapse
+import com.haithamassoli.naqi.ui.theme.naqiExpand
 import com.haithamassoli.naqi.work.Eta
 import com.haithamassoli.naqi.work.JobController
 import kotlinx.coroutines.Dispatchers
@@ -304,8 +302,8 @@ internal fun FilterOptions(ops: FilterOps, collapseAdvanced: Boolean = true, onO
         // settings, and it can slide open as one block instead of reshaping the group's corners.
         AnimatedVisibility(
             visible = hasAdvanced && (advancedOpen || !collapseAdvanced),
-            enter = expandVertically() + fadeIn(),
-            exit = shrinkVertically() + fadeOut(),
+            enter = naqiExpand(),
+            exit = naqiCollapse(),
         ) {
             NaqiSegmentedGroup(Modifier.padding(top = NaqiTokens.space2)) {
                 if (showStrictness) {

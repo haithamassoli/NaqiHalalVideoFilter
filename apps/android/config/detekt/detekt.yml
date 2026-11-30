@@ -1,0 +1,17 @@
+# Adapted from PennyWise (github.com/sarim2000/pennywiseai-tracker), used with its author's permission.
+# Detekt, advisory only: ./gradlew detekt (README "Code quality"). Builds on Detekt's default rule set
+# (buildUponDefaultConfig in build.gradle.kts); list only the overrides here. Findings in code that
+# predates Detekt are in baseline.xml, so only new ones are reported.
+config:
+  validation: true
+
+naming:
+  FunctionNaming:
+    # @Composable functions are PascalCase by convention.
+    ignoreAnnotated: ['Composable']
+
+style:
+  # Model thresholds, sample rates, tensor shapes and DSP constants are the substance of this app and
+  # are explained where they are written; flagging every one would bury the findings that matter.
+  MagicNumber:
+    active: false
