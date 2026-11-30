@@ -52,9 +52,14 @@ struct PublishSheet: View {
                             .font(Naqi.F.bodyMedium)
                             .foregroundStyle(Naqi.C.error)
                     }
+                    // Several share batches are several actions: they scroll
+                    // with the parts instead of stacking up in the pinned
+                    // footer, where a long video's batches would crowd the
+                    // medium detent.
+                    if sharesInBatches { batchButtons }
                     // Every part is shared from its own row: there is no one
                     // action to pin, so the sentence stays where it is read.
-                    if !hasPinnedAction {
+                    if oneByOne {
                         Text(.publishOneByOne)
                             .font(Naqi.F.bodySmall)
                             .foregroundStyle(Naqi.C.onSurfaceVariant)
@@ -178,7 +183,36 @@ struct PublishSheet: View {
     /// Whether `primaryAction` has a button to pin. Its last case — parts
     /// that can only go one at a time — has none.
     private var hasPinnedAction: Bool {
-        !needsSplit || parts.isEmpty || work != nil || preset.supportsMultipleSegments
+        !needsSplit || parts.isEmpty || work != nil
+            || (preset.supportsMultipleSegments && !sharesInBatches)
+    }
+
+    /// Ready parts that go out in more than one share.
+    private var sharesInBatches: Bool {
+        needsSplit && !parts.isEmpty && work == nil && preset.supportsMultipleSegments
+            && shareBatches(parts, max: preset.maxItemsPerShare).count > 1
+    }
+
+    /// Ready parts the preset can only take one at a time.
+    private var oneByOne: Bool {
+        needsSplit && !parts.isEmpty && work == nil && !preset.supportsMultipleSegments
+    }
+
+    /// One solid button per batch, in the content (not glass: it scrolls).
+    private var batchButtons: some View {
+        let batches = shareBatches(parts, max: preset.maxItemsPerShare)
+        return VStack(spacing: Naqi.S.s2) {
+            ForEach(batches, id: \.startIndex) { batch in
+                ShareLink(items: Array(batch)) {
+                    Text(.publishShareRange(batch.startIndex + 1, batch.endIndex))
+                        .font(Naqi.F.labelLarge)
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                }
+                .buttonStyle(NaqiPrimaryButtonStyle())
+                .simultaneousGesture(TapGesture().onEnded(countUse))
+                .accessibilityIdentifier("publish.shareAll")
+            }
+        }
     }
 
     @ViewBuilder
@@ -200,17 +234,11 @@ struct PublishSheet: View {
             .disabled(work != nil)
             .accessibilityIdentifier("publish.prepare")
         } else if preset.supportsMultipleSegments {
-            let batches = shareBatches(parts, max: preset.maxItemsPerShare)
-            ForEach(batches, id: \.startIndex) { batch in
-                ShareLink(items: Array(batch)) {
-                    primaryLabel(batches.count == 1
-                                 ? .publishShareAll
-                                 : .publishShareRange(batch.startIndex + 1, batch.endIndex))
-                }
+            // One batch only: several go in the content (`batchButtons`).
+            ShareLink(items: parts) { primaryLabel(.publishShareAll) }
                 .modifier(PinnedButtonStyle())
                 .simultaneousGesture(TapGesture().onEnded(countUse))
                 .accessibilityIdentifier("publish.shareAll")
-            }
         }
     }
 

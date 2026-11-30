@@ -286,9 +286,18 @@ struct ChipFlowLayout: Layout {
 /// lines and move the others under the finger.
 struct ChipButtonStyle: ButtonStyle {
     let selected: Bool
+    /// The fill alone says which chip is chosen; with Differentiate Without
+    /// Colour on, the chosen one also carries a check.
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var noColour
 
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
+        HStack(spacing: Naqi.S.s1) {
+            if selected && noColour {
+                Image(systemName: "checkmark").font(.footnote.weight(.bold))
+                    .accessibilityHidden(true)
+            }
+            configuration.label
+        }
             .font(Naqi.F.labelLarge)
             .multilineTextAlignment(.center)
             .foregroundStyle(selected ? Naqi.C.onPrimary : Naqi.C.onSurface)

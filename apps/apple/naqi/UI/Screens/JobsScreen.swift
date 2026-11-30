@@ -11,7 +11,9 @@ struct JobsScreen: View {
     /// The player zooms out of the saved card's thumbnail when the card
     /// opened it (iOS); a compact row opens a plain sheet.
     @Namespace private var playerZoom
-    @State private var playingFromCard = false
+    /// The saved card the player was opened from, by file name; nil when a
+    /// compact row opened it.
+    @State private var playingCard: String?
 
     /// The newest finished video, shown as the full saved card. The rest stay
     /// compact rows; each can still open the publish sheet from its menu.
@@ -40,7 +42,7 @@ struct JobsScreen: View {
                     if let latest, case .done(let published) = latest.job.state {
                         SavedCard(url: latest.url, name: published.name,
                                   play: {
-                                      playingFromCard = true
+                                      playingCard = published.name
                                       open(latest.job)
                                   },
                                   publish: { publishing = $0 },
@@ -60,7 +62,7 @@ struct JobsScreen: View {
                                         JobRow(job: job,
                                                progress: nil,
                                                open: {
-                                                   playingFromCard = false
+                                                   playingCard = nil
                                                    open(job)
                                                },
                                                resume: { Task { await flow.resumeJob(job) } },
@@ -86,7 +88,8 @@ struct JobsScreen: View {
             return false
         }
         .sheet(item: $playback, onDismiss: closePlayer) {
-            MediaPlayerSheet(item: $0, zoom: playingFromCard ? playerZoom : nil)
+            MediaPlayerSheet(item: $0, zoom: playingCard == nil ? nil : playerZoom,
+                             zoomID: playingCard ?? "")
         }
         .sheet(item: $publishing) { PublishSheet(target: $0) }
     }

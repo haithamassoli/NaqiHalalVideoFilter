@@ -115,7 +115,7 @@ struct DoneScreen: View {
             showEndCardHint = true
             endCardHintSeen = true
         }
-        .sheet(item: $playback) { MediaPlayerSheet(item: $0, zoom: playerZoom) }
+        .sheet(item: $playback) { MediaPlayerSheet(item: $0, zoom: playerZoom, zoomID: displayName) }
         .sheet(item: $publishing) { PublishSheet(target: $0) }
         .mediaFileExporter(isPresented: $saving, url: flow.monitor.output,
                            name: outputName ?? "naqi")

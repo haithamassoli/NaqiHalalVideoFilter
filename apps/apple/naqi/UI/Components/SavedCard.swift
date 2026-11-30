@@ -88,7 +88,7 @@ struct SavedCard<Extra: View, Footer: View>: View {
             }
             .frame(width: 96, height: 64)
             .clipShape(.rect(cornerRadius: 12, style: .continuous))
-            .playerZoomSource(zoom, cornerRadius: 12)
+            .playerZoomSource(zoom, id: name, cornerRadius: 12)
 
             VStack(alignment: .leading, spacing: Naqi.S.s1) {
                 Text(name)
@@ -166,16 +166,16 @@ extension SavedCard where Extra == EmptyView, Footer == EmptyView {
 
 /// The iOS 18 zoom from a saved card's thumbnail into `MediaPlayerSheet`.
 /// Both ends are no-ops without a namespace, and on the Mac, which has no
-/// zoom navigation transition.
-private let playerZoomID = "savedCard.thumbnail"
+/// zoom navigation transition. `id` is the card's file name, so a player
+/// opened from one card never zooms back into another that replaced it.
 
 extension View {
     /// Marks the thumbnail the player sheet zooms out of.
     @ViewBuilder
-    func playerZoomSource(_ namespace: Namespace.ID?, cornerRadius: CGFloat) -> some View {
+    func playerZoomSource(_ namespace: Namespace.ID?, id: String, cornerRadius: CGFloat) -> some View {
         #if os(iOS)
         if let namespace {
-            matchedTransitionSource(id: playerZoomID, in: namespace) {
+            matchedTransitionSource(id: id, in: namespace) {
                 $0.clipShape(.rect(cornerRadius: cornerRadius, style: .continuous))
             }
         } else {
@@ -189,10 +189,10 @@ extension View {
     /// Zooms the presented player out of the thumbnail marked with
     /// `playerZoomSource` in the same namespace.
     @ViewBuilder
-    func playerZoomDestination(_ namespace: Namespace.ID?) -> some View {
+    func playerZoomDestination(_ namespace: Namespace.ID?, id: String) -> some View {
         #if os(iOS)
         if let namespace {
-            navigationTransition(.zoom(sourceID: playerZoomID, in: namespace))
+            navigationTransition(.zoom(sourceID: id, in: namespace))
         } else {
             self
         }

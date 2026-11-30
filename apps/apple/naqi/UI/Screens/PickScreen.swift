@@ -16,6 +16,7 @@ struct PickScreen: View {
     @State private var showFileImporter = false
     @State private var photoItem: PhotosPickerItem?
     @State private var isDropTargeted = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// A pick that did not land, cleared by the next one that does. The app has
     /// no alert anywhere: a failure says so in place, the way the Done screen
     /// reports a delete it could not perform.
@@ -297,8 +298,8 @@ struct PickScreen: View {
             ZStack {
                 NaqiScallop(lobes: 9)
                     .fill(Naqi.C.selectedRow)
-                    .rotationEffect(.degrees(isDropTargeted ? 40 : 0))
-                    .scaleEffect(isDropTargeted ? 1.08 : 1)
+                    .rotationEffect(.degrees(isDropTargeted && !reduceMotion ? 40 : 0))
+                    .scaleEffect(isDropTargeted && !reduceMotion ? 1.08 : 1)
                 NaqiIcon(.video)
                     .fill(Naqi.C.primary)
                     .frame(width: bigGlyph, height: bigGlyph)
