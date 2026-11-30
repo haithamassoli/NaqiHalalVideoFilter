@@ -126,8 +126,6 @@
     <string name="opt_cloud_desc">الفيديوهات التي مدتها 10 دقائق فأكثر تُرسل إلى سيرفر نقي ليزيل الموسيقى ويحدد الأشخاص لتغبيش الجسم بسرعة أكبر بكثير، ثم تُحذف فورًا. إذا تعذّر السيرفر يقوم هاتفك بذلك.</string>
 
     <!-- action_hide/action_show are the two states of one affordance (the about screen's licence block). -->
-    <string name="action_hide">إخفاء</string>
-    <string name="action_show">إظهار</string>
 
     <!-- Language picker (API 33+). Opens system per-app language settings. -->
     <string name="opt_language">اللغة</string>
@@ -300,7 +298,6 @@
     <string name="share_eyebrow_quality">الجودة</string>
     <string name="share_eyebrow_filters">الفلاتر</string>
     <string name="share_advanced_options">خيارات متقدمة</string>
-    <string name="share_hide_advanced_options">إخفاء الخيارات المتقدمة</string>
     <string name="share_quality_best">الأفضل</string>
     <string name="share_quality_1080">1080p</string>
     <string name="share_quality_720">720p</string>

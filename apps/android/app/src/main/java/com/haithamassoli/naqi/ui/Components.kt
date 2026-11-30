@@ -2,14 +2,11 @@ package com.haithamassoli.naqi.ui
 
 import android.content.Context
 import android.text.format.Formatter
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -21,31 +18,45 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.ListItemColors
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MediumFlexibleTopAppBar
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -58,13 +69,34 @@ import com.haithamassoli.naqi.ui.theme.NaqiTokens
 
 // The handful of pieces that appear on more than one screen. Anything used once stays private to its screen.
 //
+// Material 3 Expressive, applied the same way everywhere:
+//  - Groups of rows are segmented lists ([NaqiSegmentedGroup]): each row its own surface, 2dp apart,
+//    with large outer corners and small inner ones that morph when pressed. No dividers.
+//  - One-of-few choices are connected button groups ([NaqiChoiceGroup]); the selected one turns round.
+//  - The screen's one primary action is a 56dp shape-morphing button ([NaqiBottomAction]).
+//
 // Type scale, used the same way everywhere:
-//  - title:   titleLarge, the one screen title in the top bar
+//  - title:   the top bar's title; emphasized styles only where something carries the screen
 //  - body:    bodyLarge for a row's label, onSurface
 //  - caption: bodyMedium for a row's helper line and section labels, onSurfaceVariant
 
+/** Icon buttons morph to a squircle when pressed, like every other expressive control. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun NaqiIconButton(icon: ImageVector, contentDescription: String?, onClick: () -> Unit, enabled: Boolean = true) {
+    IconButton(onClick = onClick, enabled = enabled, shapes = IconButtonDefaults.shapes()) {
+        Icon(icon, contentDescription = contentDescription)
+    }
+}
+
+@Composable
+private fun BackButton(onBack: (() -> Unit)?) {
+    if (onBack != null) NaqiIconButton(NaqiIcons.ArrowBack, stringResource(R.string.action_back), onBack)
+}
+
 /**
- * Every screen wears the same bar: a title, an optional back arrow, and room for actions.
+ * The home screen's bar: the brand lockup, an optional back arrow, and room for actions. Deeper screens
+ * use [NaqiFlexibleTopBar] instead, whose large title collapses into this same bar on scroll.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -84,33 +116,59 @@ fun NaqiTopBar(
                 titleIcon?.let {
                     Icon(it, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
                 }
-                Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(title, style = MaterialTheme.typography.titleLargeEmphasized, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         },
-        navigationIcon = {
-            if (onBack != null) {
-                IconButton(onClick = onBack) {
-                    Icon(NaqiIcons.ArrowBack, contentDescription = stringResource(R.string.action_back))
-                }
-            }
-        },
+        navigationIcon = { BackButton(onBack) },
         actions = actions,
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.background,
-            scrolledContainerColor = MaterialTheme.colorScheme.background,
-        ),
+        colors = naqiTopBarColors(),
     )
 }
 
 /**
- * The primary action of a screen, pinned to the bottom so it is reachable without scrolling to it.
- * It is the only filled button on a screen; everything else is a text button or lives in a menu.
+ * Every screen past the first: a medium flexible bar whose large title (and optional subtitle) shrinks
+ * into a compact bar as the content scrolls under it. Pass the same [scrollBehavior] to the Scaffold's
+ * `Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)`.
  */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun NaqiFlexibleTopBar(
+    title: String,
+    scrollBehavior: TopAppBarScrollBehavior,
+    onBack: (() -> Unit)? = null,
+    subtitle: String? = null,
+    actions: @Composable RowScope.() -> Unit = {},
+) {
+    MediumFlexibleTopAppBar(
+        title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        subtitle = subtitle?.let { { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) } },
+        navigationIcon = { BackButton(onBack) },
+        actions = actions,
+        colors = naqiTopBarColors(),
+        scrollBehavior = scrollBehavior,
+    )
+}
+
+/** Bars sit on the paper background, and stay on it when content scrolls under them. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun naqiTopBarColors() = TopAppBarDefaults.topAppBarColors(
+    containerColor = MaterialTheme.colorScheme.background,
+    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+)
+
+/**
+ * The primary action of a screen, pinned to the bottom so it is reachable without scrolling to it.
+ * It is the only filled button on a screen; everything else is tonal, text, or lives in a menu.
+ * Medium (56dp) expressive button: fully round at rest, squarer while pressed.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun NaqiBottomAction(
     label: String,
     enabled: Boolean,
     onClick: () -> Unit,
+    icon: ImageVector? = null,
     above: @Composable (ColumnScope.() -> Unit)? = null,
 ) {
     Column(
@@ -125,20 +183,40 @@ fun NaqiBottomAction(
             it()
             Spacer(Modifier.height(NaqiTokens.space3))
         }
-        Button(
-            onClick = onClick,
-            enabled = enabled,
-            shape = NaqiTokens.shapeCard,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(56.dp),
-        ) { Text(label, style = MaterialTheme.typography.titleMedium) }
+        NaqiPrimaryButton(label, enabled, onClick, Modifier.fillMaxWidth(), icon)
+    }
+}
+
+/** [NaqiBottomAction]'s button on its own, for sheets that lay out their own action row. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun NaqiPrimaryButton(
+    label: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+) {
+    val height = ButtonDefaults.MediumContainerHeight
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        shapes = ButtonDefaults.shapesFor(height),
+        contentPadding = ButtonDefaults.contentPaddingFor(height, hasStartIcon = icon != null),
+        // heightIn, not height: a large font or a long Arabic label may need the room.
+        modifier = modifier.heightIn(min = height),
+    ) {
+        if (icon != null) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(ButtonDefaults.iconSizeFor(height)))
+            Spacer(Modifier.width(ButtonDefaults.iconSpacingFor(height)))
+        }
+        Text(label, style = ButtonDefaults.textStyleFor(height), maxLines = 2, textAlign = TextAlign.Center)
     }
 }
 
 /**
- * Section label: small, muted, and inset by the same 16dp as the rows of the card beneath it, so the
- * label and the first row's text share an edge.
+ * Section label: small, muted, and inset by the same 16dp as the rows beneath it, so the label and the
+ * first row's text share an edge.
  */
 @Composable
 fun SectionHeader(text: String, trailing: @Composable (() -> Unit)? = null) {
@@ -146,55 +224,22 @@ fun SectionHeader(text: String, trailing: @Composable (() -> Unit)? = null) {
         Modifier
             .fillMaxWidth()
             .heightIn(min = 32.dp)
-            .padding(start = NaqiTokens.space4, bottom = NaqiTokens.space1),
+            .padding(start = NaqiTokens.space4, bottom = NaqiTokens.space2),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.titleSmallEmphasized,
+            color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.weight(1f),
         )
         trailing?.invoke()
     }
 }
 
-/** The selection indicator for single-choice rows. */
-@Composable
-fun SelectDot(selected: Boolean) {
-    val cs = MaterialTheme.colorScheme
-    val scale by animateFloatAsState(
-        targetValue = if (selected) 1f else 0.9f,
-        animationSpec = NaqiTokens.calmSpring(),
-        label = "selectDotScale",
-    )
-    val bgColor by animateColorAsState(
-        targetValue = if (selected) cs.primary else Color.Transparent,
-        animationSpec = NaqiTokens.calmSpring(),
-        label = "selectDotBg",
-    )
-    val borderColor by animateColorAsState(
-        targetValue = if (selected) Color.Transparent else cs.outline,
-        animationSpec = NaqiTokens.calmSpring(),
-        label = "selectDotBorder",
-    )
-
-    Box(
-        Modifier
-            .scale(scale)
-            .size(22.dp)
-            .clip(CircleShape)
-            .background(bgColor)
-            .border(1.5.dp, borderColor, CircleShape),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (selected) Icon(NaqiIcons.Check, null, tint = cs.onPrimary, modifier = Modifier.size(14.dp))
-    }
-}
-
 /**
  * The one card surface: white on the paper background in light, one step up from the background in
- * dark. Flat — no outline — so grouping comes from the surface and thin dividers alone.
+ * dark. Flat — no outline — so grouping comes from the surface alone.
  */
 @Composable
 fun naqiCardColor(): Color {
@@ -202,7 +247,7 @@ fun naqiCardColor(): Color {
     return if (cs.background.luminance() > 0.5f) cs.surfaceContainerLowest else cs.surfaceContainer
 }
 
-/** A grouped block of rows on [naqiCardColor]. */
+/** A single block of mixed content (progress, a notice, a result) on [naqiCardColor]. */
 @Composable
 fun NaqiCard(
     modifier: Modifier = Modifier,
@@ -212,14 +257,13 @@ fun NaqiCard(
     Column(
         modifier
             .fillMaxWidth()
-            .clip(NaqiTokens.shapeCard)
-            .background(naqiCardColor())
+            .background(naqiCardColor(), NaqiTokens.shapeCard)
             .padding(contentPadding),
         content = content,
     )
 }
 
-/** Separator between rows of one card; inset so it reads as a grouping, not a cut. */
+/** Separator inside a [NaqiCard]; segmented groups don't need one. */
 @Composable
 fun NaqiRowDivider(inset: Dp = NaqiTokens.space4) {
     HorizontalDivider(
@@ -229,7 +273,84 @@ fun NaqiRowDivider(inset: Dp = NaqiTokens.space4) {
     )
 }
 
-/** Label plus optional helper line — the text column every row on a card uses. */
+// ---------------------------------------------------------------------------------------------------
+// Segmented lists
+
+/** Collects the rows of a [NaqiSegmentedGroup]; each row is handed the shapes for its position. */
+class NaqiSegmentScope internal constructor() {
+    internal val items = mutableListOf<Pair<Any?, @Composable (ListItemShapes) -> Unit>>()
+
+    /**
+     * One row. Give rows that come and go a stable [key], so the rows after them keep their state
+     * (and their press animation) instead of inheriting a neighbour's.
+     */
+    fun item(key: Any? = null, content: @Composable (shapes: ListItemShapes) -> Unit) {
+        items += key to content
+    }
+}
+
+/**
+ * A Material 3 Expressive segmented list: the rows of one decision, each on its own surface, 2dp apart.
+ * The first and last get the large outer corners, the rest small ones, so the group still reads as one
+ * block. Rows are declared in a builder, so a row can be conditional without anyone counting indices.
+ */
+@Composable
+fun NaqiSegmentedGroup(modifier: Modifier = Modifier, content: NaqiSegmentScope.() -> Unit) {
+    val items = NaqiSegmentScope().apply(content).items
+    val inner = naqiSegmentInnerShapes()
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+        items.forEachIndexed { i, (k, row) ->
+            key(k ?: i) { row(ListItemDefaults.segmentedShapes(i, items.size, inner)) }
+        }
+    }
+}
+
+/**
+ * The corners a segmented row has where it meets a neighbour: extra-small, not the library's square
+ * default, so each row still reads as its own surface across the 2dp gap. Pass to
+ * [ListItemDefaults.segmentedShapes] when building rows outside a [NaqiSegmentedGroup] (a lazy list).
+ */
+@Composable
+fun naqiSegmentInnerShapes(): ListItemShapes =
+    ListItemDefaults.shapes(shape = MaterialTheme.shapes.extraSmall)
+
+/**
+ * Colours for a segmented row on [naqiCardColor]. [tintSelected] gives a selected row the secondary
+ * container — right for single-choice rows; a switch row keeps one colour, since its switch shows the state.
+ */
+@Composable
+fun naqiSegmentColors(tintSelected: Boolean = true): ListItemColors {
+    val cs = MaterialTheme.colorScheme
+    val card = naqiCardColor()
+    return if (tintSelected) {
+        ListItemDefaults.segmentedColors(containerColor = card, disabledContainerColor = card)
+    } else {
+        ListItemDefaults.segmentedColors(
+            containerColor = card,
+            disabledContainerColor = card,
+            selectedContainerColor = card,
+            selectedContentColor = cs.onSurface,
+            selectedLeadingContentColor = cs.onSurfaceVariant,
+            selectedTrailingContentColor = cs.onSurfaceVariant,
+            selectedOverlineContentColor = cs.onSurfaceVariant,
+            selectedSupportingContentColor = cs.onSurfaceVariant,
+        )
+    }
+}
+
+/** A row's label: the body style one weight up, so it leads its helper line. */
+@Composable
+fun RowTitle(title: String) {
+    Text(title, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium))
+}
+
+/** A row's helper line. Colour comes from the list item, so a disabled row dims it for free. */
+@Composable
+fun RowDesc(desc: String) {
+    Text(desc, style = MaterialTheme.typography.bodyMedium)
+}
+
+/** Label plus optional helper line, for custom rows that are not list items. */
 @Composable
 fun RowText(title: String, desc: String?, modifier: Modifier = Modifier, enabled: Boolean = true) {
     val cs = MaterialTheme.colorScheme
@@ -250,40 +371,91 @@ fun RowText(title: String, desc: String?, modifier: Modifier = Modifier, enabled
 }
 
 /**
- * A row with a switch. The optional icon is quiet — a plain glyph in the muted text colour, no tinted
- * bubble — so the switch is what carries the state.
+ * A segmented row with a switch. The whole row is the one target and reports itself as a switch to
+ * TalkBack (the library's checked list item would call it a checkbox). It does not tint or reshape
+ * when on: the switch carries the state.
  */
 @Composable
 fun ToggleTile(
     title: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
+    shapes: ListItemShapes,
     desc: String? = null,
     icon: ImageVector? = null,
     enabled: Boolean = true,
 ) {
-    val cs = MaterialTheme.colorScheme
-    Row(
+    SegmentedListItem(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        shapes = shapes.copy(selectedShape = shapes.shape),
+        modifier = Modifier.semantics { role = Role.Switch },
+        enabled = enabled,
+        colors = naqiSegmentColors(tintSelected = false),
+        leadingContent = icon?.let { { Icon(it, contentDescription = null) } },
+        supportingContent = desc?.let { { RowDesc(it) } },
+        trailingContent = { Switch(checked = checked, onCheckedChange = null, enabled = enabled) },
+    ) { RowTitle(title) }
+}
+
+/**
+ * A single-choice segmented row: the selected one fills with the secondary container and rounds all
+ * four corners, and keeps a radio button so the choice still reads without colour.
+ */
+@Composable
+fun RadioTile(
+    title: String,
+    selected: Boolean,
+    onSelect: () -> Unit,
+    shapes: ListItemShapes,
+    desc: String? = null,
+    icon: ImageVector? = null,
+    enabled: Boolean = true,
+) {
+    SegmentedListItem(
+        selected = selected,
+        onClick = onSelect,
+        shapes = shapes,
+        enabled = enabled,
+        colors = naqiSegmentColors(),
+        leadingContent = icon?.let { { Icon(it, contentDescription = null) } },
+        supportingContent = desc?.let { { RowDesc(it) } },
+        trailingContent = { RadioButton(selected = selected, onClick = null, enabled = enabled) },
+    ) { RowTitle(title) }
+}
+
+/** A segmented row that does one thing when tapped: open a link, a screen, a picker. */
+@Composable
+fun ActionTile(
+    title: String,
+    onClick: () -> Unit,
+    shapes: ListItemShapes,
+    desc: String? = null,
+    icon: ImageVector? = null,
+    trailing: @Composable (() -> Unit)? = null,
+    onClickLabel: String? = null,
+) {
+    SegmentedListItem(
+        onClick = onClick,
+        shapes = shapes,
+        modifier = if (onClickLabel != null) Modifier.semantics { onClick(label = onClickLabel) { onClick(); true } } else Modifier,
+        colors = naqiSegmentColors(),
+        leadingContent = icon?.let { { Icon(it, contentDescription = null) } },
+        supportingContent = desc?.let { { RowDesc(it) } },
+        trailingContent = trailing,
+    ) { RowTitle(title) }
+}
+
+/** A segmented row of custom content that is not itself a target (a selector, a slider, a readout). */
+@Composable
+fun ContentTile(shapes: ListItemShapes, content: @Composable ColumnScope.() -> Unit) {
+    Column(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = NaqiTokens.rowMinHeight)
-            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
+            .background(naqiCardColor(), shapes.shape)
             .padding(horizontal = NaqiTokens.space4, vertical = NaqiTokens.space3),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (icon != null) {
-            Icon(
-                icon,
-                null,
-                tint = if (enabled) cs.onSurfaceVariant else cs.onSurfaceVariant.copy(alpha = 0.38f),
-                modifier = Modifier.size(24.dp),
-            )
-            Spacer(Modifier.width(NaqiTokens.space4))
-        }
-        RowText(title, desc, Modifier.weight(1f), enabled)
-        Spacer(Modifier.width(NaqiTokens.space3))
-        Switch(checked = checked, onCheckedChange = null, enabled = enabled)
-    }
+        content = content,
+    )
 }
 
 /**
@@ -291,23 +463,66 @@ fun ToggleTile(
  * setting: it reports expanded/collapsed to TalkBack and turns its chevron to match.
  */
 @Composable
-fun ExpandRow(title: String, expanded: Boolean, onToggle: () -> Unit, desc: String? = null) {
-    val cs = MaterialTheme.colorScheme
+fun ExpandRow(title: String, expanded: Boolean, onToggle: () -> Unit, shapes: ListItemShapes, desc: String? = null) {
     val rotation by animateFloatAsState(if (expanded) 180f else 0f, NaqiTokens.calmSpring(), label = "chevron")
     val state = stringResource(if (expanded) R.string.state_expanded else R.string.state_collapsed)
     val action = stringResource(if (expanded) R.string.action_collapse else R.string.action_expand)
+    SegmentedListItem(
+        onClick = onToggle,
+        shapes = shapes,
+        modifier = Modifier.semantics {
+            stateDescription = state
+            onClick(label = action) { onToggle(); true }
+        },
+        colors = naqiSegmentColors(),
+        supportingContent = desc?.let { { RowDesc(it) } },
+        trailingContent = { Icon(NaqiIcons.ExpandMore, null, modifier = Modifier.rotate(rotation)) },
+    ) { RowTitle(title) }
+}
+
+// ---------------------------------------------------------------------------------------------------
+// Connected button group
+
+/**
+ * One-of-N choice as a connected button group (Material 3 Expressive's replacement for segmented
+ * buttons): equal-width toggle buttons 2dp apart, the selected one rounding into a pill. Each reports
+ * itself as a radio button, and tapping the selected one again keeps it selected.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun NaqiChoiceGroup(
+    labels: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = NaqiTokens.rowMinHeight)
-            .clickable(role = Role.Button, onClickLabel = action, onClick = onToggle)
-            .semantics { stateDescription = state }
-            .padding(horizontal = NaqiTokens.space4, vertical = NaqiTokens.space3),
-        verticalAlignment = Alignment.CenterVertically,
+        modifier.fillMaxWidth().selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
     ) {
-        RowText(title, desc, Modifier.weight(1f))
-        Spacer(Modifier.width(NaqiTokens.space3))
-        Icon(NaqiIcons.ExpandMore, null, tint = cs.onSurfaceVariant, modifier = Modifier.rotate(rotation))
+        labels.forEachIndexed { i, label ->
+            val selected = i == selectedIndex
+            ToggleButton(
+                checked = selected,
+                onCheckedChange = { onSelect(i) },
+                shapes = when (i) {
+                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                    labels.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                },
+                colors = ToggleButtonDefaults.colors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                ),
+                // Tighter than the default 16dp sides: four Arabic labels have to share a phone's width.
+                contentPadding = PaddingValues(horizontal = NaqiTokens.space2, vertical = NaqiTokens.space2),
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics {
+                        role = Role.RadioButton
+                        this.selected = selected
+                    },
+            ) { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        }
     }
 }
 

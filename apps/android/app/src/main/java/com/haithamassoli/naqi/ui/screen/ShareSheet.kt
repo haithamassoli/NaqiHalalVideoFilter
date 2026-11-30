@@ -1,4 +1,7 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@file:OptIn(
+    androidx.compose.material3.ExperimentalMaterial3Api::class,
+    androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class,
+)
 
 package com.haithamassoli.naqi.ui.screen
 
@@ -11,6 +14,7 @@ import android.text.format.Formatter
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,21 +22,23 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RangeSlider
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.RangeSliderState
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -43,17 +49,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.haithamassoli.naqi.R
 import com.haithamassoli.naqi.data.Prefs
 import com.haithamassoli.naqi.download.Downloader
 import com.haithamassoli.naqi.model.FilterOps
-import com.haithamassoli.naqi.ui.NaqiCard
+import com.haithamassoli.naqi.ui.ContentTile
+import com.haithamassoli.naqi.ui.ExpandRow
 import com.haithamassoli.naqi.ui.NaqiIcons
-import com.haithamassoli.naqi.ui.NaqiRowDivider
+import com.haithamassoli.naqi.ui.NaqiPrimaryButton
+import com.haithamassoli.naqi.ui.NaqiSegmentedGroup
 import com.haithamassoli.naqi.ui.SectionHeader
 import com.haithamassoli.naqi.ui.ToggleTile
 import com.haithamassoli.naqi.ui.theme.NaqiTokens
@@ -84,8 +94,8 @@ sealed interface Shared {
  * is nothing to choose — the file exists), its primary button says Filter, and that button is disabled
  * when both filters are off, because filtering nothing is a no-op the user should not be able to queue.
  *
- * Quality is a scrollable segmented control, and the filters are switches in one card. Detailed
- * controls stay behind Advanced options so the quick path remains short.
+ * Quality is a scrollable row of chips, and the filters are switch rows in one segmented group. Detailed
+ * controls stay behind its Advanced options row so the quick path remains short.
  */
 @Composable
 fun ShareSheet(
@@ -212,7 +222,11 @@ fun ShareSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        // Hidden first, so the sheet slides up when it appears; no half-open stop, the controls fit.
+        sheetState = rememberBottomSheetState(
+            initialValue = SheetValue.Hidden,
+            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+        ),
         modifier = modifier,
     ) {
         Column(
@@ -226,7 +240,7 @@ fun ShareSheet(
             Column {
                 Text(
                     title ?: stringResource(R.string.share_untitled),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleMediumEmphasized,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -244,19 +258,24 @@ fun ShareSheet(
             // ---- Quality (links only) — one row instead of three ----
             if (isLink) {
                 SectionHeader(stringResource(R.string.share_eyebrow_quality))
-                SingleChoiceSegmentedButtonRow(
+                // Chips, not a connected button group: five equal segments cut "Audio only" to an ellipsis
+                // on a phone, so each chip takes its own width and the row scrolls. Single choice, so the
+                // row is one radio group to TalkBack; the selected chip fills and turns its corners round.
+                Row(
                     Modifier
                         .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
+                        .horizontalScroll(rememberScrollState())
+                        .selectableGroup(),
+                    horizontalArrangement = Arrangement.spacedBy(NaqiTokens.space2),
                 ) {
-                    val qualities = Downloader.Quality.entries
-                    qualities.forEachIndexed { index, q ->
-                        SegmentedButton(
+                    Downloader.Quality.entries.forEach { q ->
+                        FilterChip(
                             selected = quality == q,
                             onClick = { quality = q },
-                            shape = SegmentedButtonDefaults.itemShape(index = index, count = qualities.size),
-                            modifier = Modifier.widthIn(min = 76.dp),
-                        ) { Text(stringResource(qualityLabel(q)), maxLines = 1) }
+                            label = { Text(stringResource(qualityLabel(q)), maxLines = 1) },
+                            shapes = FilterChipDefaults.shapes(),
+                            modifier = Modifier.semantics { role = Role.RadioButton },
+                        )
                     }
                 }
                 Spacer(Modifier.height(NaqiTokens.space3))
@@ -277,50 +296,60 @@ fun ShareSheet(
 
             // ---- Filters ----
             SectionHeader(stringResource(R.string.share_eyebrow_filters))
-            NaqiCard(contentPadding = 0.dp) {
-                ToggleTile(
-                    title = stringResource(R.string.pick_op_music_title),
-                    icon = NaqiIcons.MusicOff,
-                    checked = ops.removeMusic,
-                    onCheckedChange = { ops = ops.copy(removeMusic = it) },
-                )
-                NaqiRowDivider()
-                ToggleTile(
-                    title = stringResource(R.string.pick_op_faces_title),
-                    icon = NaqiIcons.Shield,
-                    checked = effectiveOps.censorFaces,
-                    enabled = !audioOnly,
-                    onCheckedChange = { ops = ops.copy(censorWho = if (it) lastWho else FilterOps.NONE) },
-                )
-                if (effectiveOps.censorFaces && !showAdvanced) {
-                    NaqiRowDivider()
+            // Rows that come and go are keyed, so the switches after them keep their own state.
+            NaqiSegmentedGroup {
+                item("music") { shapes ->
                     ToggleTile(
-                        title = stringResource(R.string.opt_nsfw_title),
-                        checked = ops.censorNsfw,
-                        onCheckedChange = { ops = ops.copy(censorNsfw = it) },
+                        title = stringResource(R.string.pick_op_music_title),
+                        icon = NaqiIcons.MusicOff,
+                        checked = ops.removeMusic,
+                        onCheckedChange = { ops = ops.copy(removeMusic = it) },
+                        shapes = shapes,
                     )
+                }
+                item("faces") { shapes ->
+                    ToggleTile(
+                        title = stringResource(R.string.pick_op_faces_title),
+                        icon = NaqiIcons.Shield,
+                        checked = effectiveOps.censorFaces,
+                        enabled = !audioOnly,
+                        onCheckedChange = { ops = ops.copy(censorWho = if (it) lastWho else FilterOps.NONE) },
+                        shapes = shapes,
+                    )
+                }
+                if (effectiveOps.censorFaces && !showAdvanced) {
+                    item("nsfw") { shapes ->
+                        ToggleTile(
+                            title = stringResource(R.string.opt_nsfw_title),
+                            checked = ops.censorNsfw,
+                            onCheckedChange = { ops = ops.copy(censorNsfw = it) },
+                            shapes = shapes,
+                        )
+                    }
                 }
                 // Audio only: there is no picture to keep in sync, so silence can simply be cut out.
                 if (audioOnly) {
-                    NaqiRowDivider()
-                    ToggleTile(
-                        title = stringResource(R.string.share_skip_silence_title),
-                        desc = stringResource(R.string.share_skip_silence_desc),
-                        icon = NaqiIcons.SkipSilence,
-                        checked = skipSilence,
-                        onCheckedChange = { skipSilence = it },
-                    )
+                    item("skipSilence") { shapes ->
+                        ToggleTile(
+                            title = stringResource(R.string.share_skip_silence_title),
+                            desc = stringResource(R.string.share_skip_silence_desc),
+                            icon = NaqiIcons.SkipSilence,
+                            checked = skipSilence,
+                            onCheckedChange = { skipSilence = it },
+                            shapes = shapes,
+                        )
+                    }
                 }
-            }
-
-            if (effectiveOps.any) {
-                TextButton(onClick = { showAdvanced = !showAdvanced }) {
-                    Text(
-                        stringResource(
-                            if (showAdvanced) R.string.share_hide_advanced_options
-                            else R.string.share_advanced_options,
-                        ),
-                    )
+                // The disclosure closes the group it belongs to; with every filter off there is nothing to tune.
+                if (effectiveOps.any) {
+                    item("advanced") { shapes ->
+                        ExpandRow(
+                            title = stringResource(R.string.share_advanced_options),
+                            expanded = showAdvanced,
+                            onToggle = { showAdvanced = !showAdvanced },
+                            shapes = shapes,
+                        )
+                    }
                 }
             }
 
@@ -337,6 +366,7 @@ fun ShareSheet(
 
             // ---- Warnings ----
             if (!showAdvanced && effectiveOps.censorFaces && effectiveOps.bodyBlur && !effectiveOps.wholeFrameBlur) {
+                Spacer(Modifier.height(NaqiTokens.space3))
                 Text(stringResource(if (effectiveOps.bodyPrecise) R.string.opt_precise_warning else R.string.opt_body_warning),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -353,28 +383,27 @@ fun ShareSheet(
             // ---- Actions: the primary takes the width it deserves ----
             Spacer(Modifier.height(NaqiTokens.space5))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+                TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
+                    Text(stringResource(R.string.action_cancel))
+                }
                 Spacer(Modifier.width(NaqiTokens.space3))
-                Button(
-                    onClick = ::onPrimary,
+                NaqiPrimaryButton(
+                    label = stringResource(if (isLink) R.string.action_download else R.string.action_filter),
                     // A local file with no filters selected has nothing to do — the file already exists.
                     // A link with no filters is still a download, so it stays enabled.
                     enabled = spaceError == 0 && !clipPending && (isLink || effectiveOps.any),
-                    shape = NaqiTokens.shapeCard,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(52.dp),
-                ) {
-                    Text(stringResource(if (isLink) R.string.action_download else R.string.action_filter))
-                }
+                    onClick = ::onPrimary,
+                    modifier = Modifier.weight(1f),
+                )
             }
         }
     }
 }
 
 /**
- * «Part of the video»: a switch, and once on, a two-thumb slider over the video's length with the chosen
- * start, end and length spelled out under it. Disabled (not hidden) until the probe has the duration.
+ * «Part of the video»: a switch row, and once on, a second row with a two-thumb slider over the video's
+ * length and the chosen start, end and length spelled out under it. Disabled (not hidden) until the
+ * probe has the duration.
  */
 @Composable
 private fun ClipCard(
@@ -385,45 +414,70 @@ private fun ClipCard(
     onToggle: (Boolean) -> Unit,
     onRange: (Float, Float) -> Unit,
 ) {
-    NaqiCard(contentPadding = 0.dp) {
-        ToggleTile(
-            title = stringResource(R.string.share_clip_title),
-            desc = stringResource(if (durationSec > 0) R.string.share_clip_desc else R.string.share_clip_waiting),
-            icon = NaqiIcons.Range,
-            checked = on,
-            // Switching it off always works; on needs the length to pick from.
-            enabled = on || durationSec > 0,
-            onCheckedChange = onToggle,
-        )
-        if (on && durationSec > 0) {
-            val max = durationSec.toFloat()
-            val s = start.toFloat()
-            val e = end.toFloat()
-            Column(Modifier.padding(horizontal = NaqiTokens.space4).padding(bottom = NaqiTokens.space3)) {
-                RangeSlider(
-                    value = s..e,
-                    valueRange = 0f..max,
-                    // Whole seconds, and never an empty range: the end stays at least a second after the start.
-                    onValueChange = { r ->
-                        val ns = r.start.toLong().toFloat()
-                        val ne = r.endInclusive.toLong().toFloat().coerceAtMost(max)
-                        if (ne - ns >= 1f) onRange(ns, ne)
-                    },
-                )
-                Row(Modifier.fillMaxWidth()) {
-                    val cs = MaterialTheme.colorScheme
-                    Text(DateUtils.formatElapsedTime(s.toLong()), style = MaterialTheme.typography.labelLarge)
-                    Text(
-                        stringResource(R.string.share_clip_length, DateUtils.formatElapsedTime((e - s).toLong())),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = cs.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(DateUtils.formatElapsedTime(e.toLong()), style = MaterialTheme.typography.labelLarge)
-                }
-            }
+    NaqiSegmentedGroup {
+        item("clip") { shapes ->
+            ToggleTile(
+                title = stringResource(R.string.share_clip_title),
+                desc = stringResource(if (durationSec > 0) R.string.share_clip_desc else R.string.share_clip_waiting),
+                icon = NaqiIcons.Range,
+                checked = on,
+                // Switching it off always works; on needs the length to pick from.
+                enabled = on || durationSec > 0,
+                onCheckedChange = onToggle,
+                shapes = shapes,
+            )
         }
+        if (on && durationSec > 0) {
+            item("range") { shapes -> ContentTile(shapes) { ClipRange(durationSec, start, end, onRange) } }
+        }
+    }
+}
+
+@Composable
+private fun ClipRange(durationSec: Long, start: Long, end: Long, onRange: (Float, Float) -> Unit) {
+    val max = durationSec.toFloat()
+    val s = start.toFloat()
+    val e = end.toFloat()
+    // A new length is a new track, so the state is remade when the probe reports one. The chosen start
+    // and end live (saveably) with the sheet; this state only mirrors them.
+    val state = remember(max) { RangeSliderState(startValue = s, endValue = e, trackRange = 0f..max) }
+    // The sheet's clamped values are the truth: follow them whenever they move without a drag.
+    SideEffect { state.setRange(s, e) }
+    RangeSlider(
+        state = state,
+        // Whole seconds, and never an empty range: the end stays at least a second after the start.
+        onValueChange = { r ->
+            val ns = r.start.toLong().toFloat()
+            val ne = r.endInclusive.toLong().toFloat().coerceAtMost(max)
+            if (ne - ns >= 1f) {
+                state.setRange(ns, ne)
+                onRange(ns, ne)
+            }
+        },
+    )
+    Row(Modifier.fillMaxWidth()) {
+        val cs = MaterialTheme.colorScheme
+        Text(DateUtils.formatElapsedTime(s.toLong()), style = MaterialTheme.typography.labelLarge)
+        Text(
+            stringResource(R.string.share_clip_length, DateUtils.formatElapsedTime((e - s).toLong())),
+            style = MaterialTheme.typography.bodySmall,
+            color = cs.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.weight(1f),
+        )
+        Text(DateUtils.formatElapsedTime(e.toLong()), style = MaterialTheme.typography.labelLarge)
+    }
+}
+
+/** Sets both thumbs without either setter clamping against the other's old value. */
+private fun RangeSliderState.setRange(start: Float, end: Float) {
+    if (start == startValue && end == endValue) return
+    if (start > endValue) {
+        endValue = end
+        startValue = start
+    } else {
+        startValue = start
+        endValue = end
     }
 }
 

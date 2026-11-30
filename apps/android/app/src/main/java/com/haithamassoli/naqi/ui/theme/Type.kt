@@ -35,4 +35,22 @@ val Typography = base.copy(
     labelLarge = base.labelLarge.copy(fontFamily = ThmanyahSans, fontWeight = FontWeight.SemiBold),
     labelMedium = base.labelMedium.copy(fontFamily = ThmanyahSans, fontWeight = FontWeight.Medium, letterSpacing = 0.8.sp),
     labelSmall = base.labelSmall.copy(fontFamily = ThmanyahSans, fontWeight = FontWeight.Medium, letterSpacing = 0.8.sp),
+    // Material 3 Expressive's emphasized roles: one step heavier than their plain twin, for the few
+    // places that carry the screen (the tour headline, the live percentage, the primary action). The
+    // library's defaults are in the system font, so each is re-pointed at Thmanyah here.
+    displayLargeEmphasized = base.displayLargeEmphasized.copy(fontFamily = ThmanyahSans, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp, fontFeatureSettings = "salt"),
+    displayMediumEmphasized = base.displayMediumEmphasized.copy(fontFamily = ThmanyahSans, fontWeight = FontWeight.Bold, letterSpacing = (-0.25).sp, fontFeatureSettings = "salt"),
+    displaySmallEmphasized = base.displaySmallEmphasized.copy(fontFamily = ThmanyahSans, fontWeight = FontWeight.Bold, fontFeatureSettings = "salt"),
+    headlineLargeEmphasized = base.headlineLargeEmphasized.copy(fontFamily = ThmanyahSans, fontWeight = FontWeight.Bold, fontFeatureSettings = "salt"),
+    headlineMediumEmphasized = base.headlineMediumEmphasized.copy(fontFamily = ThmanyahSans, fontWeight = FontWeight.Bold, fontFeatureSettings = "salt"),
+    headlineSmallEmphasized = base.headlineSmallEmphasized.copy(fontFamily = ThmanyahSans, fontWeight = FontWeight.Bold, fontFeatureSettings = "salt"),
+    titleLargeEmphasized = base.titleLargeEmphasized.copy(fontFamily = ThmanyahSans, fontWeight = FontWeight.Bold, fontFeatureSettings = "salt"),
+    titleMediumEmphasized = base.titleMediumEmphasized.copy(fontFamily = ThmanyahSans, fontWeight = FontWeight.Bold, fontFeatureSettings = "salt"),
+    titleSmallEmphasized = base.titleSmallEmphasized.copy(fontFamily = ThmanyahSans, fontWeight = FontWeight.Bold, fontFeatureSettings = "salt"),
+    bodyLargeEmphasized = base.bodyLargeEmphasized.copy(fontFamily = ThmanyahSans, fontWeight = FontWeight.Medium),
+    bodyMediumEmphasized = base.bodyMediumEmphasized.copy(fontFamily = ThmanyahSans, fontWeight = FontWeight.Medium),
+    bodySmallEmphasized = base.bodySmallEmphasized.copy(fontFamily = ThmanyahSans, fontWeight = FontWeight.Medium),
+    labelLargeEmphasized = base.labelLargeEmphasized.copy(fontFamily = ThmanyahSans, fontWeight = FontWeight.Bold),
+    labelMediumEmphasized = base.labelMediumEmphasized.copy(fontFamily = ThmanyahSans, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp),
+    labelSmallEmphasized = base.labelSmallEmphasized.copy(fontFamily = ThmanyahSans, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp),
 )
