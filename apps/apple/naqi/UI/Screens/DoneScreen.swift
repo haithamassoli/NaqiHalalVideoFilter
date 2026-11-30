@@ -34,6 +34,9 @@ struct DoneScreen: View {
     /// destinations now that the publish records it, including the Photos path
     /// that leaves no file behind to take a name from.
     private var outputName: String? { flow.monitor.outputName }
+    private var displayName: String {
+        outputName ?? String(localized: .dlgDeleteOriginalFallbackName)
+    }
 
     /// The library asset the publish created, for the Photos destination.
     private var assetID: String? { flow.monitor.assetID }
@@ -123,8 +126,7 @@ struct DoneScreen: View {
             Button(role: .destructive) { deleteOriginal() } label: { Text(.actionDelete) }
             Button(role: .cancel) { deleteResult = .dlgOriginalKept } label: { Text(.actionKeep) }
         } message: {
-            Text(.dlgDeleteOriginalBody(outputName
-                ?? String(localized: .dlgDeleteOriginalFallbackName)))
+            Text(.dlgDeleteOriginalBody(displayName))
         }
     }
 
@@ -133,7 +135,7 @@ struct DoneScreen: View {
     /// with the sentence that says why you would use it.
     private var savedCard: some View {
         SavedCard(url: flow.monitor.output,
-                  name: outputName ?? String(localized: .dlgDeleteOriginalFallbackName),
+                  name: displayName,
                   detail: savedWhere,
                   play: canOpen ? { openTapped() } : nil,
                   publish: { publishing = $0 }) {
@@ -224,7 +226,7 @@ struct DoneScreen: View {
     /// the user has just said they want to see the video, and never unbidden
     /// as the screen appears.
     private func openTapped() {
-        let title = outputName ?? String(localized: .dlgDeleteOriginalFallbackName)
+        let title = displayName
         if let url = flow.monitor.output {
             playback = .file(url, title: title)
             return
