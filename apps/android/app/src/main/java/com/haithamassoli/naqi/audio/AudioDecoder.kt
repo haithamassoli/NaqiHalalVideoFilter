@@ -120,7 +120,7 @@ object AudioDecoder {
      * The shared decode+resample loop. Mirrors [com.haithamassoli.naqi.analysis.FrameSampler.sample]'s
      * non-blocking-input / blocking-output dequeue idiom, adapted for audio. Reads the AUTHORITATIVE
      * rate/channels from INFO_OUTPUT_FORMAT_CHANGED (HE-AAC/Opus rewrite them), converts PCM16 to float
-     * (/32768f), hand-fixes channels to stereo (mono duplicated, >2ch takes the first two — a 44100-only
+     * (/32768f), hand-fixes channels to stereo (mono duplicated, >2ch downmixed per BS.775 — a 44100-only
      * Sonic bypass is independent of the channel fix), and drives ONE Sonic float session per stream.
      * Returns the source's first audio-sample PTS (0 when the track is empty).
      *
@@ -218,12 +218,11 @@ object AudioDecoder {
                     // one channel dropped on purpose. Level is irrelevant downstream: the separator
                     // normalizes by the whole-track std and denormalizes by the same scalar.
                     else -> {
-                        val c = if (pcmChannels > 2) 2 else -1
                         val ls = if (pcmChannels > 4) 4 else -1
                         val rs = if (pcmChannels > 5) 5 else -1
                         for (f in 0 until frames) {
                             val b = f * pcmChannels
-                            val ctr = if (c >= 0) HALF_POWER * shorts.get(b + c) else 0f
+                            val ctr = HALF_POWER * shorts.get(b + 2)
                             val sl = if (ls >= 0) HALF_POWER * shorts.get(b + ls) else 0f
                             val sr = if (rs >= 0) HALF_POWER * shorts.get(b + rs) else 0f
                             stereo[2 * f] = (shorts.get(b) + ctr + sl) / 32768f
