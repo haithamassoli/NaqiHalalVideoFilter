@@ -368,5 +368,3 @@ struct DeviceRuntimeView: View {
         }
     }
 }
-
-extension ComputeUnit: Hashable {}

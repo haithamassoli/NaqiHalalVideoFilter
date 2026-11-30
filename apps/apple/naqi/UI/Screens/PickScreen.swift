@@ -29,9 +29,10 @@ struct PickScreen: View {
     @ScaledMetric(relativeTo: .body) private var tile: CGFloat = 52
     @ScaledMetric(relativeTo: .body) private var glyph: CGFloat = 26
 
+    /// A second column on iPad regular width and in every Mac window.
     private var wide: Bool {
         #if canImport(UIKit)
-        isWideLayout(hSize)
+        hSize == .regular
         #else
         true
         #endif

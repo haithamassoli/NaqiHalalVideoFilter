@@ -380,13 +380,3 @@ struct ReadableColumn<Content: View>: View {
             .frame(maxWidth: .infinity)
     }
 }
-
-/// True where a second column earns its keep — iPad regular width and every
-/// Mac window.
-@MainActor func isWideLayout(_ sizeClass: UserInterfaceSizeClass?) -> Bool {
-    #if os(macOS)
-    return true
-    #else
-    return sizeClass == .regular
-    #endif
-}
