@@ -159,6 +159,7 @@ object BenchModel {
             }
             OnnxJavaType.FLOAT16 -> {
                 val buf = ByteBuffer.allocateDirect(n * 2).order(ByteOrder.nativeOrder()).asShortBuffer()
+                @Suppress("HalfFloat") // raw fp16 bits are what an FLOAT16 tensor wants.
                 repeat(n) { buf.put(Half.toHalf(rng.nextFloat() * 2f - 1f)) }
                 buf.rewind()
                 OnnxTensor.createTensor(env, buf, shape, OnnxJavaType.FLOAT16)
