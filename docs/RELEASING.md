@@ -13,7 +13,7 @@ Every platform publishes its GitHub Releases in this repo. Installed Android bui
 ```sh
 # Android
 .github/scripts/android-release-guard.sh 1.10.0   # see "Android" below
-gh release create v1.10.0 naqi-1.10.0.apk
+gh release create v1.10.0 --target "$(git rev-parse HEAD)" naqi-1.10.0.apk
 
 # Apple
 .github/scripts/release-depth.sh 9   # see "Page depth" below
@@ -28,8 +28,10 @@ Bump `versionName` and `versionCode` in `apps/android/app/build.gradle.kts` thro
 git checkout main && git pull --ff-only
 .github/scripts/android-release-guard.sh 1.10.0   # or 1.10.0-beta1; without the v
 # build and sign naqi-1.10.0.apk from this checkout
-gh release create v1.10.0 naqi-1.10.0.apk
+gh release create v1.10.0 --target "$(git rev-parse HEAD)" naqi-1.10.0.apk
 ```
+
+`--target` puts the new tag on the commit the guard checked and the APK was built from. Without it, GitHub creates the tag on the tip of `main` at the moment the release is published, so a pull request merged during the build would get the tag instead. The guard prints this command with the SHA filled in.
 
 The guard lists every problem it finds and stops when:
 

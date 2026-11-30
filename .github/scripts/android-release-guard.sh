@@ -1,7 +1,10 @@
 #!/bin/bash -e
 # Fails unless this checkout is fit to cut the Android release v<version> (docs/RELEASING.md, "Android"):
 #
-#   android-release-guard.sh 1.10.0      before `gh release create v1.10.0 naqi-1.10.0.apk`
+#   android-release-guard.sh 1.10.0      before `gh release create v1.10.0 --target <HEAD> naqi-1.10.0.apk`
+#
+# On success it prints that command with the checked SHA in --target. Without --target, GitHub creates the tag
+# on main's tip when the release is published, and a merge during the build would move it off the APK's commit.
 #
 # It refuses when the working tree has changes (untracked files too: the APK is built from it), HEAD is not
 # main or not origin/main after a fetch, the tag v<version> exists locally or on origin, <version> is not
@@ -68,3 +71,5 @@ if [ ${#PROBLEMS[@]} -gt 0 ]; then
   exit 1
 fi
 echo "Ready to release $TAG from $HEAD_SHA: OK."
+echo "Build and sign naqi-$VERSION.apk from this checkout, then publish it on this commit:"
+echo "  gh release create $TAG --target $HEAD_SHA naqi-$VERSION.apk"

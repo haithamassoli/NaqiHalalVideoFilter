@@ -72,6 +72,8 @@ expect() {
 
 fresh
 expect "clean, current main with green CI passes" 0 "Ready to release v1.10.0" -- 1.10.0
+expect "prints the release command pinned to HEAD" 0 \
+  "gh release create v1.10.0 --target $(git rev-parse HEAD) naqi-1.10.0.apk" -- 1.10.0
 cd apps/android && RUN=../../.github/scripts/android-release-guard.sh \
   expect "passes from a subdirectory"        0 "Ready to release v1.10.0" -- 1.10.0
 cd "$TMP/work" || exit 1
