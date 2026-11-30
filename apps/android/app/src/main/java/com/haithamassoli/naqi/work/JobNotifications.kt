@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.Build
+import androidx.annotation.StringRes
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -17,10 +18,18 @@ import androidx.work.ForegroundInfo
 import androidx.work.WorkManager
 import com.haithamassoli.naqi.MainActivity
 import com.haithamassoli.naqi.R
+import com.haithamassoli.naqi.i18n.bidiIsolate
+import com.haithamassoli.naqi.i18n.inAppLanguage
 import com.haithamassoli.naqi.ui.durationText
 import java.util.UUID
 
-/** Notification channel + ForegroundInfo for the filtering job, and the done notification. */
+/**
+ * Notification channel + ForegroundInfo for the filtering job, and the done notification.
+ *
+ * Every entry point takes whatever context the worker has and builds from [inAppLanguage] of it, so the
+ * notifications speak the app's language rather than the device's. Names the user brought (titles,
+ * file names) go in through [bidiIsolate].
+ */
 internal object JobNotifications {
     private const val CHANNEL_ID = "filter_jobs"
     private const val NOTIF_ID = 1001
@@ -38,17 +47,19 @@ internal object JobNotifications {
     const val EXTRA_DELETE_ORIGINAL = "delete_original_uri"
     const val EXTRA_DELETE_NAME = "delete_original_name"
 
+    /**
+     * Created, or renamed when it exists: creating an existing channel only updates its name and
+     * description, so the channel follows a language change. Only creating it when it was missing kept
+     * the name in whichever language the first job ran in, in the app's notification settings forever.
+     */
     private fun ensureChannel(context: Context) {
-        val nm = context.getSystemService(NotificationManager::class.java)
-        if (nm.getNotificationChannel(CHANNEL_ID) == null) {
-            nm.createNotificationChannel(
-                NotificationChannel(
-                    CHANNEL_ID,
-                    context.getString(R.string.job_channel_name),
-                    NotificationManager.IMPORTANCE_LOW,
-                ).apply { description = context.getString(R.string.job_channel_desc) },
-            )
-        }
+        context.getSystemService(NotificationManager::class.java).createNotificationChannel(
+            NotificationChannel(
+                CHANNEL_ID,
+                context.getString(R.string.job_channel_name),
+                NotificationManager.IMPORTANCE_LOW,
+            ).apply { description = context.getString(R.string.job_channel_desc) },
+        )
     }
 
     /**
@@ -85,7 +96,8 @@ internal object JobNotifications {
         }
         .build()
 
-    fun foregroundInfo(context: Context, workId: UUID, stage: String, progress: Int, etaMs: Long): ForegroundInfo {
+    fun foregroundInfo(appContext: Context, workId: UUID, stage: String, progress: Int, etaMs: Long): ForegroundInfo {
+        val context = appContext.inAppLanguage()
         ensureChannel(context)
         val text = if (etaMs > 0) {
             context.getString(R.string.job_notif_stage_eta, stage, durationText(context, etaMs))
@@ -119,13 +131,16 @@ internal object JobNotifications {
      *   stats the video title moves up to the title line, since the stats line is what changes.
      */
     fun downloadForegroundInfo(
-        context: Context,
+        appContext: Context,
         workId: UUID,
         title: String,
         progress: Int,
         stats: String?,
     ): ForegroundInfo {
+        val context = appContext.inAppLanguage()
         ensureChannel(context)
+        // Isolated even alone on its line: a Latin title would otherwise left-align under an Arabic title.
+        val title = bidiIsolate(title)
         // 1..100, not 0..100: yt-dlp sits at 0 while it resolves formats, and a determinate bar frozen at
         // zero reads as stuck where an indeterminate one reads as working.
         val notification = if (stats.isNullOrEmpty()) {
@@ -140,8 +155,11 @@ internal object JobNotifications {
         }
     }
 
-    fun downloadFailed(context: Context, message: String) {
+    /** @param message a string resource, resolved here so it is in the app's language. */
+    fun downloadFailed(appContext: Context, @StringRes messageRes: Int) {
+        val context = appContext.inAppLanguage()
         ensureChannel(context)
+        val message = context.getString(messageRes)
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setContentTitle(context.getString(R.string.download_failed_notif_title))
             .setContentText(message)
@@ -166,16 +184,18 @@ internal object JobNotifications {
      * result in the app instead.
      */
     fun done(
-        context: Context,
+        appContext: Context,
         displayName: String,
         outputUri: String?,
         sourceUri: String?,
         mime: String,
     ) {
+        val context = appContext.inAppLanguage()
         ensureChannel(context)
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setContentTitle(context.getString(R.string.done_notif_title))
-            .setContentText(displayName)
+            // Isolated so a Latin file name lines up under an Arabic "Saved" (and the reverse).
+            .setContentText(bidiIsolate(displayName))
             .setSmallIcon(R.drawable.ic_notification)
             .setContentIntent(showActivities(context))
             .setAutoCancel(true)

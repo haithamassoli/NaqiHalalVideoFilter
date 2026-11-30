@@ -53,7 +53,7 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : QueuedWorker(ctx,
             if (start in 0 until end) Downloader.Clip(start, end) else null
         }
         val title = inputData.getString(KEY_TITLE)?.takeIf { it.isNotBlank() }
-            ?: applicationContext.getString(R.string.stage_downloading)
+            ?: appLanguage.getString(R.string.stage_downloading)
 
         // «Skip silence» output. Outside the quarantine directory: Downloader picks the largest finished file
         // in there, and a half-written re-encode left by a cancel must never be taken for the download.
@@ -101,14 +101,14 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : QueuedWorker(ctx,
                 setProgressAsync(
                     workDataOf(
                         FilterWorker.KEY_PROGRESS to pct,
-                        FilterWorker.KEY_STAGE to applicationContext.getString(R.string.stage_downloading),
+                        FilterWorker.KEY_STAGE to appLanguage.getString(R.string.stage_downloading),
                         FilterWorker.KEY_ETA_MS to etaMs,
                         KEY_DL_DONE to p.done,
                         KEY_DL_TOTAL to p.total,
                         KEY_DL_BPS to p.bytesPerSec,
                     ),
                 )
-                val stats = downloadStatsText(applicationContext, p.done, p.total, p.bytesPerSec, etaMs)
+                val stats = downloadStatsText(appLanguage, p.done, p.total, p.bytesPerSec, etaMs)
                 setForegroundAsync(foregroundInfo(title, pct, stats))
             }
             Log.i(TAG, "downloaded ${file.name} (${file.length()} bytes) for $url")
@@ -172,7 +172,7 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : QueuedWorker(ctx,
         } catch (t: Throwable) {
             Log.e(TAG, "download failed for $url", t)
             val message = messageFor(t)
-            JobNotifications.downloadFailed(applicationContext, applicationContext.getString(message))
+            JobNotifications.downloadFailed(applicationContext, message)
             return fail(message)
         } finally {
             scratch.delete()
@@ -199,7 +199,7 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : QueuedWorker(ctx,
     }
 
     override suspend fun getForegroundInfo(): ForegroundInfo =
-        foregroundInfo(applicationContext.getString(R.string.stage_downloading), 0, null)
+        foregroundInfo(appLanguage.getString(R.string.stage_downloading), 0, null)
 
     private fun foregroundInfo(title: String, progress: Int, stats: String?) =
         JobNotifications.downloadForegroundInfo(applicationContext, id, title, progress, stats)

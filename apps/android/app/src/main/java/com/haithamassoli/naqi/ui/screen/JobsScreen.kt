@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.core.graphics.drawable.toBitmap
+import com.haithamassoli.naqi.i18n.bidiIsolate
 import com.haithamassoli.naqi.media.containerDurationMs
 import com.haithamassoli.naqi.publish.PublishPreset
 import com.haithamassoli.naqi.ui.NaqiRowDivider
@@ -348,7 +349,7 @@ private fun DeleteOutputDialog(name: String, onDismiss: () -> Unit, onConfirm: (
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.jobs_delete_title)) },
-        text = { Text(stringResource(R.string.jobs_delete_body, name), style = MaterialTheme.typography.bodyMedium) },
+        text = { Text(stringResource(R.string.jobs_delete_body, bidiIsolate(name)), style = MaterialTheme.typography.bodyMedium) },
         confirmButton = {
             TextButton(
                 onClick = onConfirm,
