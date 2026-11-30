@@ -1,0 +1,53 @@
+# Type check, unit tests and the static build of apps/web (Naqi Web). Neither needs the models: the
+# browser loads them at run time, so nothing is fetched here.
+name: Naqi Web
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - apps/web/**
+      - .github/workflows/naqi-web.yml
+  pull_request:
+    paths:
+      - apps/web/**
+      - .github/workflows/naqi-web.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 12.11.2
+          package_json_file: apps/web/package.json
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: apps/web/pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Tests
+        run: pnpm test
+
+      # tsc, then vite build
+      - name: Build
+        run: pnpm build

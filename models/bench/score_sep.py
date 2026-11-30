@@ -948,6 +948,7 @@ def quant_sep1() -> dict:
         spek = mdx_stft(chunk, fp32.n_fft, fp32.hop, fp32.dim_f)
         spek[:, :, :3, :] = 0
         specs.append(spek)
+    iname = fp32.iname  # a plain local: ruff reads the `del fp32` below as leaving the closure unbound
 
     class Reader(CalibrationDataReader):
         def __init__(self):
@@ -955,7 +956,7 @@ def quant_sep1() -> dict:
         def get_next(self):
             if self.i >= len(specs):
                 return None
-            d = {fp32.iname: specs[self.i]}
+            d = {iname: specs[self.i]}
             self.i += 1
             return d
 

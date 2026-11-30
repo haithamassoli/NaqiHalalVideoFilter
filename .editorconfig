@@ -1,0 +1,25 @@
+# Editor defaults for every app in the monorepo. No formatter reads this yet; it only keeps new edits
+# consistent with the code that is already here.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.{ts,js,mjs,astro,css,html,json,yml,yaml,toml}]
+indent_size = 2
+
+# Two trailing spaces are a Markdown line break.
+[*.md]
+trim_trailing_whitespace = false
+
+# Xcode writes tabs.
+[*.pbxproj]
+indent_style = tab
+
+[*.bat]
+end_of_line = crlf

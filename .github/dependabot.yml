@@ -1,0 +1,43 @@
+# Weekly dependency updates. Each new release waits 7 days (cooldown) before Dependabot proposes it,
+# and minor and patch updates come as one pull request per ecosystem; majors come one by one.
+#
+# Not covered: apps/apple's Swift package (pinned to a commit, which Dependabot cannot bump), the
+# Python in models/ and server/ (no requirements files), and the models, which are checked by SHA-256.
+version: 2
+
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
+
+  # apps/windows reads apps/android's version catalog (gradle/libs.versions.toml), so a bump there
+  # is tested by both android.yml and windows.yml.
+  - package-ecosystem: gradle
+    directories:
+      - /apps/android
+      - /apps/windows
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      gradle:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm # pnpm lockfiles included
+    directories:
+      - /apps/web
+      - /web
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      npm:
+        update-types: [minor, patch]

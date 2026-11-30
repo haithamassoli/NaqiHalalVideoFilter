@@ -1,0 +1,32 @@
+# Path labels for actions/labeler (workflows/labeler.yml). The labels exist in the repository already;
+# add a new one there before adding it here.
+android:
+  - changed-files:
+      - any-glob-to-any-file: apps/android/**
+apple:
+  - changed-files:
+      - any-glob-to-any-file: apps/apple/**
+windows:
+  - changed-files:
+      - any-glob-to-any-file: apps/windows/**
+web-app:
+  - changed-files:
+      - any-glob-to-any-file: apps/web/**
+website:
+  - changed-files:
+      - any-glob-to-any-file: web/**
+core:
+  - changed-files:
+      - any-glob-to-any-file: core/**
+models:
+  - changed-files:
+      - any-glob-to-any-file: models/**
+server:
+  - changed-files:
+      - any-glob-to-any-file: server/**
+ci:
+  - changed-files:
+      - any-glob-to-any-file: .github/**
+documentation:
+  - changed-files:
+      - any-glob-to-any-file: ['docs/**', '**/*.md']

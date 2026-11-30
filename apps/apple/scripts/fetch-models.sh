@@ -29,6 +29,7 @@ python3 "$(dirname "$0")/prepare-apple-models.py" "$SRC" "$DST" || {
 QA_SRC="$ANDROID/qa-assets"
 QA_DST="$(cd "$(dirname "$0")/.." && pwd)/naqiTests/Fixtures"
 mkdir -p "$QA_DST"
+# shellcheck disable=SC2043 # one fixture today; add more to the list
 for f in test-video.mp4; do
   [ -f "$QA_SRC/$f" ] || continue
   cmp -s "$QA_SRC/$f" "$QA_DST/$f" 2>/dev/null || cp "$QA_SRC/$f" "$QA_DST/$f"
