@@ -117,7 +117,7 @@ def score(out_dir, outputs):
     yam = score_sep.Yamnet()
     rows = {}
     for path in [str(out_dir / "mix.wav")] + outputs:
-        x = decode(path, ch=1)[0] if not path.endswith("mix.wav") else mixed
+        x = decode(path).mean(axis=0) if not path.endswith("mix.wav") else mixed  # ffmpeg -ac 1 adds √2
         x, lag = align(mixed, x)
         row = {"lag_ms": round(1000 * lag / SR, 1)}
         for name, _, _, (a, b), level in SEGMENTS:

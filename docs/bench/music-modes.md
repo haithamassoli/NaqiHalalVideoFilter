@@ -39,20 +39,24 @@ music; 0 = untouched) / seconds YAMNet still calls music.
 | output | 0–30 speech | 30–60 loud bed | 60–90 quiet bed | 90–100 sung alone | 100–130 sung bed | 130–140 speech |
 |---|---|---|---|---|---|---|
 | mix (input) | – | 6.4 / 0.0 / 26.3 | 19.9 / 0.0 / 0.0 | – / 0.0 / 7.8 | 9.7 / 0.0 / 5.8 | – |
-| Strong, no gate | 21.5 | 15.3 / −19.3 / 0 | 20.2 / −10.4 / 0 | – / 2.9 / 6.8 | 11.0 / −0.4 / 1.0 | 22.9 |
-| Strong, gate 0.10 | **27.0** | 15.3 / −19.3 / 0 | 19.7 / **−3.0** / 0 | – / 2.9 / 6.8 | 11.1 / −0.3 / 1.9 | **24.5** |
-| Fast, no gate | 19.7 | 13.0 / −15.3 / 0 | 18.4 / −10.8 / 0 | – / 2.6 / 5.8 | 10.3 / 0.3 / 0 | 20.4 |
-| Fast, gate 0.10 | 21.2 | 13.0 / −15.3 / 0 | 18.4 / −10.8 / 0 | – / 2.6 / 5.8 | 10.3 / 0.3 / 0 | 20.4 |
+| Strong, no gate | 21.5 | 15.3 / −22.3 / 0 | 20.2 / −13.4 / 0 | – / −0.1 / 6.8 | 11.0 / −3.4 / 0 | 22.9 |
+| Strong, gate 0.10 | **27.0** | 15.3 / −22.3 / 0 | 19.7 / **−6.0** / 0 | – / −0.1 / 6.8 | 11.1 / −3.3 / 1.0 | **24.5** |
+| Fast, no gate | 19.7 | 13.0 / −18.3 / 0 | 18.4 / −13.8 / 0 | – / −0.4 / 6.8 | 10.3 / −2.7 / 0 | 20.4 |
+| Fast, gate 0.10 | 21.2 | 13.0 / −18.3 / 0 | 18.4 / −13.8 / 0 | – / −0.4 / 6.8 | 10.3 / −2.7 / 0 | 20.4 |
 
-- **Strong removes more music than Fast**: −19.3 against −15.3 dB on a loud bed, and 1–2 dB better
+- **Strong removes more music than Fast**: −22.3 against −18.3 dB on a loud bed, and 1–2 dB better
   speech SI-SDR everywhere. Fast is the trade it says it is.
 - **The gate improves speech-only stretches** (27.0 against 21.5 dB): they pass through untouched
   instead of being resynthesized.
 - **Sung music stays in every mode**: to a vocal separator singing is a voice. Unchanged by this work.
 - **The gate's cost is the quiet bed.** YAMNet scores a bed 20 dB under speech at 0.000–0.018, so the
-  gate skips it, and Strong + gate takes 3 dB off it instead of 10. No threshold fixes that; the
-  ungated model itself only manages 10 dB. Fast kept −10.8 dB here only because its 12 s windows
-  touching the loud bed were separated anyway; an isolated quiet bed would pass through Fast too.
+  gate skips it, and Strong + gate takes 6 dB off it instead of 13. No threshold fixes that. Fast
+  kept −13.8 dB here only because its 12 s windows touching the loud bed were separated anyway; an
+  isolated quiet bed would pass through Fast too.
+
+**Parity.** A plain numpy port of `apps/web/src/audio/dsp.ts` run on the fixture matches the S23's
+Fast output at 28 dB SNR (the AAC floor) once aligned (the Android AAC priming, 2048 samples), and
+the Mac's (`Spleeter.swift`, first minute of the vlog) at 34 dB, gain 1.001.
 
 ## The threshold: 0.15 → 0.10
 
