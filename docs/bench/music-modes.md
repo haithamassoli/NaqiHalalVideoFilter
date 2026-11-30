@@ -21,7 +21,7 @@ Harness: `models/bench/music_modes.sh` (S23 runs, pulls outputs) and `models/ben
 
 | source | Strong, no gate | Strong, gate | Fast, no gate | Fast, gate |
 |---|---|---|---|---|
-| vlog 269 s | 271.9 s | 125.5 s (60/116 skipped) at 0.15 · 163.3 s (51/116) at 0.10 | 25.1 s | 24.4 s (3/23) |
+| vlog 269 s | 271.9 s | 125.5 s (60/116 skipped) at 0.15 · 139.0 s (51/116) at 0.10 | 25.1 s | 24.4 s (3/23) |
 | fixture 140 s | 134.0 s | 77.4 s (25/61) at 0.15 · 84.0 s (23/61) at 0.10 | 7.0 s | 7.1 s (1/12) |
 
 Fast is 10–19× faster than ungated Strong. On the vlog its separate stage is 16.7 s, of which ORT is
@@ -69,7 +69,7 @@ Strong, holds a music frame the ungated one lacks**. The loudest non-music `Musi
 ## What is not measured
 
 - No iPhone run: the iOS numbers are a Mac Debug test build.
-- One run per config; the vlog's 125 → 163 s for Strong + gate between thresholds is more than the
-  9 extra chunks explain (~21 s), so part of it is the phone's thermal state.
+- One run per config, except Strong + gate at 0.10 on the vlog: 163.3 s in a hot run, 139.0 s on the
+  final build (both 51/116 skipped). Fast on the final build: 26.1 s. The spread is thermal.
 - No listening pass. The judge (YAMNet) is the same model as the gate, so it is blind where the gate
   is; the fixture's music-track residual is the number that is not.
