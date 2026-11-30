@@ -20,7 +20,7 @@ import java.io.File
  * Files inside [JobStore.dir]:
  * - `an-NNN.json` — segment NNN's analysis: its gate firings and its face-track EDL.
  * - `seg-NNN.mp4` — segment NNN's rendered video (video-only; see [RenderSegment]).
- * - `audio.pcm` / `audio.json` — the separated-audio scratch and how far it got.
+ * - `audio-g2.pcm` / `audio-g2.json` — the separated-audio scratch and how far it got.
  */
 internal object Checkpoint {
 
@@ -130,7 +130,9 @@ internal object Checkpoint {
         val stats: AudioDecoder.Stats,
     )
 
-    private fun audioFile(dir: File) = File(dir, "audio.json")
+    // "-g2": the gate's threshold and reach changed (Fast/Strong split), so a scratch written under the
+    // old gate must not be resumed into; a new name makes the old pair invisible without touching video work.
+    private fun audioFile(dir: File) = File(dir, "audio-g2.json")
 
     fun readAudio(dir: File): AudioProgress? = runCatching {
         val o = JSONObject(audioFile(dir).readText())

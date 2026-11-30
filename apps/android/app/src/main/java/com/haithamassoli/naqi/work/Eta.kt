@@ -63,6 +63,12 @@ object Eta {
     private const val MUSIC = 0.68
 
     /**
+     * Fast (Spleeter) music removal. S23 benchmark build, 2026-11-30 (`docs/bench/music-modes.md`):
+     * the 4:29 vlog in 24.4 s (0.091) and a 140 s audio mix in 7.4 s (0.053). Rounded up.
+     */
+    private const val MUSIC_FAST = 0.1
+
+    /**
      * The other two factors sum to 0.96 after the 2026-07-29 [CENSOR] recalibration; rounded up to 1.0.
      *
      * That sum is the right model here because combined runs the two pipelines back to back rather than
@@ -93,9 +99,10 @@ object Eta {
     fun estimateMs(durationMs: Long, ops: FilterOps): Long {
         if (durationMs <= 0) return 0L
         val body = if (ops.censorFaces && ops.bodyBlur && !ops.wholeFrameBlur) BODY else 0.0
+        val fast = ops.keepStems == FilterOps.KEEP_FAST
         val factor = body + when {
-            ops.censorFaces && ops.removeMusic -> COMBINED
-            ops.removeMusic -> MUSIC
+            ops.censorFaces && ops.removeMusic -> if (fast) CENSOR + MUSIC_FAST else COMBINED
+            ops.removeMusic -> if (fast) MUSIC_FAST else MUSIC
             ops.censorFaces -> CENSOR
             else -> return 0L
         }

@@ -248,11 +248,9 @@ final class Demucs {
         let off = chunk * Self.stride
         let n = max(0, min(Self.seg, writePos - off))
         guard n > 0 else { return 0 }
-        for j in 0..<n {
-            let cell = (off + j) % Self.inCap
-            gateMono[j] = 0.5 * (inL[cell] + inR[cell]) * std + mean
-        }
-        return try score(gateMono, n)
+        return try MusicGate.scoreStereo(n, into: gateMono, score: score,
+                                         l: { self.inL[(off + $0) % Self.inCap] * self.std + self.mean },
+                                         r: { self.inR[(off + $0) % Self.inCap] * self.std + self.mean })
     }
 
     /// A skipped chunk takes the normal overlap-add path, which reconstructs a

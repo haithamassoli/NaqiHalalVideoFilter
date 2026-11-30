@@ -72,6 +72,14 @@ enum Models {
         static let classes = 521
     }
 
+    // MARK: Spleeter 2-stem, the Fast music remover (built like Naqi Web's)
+
+    enum Spleeter {
+        static let file = "spleeter-2stems"
+        static let input = "x"              // [2,1,512,1024] |STFT| per channel
+        static let output = "mask"           // same shape, the vocal mask
+    }
+
     enum Person {
         static let file = "yolo11n_seg"
         static let side = 640
@@ -83,7 +91,7 @@ enum Models {
     }
 
     /// Every model the app ships, for the smoke test and the preflight check.
-    static let bundled = [Nsfw.file, GenderAge.file, Demucs.file, YamNet.file]
+    static let bundled = [Nsfw.file, GenderAge.file, Demucs.file, YamNet.file, Spleeter.file]
 
     static func url(_ file: String) -> URL? {
         Bundle.main.url(forResource: file, withExtension: "onnx", subdirectory: "Models")

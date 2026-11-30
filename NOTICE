@@ -68,6 +68,13 @@ YAMNet — github.com/tensorflow/models/tree/master/research/audioset/yamnet
   models/yamnet_export.py. Answers "is there music in this chunk?" so silent
   and speech-only stretches skip stem separation.
 
+Spleeter 2-stem — github.com/deezer/spleeter
+  MIT, Deezer's pretrained weights via sherpa-onnx's ONNX export
+  (github.com/k2-fsa/sherpa-onnx), merged into one mask graph by Musicless'
+  build_model.py (github.com/ieasybooks/musicless, MIT, (c) 2026 الكتب المُيسّرة).
+  The Fast music remover in apps/web, apps/android and apps/apple; its window
+  grid and STFT follow Musicless' extension/grid.js and dsp.js (MIT).
+
 InsightFace (buffalo_l — genderage.onnx) — github.com/deepinsight/insightface
   Code MIT; the buffalo_l weight pack is published for non-commercial research
   use, and that restriction was explicitly waived by the owner on 2026-08-03

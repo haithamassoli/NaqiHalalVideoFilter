@@ -45,6 +45,9 @@ platforms are in the [root README](../../README.md). The iPhone, iPad and Mac ap
   out of audio-only downloads.
 - **Share into Naqi** — share a video from any app and it queues straight away with the filters you
   used last time already selected. Share several and they run in order.
+- **Fast or Strong music removal** — **Strong** (htdemucs, the default) keeps voices, or voices
+  and sound effects; **Fast** (Spleeter) keeps voices only and runs about 10× faster, but leaves
+  more of a quiet music bed under speech. Both skip stretches a YAMNet detector hears no music in.
 - **Audio files too** — MP3 and M4A go through music removal on their own, no video needed.
 - **Long videos** — feature-length input checkpoints per segment and survives process death, a
   reboot, and the 6-hour foreground-service cap.
@@ -72,7 +75,7 @@ apps outright. The filtering itself is the same either way.
 
 ## Build from source
 
-The models are gitignored (~115 MB of ONNX). A fresh clone needs the pinned body-model exporter
+The models are gitignored (~155 MB of ONNX). A fresh clone needs the pinned body-model exporter
 dependencies, then the fetch script. The exporter's virtualenv lives at the repository root, where
 the shared [`models/`](../../models) scripts look for it. From the repository root:
 
@@ -128,6 +131,9 @@ jobs remux the original video samples with no re-encode at all.
 
 Audio decodes to 44.1 kHz f32 stereo, runs htdemucs in overlapping chunks, and sums only the kept
 stems per chunk as they resolve, so a 2-hour film never materializes four full stems in memory.
+YAMNet scores each chunk first; a chunk with no music within two chunks of it passes through
+unseparated. Fast mode runs Spleeter on 11.9 s windows with its own rule: a window is separated
+when it has music, follows a window with music, or leads into one with a trace of music itself.
 
 More detail lives in [`docs/prd-video-filter-android.md`](docs/prd-video-filter-android.md) and
 [`docs/long-film-plan.md`](docs/long-film-plan.md); the performance work is written up across
@@ -140,6 +146,7 @@ the other apps are in the root [`docs/bench/`](../../docs/bench) and
 | Model | Job | Size | Licence |
 | --- | --- | --- | --- |
 | [htdemucs](https://github.com/facebookresearch/demucs) (2.6 s segment, fp16) | music/vocal stem separation | 84 MB | MIT |
+| [Spleeter](https://github.com/deezer/spleeter) 2-stem (built as in [Musicless](https://github.com/ieasybooks/musicless)) | Fast mode's vocal mask | 39 MB | MIT |
 | [YAMNet](https://github.com/tensorflow/models/tree/master/research/audioset/yamnet) | "is there music here?" gate before separation | 15 MB | Apache-2.0 |
 | [nsfw_model](https://github.com/GantMan/nsfw_model) MobileNetV2 1.4-224, INT8 | NSFW scene gate | 4.9 MB | NOASSERTION — see [`NOTICE`](../../NOTICE) |
 | [InsightFace](https://github.com/deepinsight/insightface) `genderage` (buffalo_l) | per-face-track gender vote | 1.3 MB | code MIT, weights research-use — see [`NOTICE`](../../NOTICE) |

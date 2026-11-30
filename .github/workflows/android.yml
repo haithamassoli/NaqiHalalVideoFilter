@@ -62,6 +62,10 @@ jobs:
           unzip -j -o "$RUNNER_TEMP/models.apk" 'assets/models/*.onnx' -d app/src/main/assets/models
           rm "$RUNNER_TEMP/models.apk"
 
+      # The release APK predates Spleeter; fetch-models.sh builds it with apps/web's script, which needs uv.
+      - uses: astral-sh/setup-uv@v6
+        if: steps.models.outputs.cache-hit != 'true'
+
       # With every model present the script skips its export and download and only checks the
       # SHA-256 of each file, so a changed model fails here rather than in the build.
       - name: Verify ONNX models

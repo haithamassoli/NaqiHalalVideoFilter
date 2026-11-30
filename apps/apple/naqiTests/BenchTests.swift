@@ -444,4 +444,23 @@ struct BenchTests {
         #expect(rendered.frames > 0)
         #expect(FileManager.default.fileExists(atPath: out.path))
     }
+
+    /// Strong (htdemucs) and Fast (Spleeter), each with and without the YAMNet
+    /// gate, on `naqiTests/Fixtures/music-bench.m4a` (gitignored; any speech
+    /// clip with some music). Skips without it. Prints one row per config.
+    @Test("music removal: Strong vs Fast, gate on and off")
+    func musicModes() async throws {
+        guard let url = Bundle(for: BenchToken.self).url(forResource: "music-bench", withExtension: "m4a") else { return }
+        let src = try await MediaSource.probe(url)
+        print(row("mode", "gate", "separate", "x realtime"))
+        for (keep, gate) in [(FilterOps.KeepStems.vocalsFast, true), (.vocalsFast, false), (.vocals, true), (.vocals, false)] {
+            let out = Fixtures.scratch("music-bench-\(keep.rawValue)-\(gate).m4a")
+            let r = try await AudioPipeline.removeMusic(src, to: out, keepStems: keep, includeVideo: false,
+                                                        useMusicGate: gate)
+            #expect(r.nonFinite == 0)
+            print(row(keep.rawValue, "\(gate)", "\(Int(r.separateMs)) ms", String(format: "%.2fx", r.xRealtime)))
+        }
+    }
 }
+
+private final class BenchToken {}

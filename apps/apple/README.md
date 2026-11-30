@@ -43,7 +43,8 @@ Two independent operations, run alone or together:
 - **Remove music** — HTDemucs stem separation splits the audio and keeps only the stems you choose
   (`vocals`, or `vocals + other` to retain sound effects at the cost of some music leakage).
   Speech and singing stay, because to a stem separator they are the same thing. A YAMNet gate
-  checks for music first, so music-free stretches skip separation.
+  checks for music first, so music-free stretches skip separation. **Fast** swaps HTDemucs for
+  Spleeter: voices only, several times faster, but more of a quiet music bed under speech remains.
 - **Censor people** — Vision finds and tracks faces, and an InsightFace `genderage` vote resolves
   each track. You pick **who** gets covered: everyone, women, or men. People who cannot be
   classified are covered.
@@ -165,6 +166,7 @@ comparison and remaining coverage limits.
 | Model | Job | Size | Runtime |
 | --- | --- | --- | --- |
 | [htdemucs](https://github.com/facebookresearch/demucs) (2.6 s segment, fp32) | music/vocal stem separation | 173 MB | ONNX Runtime |
+| [Spleeter](https://github.com/deezer/spleeter) 2-stem (built as in [Musicless](https://github.com/ieasybooks/musicless)) | Fast mode's vocal mask | 39 MB | ONNX Runtime |
 | [YAMNet](https://github.com/tensorflow/models/tree/master/research/audioset/yamnet) | "is there music here?" gate before separation | 16 MB | ONNX Runtime |
 | [nsfw_model](https://github.com/GantMan/nsfw_model) MobileNetV2 1.4-224 | NSFW scene gate | 17 MB | ONNX Runtime |
 | [InsightFace](https://github.com/deepinsight/insightface) `genderage` (buffalo_l) | per-face-track gender vote | 1.3 MB | ONNX Runtime |

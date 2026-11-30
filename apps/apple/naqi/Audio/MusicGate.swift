@@ -7,7 +7,9 @@ import os
 final class MusicGate {
     typealias Infer = (UnsafePointer<Float>) throws -> Float
 
-    static let threshold: Float = 0.15
+    /// 0.10, not 0.15: a quiet bed in a 4:29 vlog scored 0.11–0.13 and kept
+    /// ~1 s of music once the gate ran on short clips too.
+    static let threshold: Float = 0.10
     static let frame = Models.YamNet.frameSamples
     static let classes = Models.YamNet.classes
     private static let silencePeak: Float = 0.001 // -60 dBFS
@@ -105,5 +107,29 @@ final class MusicGate {
             dst[i] = a + (b - a) * f
         }
         return n
+    }
+}
+
+extension MusicGate {
+    /// `score`'s answer for `n` stereo frames read through `l` and `r`: the mono
+    /// fold, or, when the fold is more than 6 dB under the side signal, the
+    /// higher of the two channels scored apart. Music in one channel and its polarity-inverted copy
+    /// in the other folds to near silence and would otherwise pass every gate.
+    static func scoreStereo(_ n: Int, into buf: UnsafeMutablePointer<Float>,
+                            score: (UnsafePointer<Float>, Int) throws -> Float,
+                            l: (Int) -> Float, r: (Int) -> Float) rethrows -> Float {
+        var mid = 0.0, side = 0.0
+        for i in 0..<n {
+            let a = l(i), b = r(i)
+            buf[i] = 0.5 * (a + b)
+            let d = 0.5 * Double(a - b)
+            mid += Double(buf[i]) * Double(buf[i])
+            side += d * d
+        }
+        if side <= 4 * mid { return try score(buf, n) }  // the fold is within 6 dB of the side
+        for i in 0..<n { buf[i] = l(i) }
+        let left = try score(buf, n)
+        for i in 0..<n { buf[i] = r(i) }
+        return max(left, try score(buf, n))
     }
 }

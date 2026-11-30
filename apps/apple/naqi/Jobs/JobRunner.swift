@@ -710,16 +710,13 @@ enum JobRunner {
                                  isCancelled: @escaping @Sendable () -> Bool) async throws {
         let part = url.appendingPathExtension("part")
         try? FileManager.default.removeItem(at: part)
-        // YAMNet gate on sources of 10 min or more, where its skips save minutes;
-        // shorter clips keep separating every window. Same policy as Android.
-        let long = src.duration.isNumeric && src.duration.seconds >= 10 * 60
         // The server returns the audio track only; a pass that writes video too stays here.
         let onServer = includeVideo ? false
             : try await Cloud.removeMusic(src, keepStems: ops.keepStems, to: part,
                                           progress: progress, isCancelled: isCancelled)
         if !onServer {
             _ = try await AudioPipeline.removeMusic(src, to: part, keepStems: ops.keepStems,
-                                                    includeVideo: includeVideo, useMusicGate: long,
+                                                    includeVideo: includeVideo, useMusicGate: true,
                                                     progress: progress, isCancelled: isCancelled)
         }
         try? FileManager.default.removeItem(at: url)

@@ -363,14 +363,13 @@ class DemucsSeparator(
         val off = c.toLong() * STRIDE
         val n = min(SEG.toLong(), writePos - off).coerceAtLeast(0L).toInt()
         if (n == 0) return 0f // entirely past the end of the stream: nothing there to separate
-        for (j in 0 until n) {
-            // Denormalize the mono fold in one step: ((l*std+mean) + (r*std+mean)) / 2. The pre-pad
-            // positions below MAX_SHIFT are the ring's own zeros and denormalize to `mean`, which is the
-            // DC of the track — right, and inaudible either way.
-            val cell = ((off + j) % IN_CAP).toInt()
-            gateMono[j] = 0.5f * (inL[cell] + inR[cell]) * std + mean
-        }
-        return gate(gateMono, n)
+        // Denormalized: l*std+mean. The pre-pad positions below MAX_SHIFT are the ring's own zeros and
+        // denormalize to `mean`, which is the DC of the track — right, and inaudible either way.
+        return scoreStereo(
+            n, gateMono, gate,
+            l = { j -> inL[((off + j) % IN_CAP).toInt()] * std + mean },
+            r = { j -> inR[((off + j) % IN_CAP).toInt()] * std + mean },
+        )
     }
 
     private fun inferChunk(off: Long) {
@@ -603,7 +602,7 @@ class DemucsSeparator(
          * spurious separation costs one chunk of wall clock. Set it to 0f to get the old one-tier
          * dilation back — that is the whole revert.
          */
-        private const val DILATE2_MIN_SCORE = 0.02f
+        internal const val DILATE2_MIN_SCORE = 0.02f
 
         /** Scores kept for the ±[DILATE] window; anything above `2*DILATE + 1` (=5) works. */
         private const val GATE_RING = 8

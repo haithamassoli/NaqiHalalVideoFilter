@@ -129,6 +129,14 @@ enum class NaqiModel(
         listOf(longArrayOf(15600)),
     ),
 
+    /** The Fast music remover: Spleeter 2-stem merged into one mask graph, built like Naqi Web's. */
+    SPLEETER(
+        "spleeter-2stems.onnx",
+        "3dc5eaf764fc3c12daa4b69a295be426eb0870dbd400afe09c18d0f66e3a50de",
+        downloadUrl = null, // built from sherpa-onnx's export by apps/web/scripts/build-spleeter.sh
+        listOf(longArrayOf(2, 1, 512, 1024)),
+    ),
+
     /**
      * YOLO11n-seg COCO, FP32 static export (`models/export_person.py`): RGB /255 letterboxed to 640;
      * `output0` [1,116,8400] cx,cy,w,h + 80 class scores + 32 mask coefficients, `output1` [1,32,160,160]

@@ -3,9 +3,9 @@ package com.haithamassoli.naqi.model
 /**
  * The two independent operations plus their tuning. At least one op must be selected.
  * [strictness] drives only the NSFW gate; [solidColor]/[blurAmount]/[grayscale] style both full-frame
- * and face censoring. [keepStems] selects which demucs stems survive music removal — "vocals" keeps
- * dialogue/singing only, "vocals_other" also keeps SFX/ambience (melodic-music leakage tradeoff).
- * Drums/bass are never kept.
+ * and face censoring. [keepStems] selects the music remover and what survives it — "vocals" keeps
+ * dialogue/singing only, "vocals_other" also keeps SFX/ambience (melodic-music leakage tradeoff), both
+ * with htdemucs (Strong); [KEEP_FAST] keeps voices only with Spleeter (Fast). Drums/bass are never kept.
  *
  * Face censoring is [censorWho], one of [NONE] · [EVERYONE] · [WOMEN] · [MEN]. It was a `censorWomen`
  * boolean until this rename, and that name had been a misnomer since plan-v2 §5.4 deleted the gender
@@ -59,7 +59,7 @@ data class FilterOps(
      * dead while it is set.
      */
     val solidColor: Int = BLUR,
-    val keepStems: String = "vocals", // "vocals" | "vocals_other"
+    val keepStems: String = "vocals", // "vocals" | "vocals_other" | KEEP_FAST
 ) : java.io.Serializable {  // saved across rotation/process death by ui/NaqiApp
 
     /** The old `censorWomen`, verbatim: the pipeline branches on *whether*, never on *which*. */
@@ -73,6 +73,9 @@ data class FilterOps(
         const val EVERYONE = "everyone"
         const val WOMEN = "women"
         const val MEN = "men"
+
+        /** [keepStems]' Fast value: voices only, separated by Spleeter instead of htdemucs. A wire value. */
+        const val KEEP_FAST = "vocals_fast"
 
         /**
          * What "censor faces" means before the user says otherwise — the value every entry point opens

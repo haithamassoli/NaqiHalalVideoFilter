@@ -76,6 +76,16 @@ TensorFlow Models / YAMNet
   Code license: https://github.com/tensorflow/models/blob/master/LICENSE
   Weight source: https://storage.googleapis.com/audioset/yamnet.h5
 
+Spleeter 2-stem
+  Bundled artifact: naqi/Resources/Models/spleeter-2stems.onnx
+  Origin: Deezer's pretrained Spleeter 2-stem weights (MIT) in sherpa-onnx's
+  ONNX export, merged into one vocal-mask graph by Musicless' build_model.py
+  (MIT, Copyright (c) 2026 الكتب المُيسّرة). naqi/Audio/Spleeter.swift follows
+  Musicless' extension/grid.js and dsp.js (same MIT licence).
+  Source: https://github.com/deezer/spleeter
+  Model export: https://github.com/k2-fsa/sherpa-onnx
+  Build and DSP: https://github.com/ieasybooks/musicless
+
 Ultralytics YOLO11n-seg / Core ML export
   Bundled artifact: naqi/Resources/Models/yolo11n_seg.mlmodelc
   Origin: yolo11n-seg.pt from Ultralytics assets v8.4.0, exported with

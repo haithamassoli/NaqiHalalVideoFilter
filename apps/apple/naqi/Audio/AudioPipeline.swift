@@ -47,7 +47,10 @@ enum AudioPipeline {
         // Shared lifetime boundary: every caller and every exit path releases
         // the heavy graph, including audio-only jobs that bypass JobRunner's
         // checkpoint helper.
-        defer { ModelRegistry.evict(Models.Demucs.file) }
+        defer {
+            ModelRegistry.evict(Models.Demucs.file)
+            ModelRegistry.evict(Models.Spleeter.file)
+        }
         let started = ContinuousClock.now
         let job = Stage("audio.job")
         let asset = AVURLAsset(url: src.url, options: [AVURLAssetPreferPreciseDurationAndTimingKey: true])
@@ -58,10 +61,11 @@ enum AudioPipeline {
         nonisolated(unsafe) let vTrack = includeVideo
             ? try await asset.loadTracks(withMediaType: .video).first : nil
 
-        // Pass 1: the whole-track scalars the separator normalizes by. Blocking
-        // decode, so it stays off the cooperative pool.
+        // Pass 1: the whole-track scalars htdemucs normalizes by. Blocking
+        // decode, so it stays off the cooperative pool. Spleeter levels each
+        // window itself and needs none.
         let duration = src.duration
-        let stats = try await Task.detached(priority: .userInitiated) {
+        let stats = keepStems == .vocalsFast ? nil : try await Task.detached(priority: .userInitiated) {
             try AudioStats.measure(track: aTrack, duration: duration, isCancelled: isCancelled)
         }.value
 
@@ -93,7 +97,7 @@ enum AudioPipeline {
                 let frames = Int(duration.seconds * Double(Models.Demucs.sampleRate))
                 group.addTask {
                     sep.v = try await separate(track: aTrack, into: aIn, stats: stats,
-                                               keepStems: keepStems.stems, estimatedFrames: frames,
+                                               keepStems: keepStems, estimatedFrames: frames,
                                                anchor: anchor, useMusicGate: useMusicGate,
                                                progress: progress, isCancelled: aborted)
                 }
@@ -146,16 +150,15 @@ enum AudioPipeline {
     /// queue. Cancellation is polled once per decoded buffer, i.e. far inside
     /// the one-chunk latency the PRD allows.
     private static func separate(track: AVAssetTrack, into input: AVAssetWriterInput,
-                                 stats: AudioStats, keepStems: [Models.Demucs.Stem],
+                                 stats: AudioStats?, keepStems: FilterOps.KeepStems,
                                  estimatedFrames: Int, anchor: CMTime,
                                  useMusicGate: Bool,
                                  progress: @escaping @Sendable (Double) -> Void,
                                  isCancelled: @escaping @Sendable () -> Bool) async throws -> Sep {
         nonisolated(unsafe) let decoder = try AudioDecoder(track: track)
         try decoder.start()
-        // On only for sources of 10 min or more (JobRunner.separate): YAMNet can
-        // miss quiet music under speech, a risk worth taking only where the skips
-        // save minutes.
+        // On for every length since the Fast/Strong split: YAMNet can miss quiet
+        // music under speech, which only the dilation around music covers.
         let gate = useMusicGate ? MusicGate.open() : nil
         defer { if gate != nil { ModelRegistry.evict(Models.YamNet.file) } }
         let session = Confined<DemucsSession?>(nil)
@@ -168,28 +171,35 @@ enum AudioPipeline {
         let score: Demucs.MusicScore? = gate.map { gate in
             { try gate.score($0, frames: $1) }
         }
-        let infer: Demucs.Infer = { wav, spec, specSum, timeSum in
-            if session.v == nil { session.v = try DemucsSession(keepStems: keepStems) }
-            try session.v!.run(wav, spec, specSum, timeSum)
+        let onChunk: (Int, Int) -> Void = { done, total in
+            // ~4800 chunks map onto 100 values; posting every one measured
+            // −12.2 % on Android.
+            let pct = 100 * done / max(total, 1)
+            guard pct != lastPercent.v else { return }
+            lastPercent.v = pct
+            progress(Double(pct) / 100)
         }
-        nonisolated(unsafe) let separator = Demucs(
-            mean: stats.mean, std: stats.std, estimatedFrames: estimatedFrames,
-            infer: infer,
-            musicScore: score,
-            onChunk: { done, total in
-                // ~4800 chunks map onto 100 values; posting every one measured
-                // −12.2 % on Android.
-                let pct = 100 * done / max(total, 1)
-                guard pct != lastPercent.v else { return }
-                lastPercent.v = pct
-                progress(Double(pct) / 100)
-            },
-            emit: { pcm, frames in
-                let pts = CMTimeAdd(anchor, CMTime(value: CMTimeValue(samplesOut.v),
-                                                   timescale: CMTimeScale(Models.Demucs.sampleRate)))
-                pending.v.append(try sampleBuffer(pcm, frames: frames, pts: pts, format: format))
-                samplesOut.v += frames
-            })
+        let emit: (UnsafePointer<Float>, Int) throws -> Void = { pcm, frames in
+            let pts = CMTimeAdd(anchor, CMTime(value: CMTimeValue(samplesOut.v),
+                                               timescale: CMTimeScale(Models.Demucs.sampleRate)))
+            pending.v.append(try sampleBuffer(pcm, frames: frames, pts: pts, format: format))
+            samplesOut.v += frames
+        }
+        nonisolated(unsafe) let separator: any Separator
+        if let stats {
+            let infer: Demucs.Infer = { wav, spec, specSum, timeSum in
+                if session.v == nil { session.v = try DemucsSession(keepStems: keepStems.stems) }
+                try session.v!.run(wav, spec, specSum, timeSum)
+            }
+            separator = Demucs(mean: stats.mean, std: stats.std, estimatedFrames: estimatedFrames,
+                               infer: infer, musicScore: score, onChunk: onChunk, emit: emit)
+        } else {
+            let fast = Confined<SpleeterSession?>(nil)
+            separator = Spleeter(estimatedFrames: estimatedFrames, infer: { magnitude, mask in
+                if fast.v == nil { fast.v = try SpleeterSession() }
+                try fast.v!.run(magnitude, mask)
+            }, musicScore: score, onChunk: onChunk, emit: emit)
+        }
 
         let drained = Confined(false)
         // Own clock because `stop()` consumes the `Stage`, and the wall is part
@@ -214,11 +224,7 @@ enum AudioPipeline {
             return true
         }
         let ms = msSince(started)
-        stage.stop("""
-            wall=\(Int(ms))ms chunks=\(separator.chunksDone) stft=\(Int(separator.stftMs))ms \
-            ort=\(Int(separator.inferMs))ms gate=\(Int(separator.gateMs))ms \
-            skipped=\(separator.skippedChunks)/\(separator.chunksDone) ola=\(Int(separator.olaMs))ms
-            """)
+        stage.stop("wall=\(Int(ms))ms \(separator.summary)")
         precondition(separator.emitted == separator.framesFed,
                      "emitted \(separator.emitted) != fed \(separator.framesFed)")
         return Sep(frames: separator.emitted, nonFinite: separator.nonFinite, ms: ms)
@@ -270,5 +276,29 @@ enum AudioPipeline {
         guard let track = try? await asset.loadTracks(withMediaType: .audio).first,
               let range = try? await track.load(.timeRange) else { return (0, 0) }
         return (range.start.seconds * 1000, range.duration.seconds * 1000)
+    }
+}
+
+/// What `AudioPipeline.separate` drives: htdemucs (Strong) or Spleeter (Fast).
+protocol Separator: AnyObject {
+    func feed(_ interleaved: UnsafePointer<Float>, frames: Int) throws
+    func finish() throws
+    var framesFed: Int { get }
+    var emitted: Int { get }
+    var nonFinite: Int { get }
+    var summary: String { get }
+}
+
+extension Demucs: Separator {
+    var summary: String {
+        "chunks=\(chunksDone) stft=\(Int(stftMs))ms ort=\(Int(inferMs))ms gate=\(Int(gateMs))ms " +
+            "skipped=\(skippedChunks)/\(chunksDone) ola=\(Int(olaMs))ms"
+    }
+}
+
+extension Spleeter: Separator {
+    var summary: String {
+        "fast windows=\(windowsDone) ort=\(Int(inferMs))ms dsp=\(Int(dspMs))ms gate=\(Int(gateMs))ms " +
+            "skipped=\(skippedWindows)/\(windowsDone)"
     }
 }

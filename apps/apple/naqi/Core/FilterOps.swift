@@ -74,12 +74,13 @@ struct FilterOps: Codable, Sendable, Equatable {
         }
     }
     enum KeepStems: String, Codable, Sendable, CaseIterable {
-        case vocals, vocalsAndOther
+        /// `vocalsFast` is the Fast mode: voices only, separated by Spleeter instead of htdemucs.
+        case vocals, vocalsAndOther, vocalsFast
 
         /// Stems written into the output. drums/bass are never kept.
         var stems: [Models.Demucs.Stem] {
             switch self {
-            case .vocals: [.vocals]
+            case .vocals, .vocalsFast: [.vocals]
             case .vocalsAndOther: [.vocals, .other]
             }
         }

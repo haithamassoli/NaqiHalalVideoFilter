@@ -3223,6 +3223,40 @@
         }
       }
     },
+    "opt_keep_fast_desc" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أسرع بعدة مرات؛ وقد تبقى موسيقى خافتة تحت الكلام."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Several times faster; quiet music under speech may remain."
+          }
+        }
+      }
+    },
+    "opt_keep_fast_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "سريع: الأصوات البشرية فقط"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fast: voices only"
+          }
+        }
+      }
+    },
     "opt_keep_vocals_desc" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3263,13 +3297,13 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "الأصوات البشرية + المؤثرات"
+            "value" : "قوي: الأصوات البشرية + المؤثرات"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Voices + sounds"
+            "value" : "Strong: voices + sounds"
           }
         }
       }
@@ -3280,13 +3314,13 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "الأصوات البشرية فقط"
+            "value" : "قوي: الأصوات البشرية فقط"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Voices only"
+            "value" : "Strong: voices only"
           }
         }
       }

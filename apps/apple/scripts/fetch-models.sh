@@ -11,8 +11,8 @@ SRC="$ANDROID/apps/android/app/src/main/assets/models"
 DST="$(cd "$(dirname "$0")/.." && pwd)/naqi/Resources/Models"
 
 # Source artifacts. The Apple build step converts/fixes them below, then keeps
-# only the four shipping graphs in the bundle.
-WANT=(htdemucs_s26_f16.onnx nsfw_mnv2_140_f32.onnx genderage.onnx yamnet.onnx)
+# only the five shipping graphs in the bundle.
+WANT=(htdemucs_s26_f16.onnx nsfw_mnv2_140_f32.onnx genderage.onnx yamnet.onnx spleeter-2stems.onnx)
 
 [ -d "$SRC" ] || { echo "error: Android assets not found at $SRC" >&2
                    echo "       set NAQI_ANDROID_REPO to the checkout root" >&2; exit 1; }
