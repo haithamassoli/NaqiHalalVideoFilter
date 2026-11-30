@@ -186,6 +186,15 @@ tasks.named("preBuild") { dependsOn(verifyModels) }
 // The shared logic's tests live in core now; the documented gate (`testDebugUnitTest`) still runs them.
 tasks.withType<Test>().configureEach { dependsOn(":core:test") }
 
+// Coverage, advisory: only with -Pcoverage, so the gate's test run stays uninstrumented.
+// `./gradlew -Pcoverage :app:koverHtmlReportDebug` (or koverXmlReportDebug) writes app/build/reports/kover/
+// from the debug unit tests: :app's classes only, no thresholds. CI: .github/workflows/android-quality.yml.
+// A bare -Pcoverage or -Pcoverage=true turns it on; -Pcoverage=false leaves it off.
+// Adapted from PennyWise (github.com/sarim2000/pennywiseai-tracker), used with its author's permission.
+if (providers.gradleProperty("coverage").map { it.isEmpty() || it.toBoolean() }.getOrElse(false)) {
+    apply(plugin = "org.jetbrains.kotlinx.kover")
+}
+
 dependencies {
     // org.json is part of the Android framework; bundling core's copy would only trip lint's
     // DuplicatePlatformClasses and never be loaded.
@@ -214,5 +223,10 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.json) // real org.json impl so Edl JSON round-trip tests run on the JVM
+    testImplementation(libs.konsist) // package-boundary tests in src/test/.../architecture
     debugImplementation(libs.androidx.compose.ui.tooling)
+    // Leak detection in the debug build only. Never release, and never `benchmark`: that type is
+    // initWith(release), so it does not see debugImplementation, and a heap dump mid-run would wreck a
+    // timing. A debug build pauses for a few seconds when LeakCanary dumps the heap.
+    debugImplementation(libs.leakcanary.android)
 }

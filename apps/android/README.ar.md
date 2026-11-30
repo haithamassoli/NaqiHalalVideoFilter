@@ -127,6 +127,32 @@ naqiKeyPassword=...
 
 وسوم الإصدارات بصيغة `vX.Y.Z`، وخطوات الإصدار في [`docs/RELEASING.md`](../../docs/RELEASING.md).
 
+### جودة الشيفرة
+
+- **اختبارات البنية** ([Konsist](https://docs.konsist.lemonappdev.com/)) تعمل مع اختبارات الوحدات،
+  فهي جزء من بوّابة البناء. مكانها `app/src/test/.../architecture/`، وتحرس حدود الحزم القائمة اليوم:
+  خط المعالجة لا يستورد `ui`، و`ui` لا يتعامل مباشرة مع ONNX Runtime أو ML Kit أو Media3 أو yt-dlp،
+  وCompose يبقى في `ui` والأنشطة، والمحركات (`ml` و`media` و`analysis` و`render`) لا تستورد طبقة
+  المهام.
+- **LeakCanary** موجود في نسخة التطوير (debug) وحدها، ولا يدخل أبدًا في `release` أو `benchmark`.
+  يبلّغ عن الأنشطة والشاشات المسرّبة في إشعار، ويتوقف التطبيق بضع ثوانٍ عند أخذ لقطة الذاكرة.
+- **Detekt** و**Kover** استشاريان، وليسا جزءًا من بوّابة البناء. يشغّلهما CI في
+  [`android-quality.yml`](../../.github/workflows/android-quality.yml) ولا يفشل بسببهما أبدًا.
+
+</div>
+
+```bash
+./gradlew detekt                                   # التقرير في build/reports/detekt/
+./gradlew detektBaseline                           # لحذف ما أُصلح فقط، لا لقبول ملاحظات جديدة
+./gradlew -Pcoverage :app:koverHtmlReportDebug     # التقرير في app/build/reports/kover/
+```
+
+<div dir="rtl">
+
+يقرأ Detekt شيفرة التطبيق و`core/` دون تحليل الأنواع، فلا يحتاج النماذج. الملاحظات القديمة مسجّلة في
+`config/detekt/baseline.xml`، فلا يبلّغ إلا عن الجديد. ولا يقيس Kover التغطية إلا مع `-Pcoverage`، على
+اختبارات الوحدات لنسخة التطوير، وهذه الاختبارات تحتاج النماذج كما تحتاجها البوّابة.
+
 ## كيف يعمل
 
 التحليل والإخراج مرحلتان منفصلتان، وهذا ليس تحسينًا للأداء: تصويت الأغلبية على الجنس يحتاج مسار

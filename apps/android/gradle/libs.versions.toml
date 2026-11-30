@@ -14,6 +14,12 @@ mlkitFaceDetection = "16.1.7"
 material3 = "1.6.0-alpha01"
 json = "20260814"
 youtubedl = "0.18.1"
+# Developer tooling, never in a release build: LeakCanary is debug-only, Konsist test-only, Detekt and
+# Kover advisory (README "Code quality"). LeakCanary 3.0-alpha: 2.14, the last stable, dates from 2024.
+leakcanary = "3.0-alpha-9"
+konsist = "0.18.1"
+detekt = "1.23.8"
+kover = "0.9.11"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -43,7 +49,13 @@ youtubedl-android = { group = "io.github.junkfood02.youtubedl-android", name = "
 youtubedl-ffmpeg = { group = "io.github.junkfood02.youtubedl-android", name = "ffmpeg", version.ref = "youtubedl" }
 youtubedl-aria2c = { group = "io.github.junkfood02.youtubedl-android", name = "aria2c", version.ref = "youtubedl" }
 
+# Developer tooling
+leakcanary-android = { group = "com.squareup.leakcanary", name = "leakcanary-android", version.ref = "leakcanary" }
+konsist = { group = "com.lemonappdev", name = "konsist", version.ref = "konsist" }
+
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }
+kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }
