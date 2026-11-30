@@ -174,7 +174,9 @@ enum Downloader {
         _ = try await (fetchedVideo, fetchedAudio)
         let merged = dir.appendingPathComponent("\(safeTitle).mp4")
         do {
-            try await MediaMux.merge(video: vURL, audio: aURL, into: merged)
+            // yt-dlp would call ffmpeg for `bv*+ba`; the AVFoundation remux keeps
+            // ffmpeg out of this path.
+            try await Remux.mux(video: vURL, audio: aURL, to: merged)
             try? FileManager.default.removeItem(at: vURL)
             try? FileManager.default.removeItem(at: aURL)
             try writeRecord(output: merged, quality: quality, formats: chosen, dir: dir,
