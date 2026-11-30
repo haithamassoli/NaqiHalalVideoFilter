@@ -168,22 +168,44 @@ enum Remux {
         try await export(asset, timeRange: range, to: output, isCancelled: isCancelled)
     }
 
+    /// «Part of the video»: `range` of `source`, **re-encoded** so the cut
+    /// lands on the requested frame. A passthrough cut would keep up to a GOP
+    /// of pre-roll hidden behind an edit list (see `copy`), and that hidden
+    /// picture would ride through a music-only or no-filter job uncensored.
+    /// Audio-only sources go to AAC `.m4a`. The range is clamped to the file,
+    /// so an end past a slightly shorter download still exports.
+    static func clip(_ source: URL, range: CMTimeRange, audioOnly: Bool, to output: URL,
+                     isCancelled: @escaping @Sendable () -> Bool = { false }) async throws {
+        let asset = AVURLAsset(url: source, options: [AVURLAssetPreferPreciseDurationAndTimingKey: true])
+        defer { withExtendedLifetime(asset) {} }
+        let whole = CMTimeRange(start: .zero, duration: try await asset.load(.duration))
+        let cut = range.intersection(whole)
+        guard cut.duration.seconds > 0 else { throw MediaError.readerFailed("clip outside the file") }
+        try await export(asset, timeRange: cut, to: output,
+                         preset: audioOnly ? AVAssetExportPresetAppleM4A : AVAssetExportPresetHighestQuality,
+                         fileType: audioOnly ? .m4a : .mp4,
+                         // A re-encoded cut is exact; a clip can be one second long.
+                         slack: 0.25, isCancelled: isCancelled)
+    }
+
     // MARK: - Export
 
     private enum ExportOutcome: Sendable { case exported, cancelled }
 
     private static func export(_ asset: AVAsset, timeRange: CMTimeRange? = nil, to output: URL,
+                               preset: String = AVAssetExportPresetPassthrough,
+                               fileType: AVFileType = .mp4,
+                               slack: Double = durationSlackSeconds,
                                isCancelled: @escaping @Sendable () -> Bool) async throws {
         try? FileManager.default.removeItem(at: output)
-        guard let session = AVAssetExportSession(asset: asset,
-                                                 presetName: AVAssetExportPresetPassthrough) else {
-            throw MediaError.writerFailed("no passthrough export session")
+        guard let session = AVAssetExportSession(asset: asset, presetName: preset) else {
+            throw MediaError.writerFailed("no \(preset) export session")
         }
         if let timeRange { session.timeRange = timeRange }
         nonisolated(unsafe) let exportSession = session
         let outcome = try await withThrowingTaskGroup(of: ExportOutcome.self) { group in
             group.addTask {
-                try await exportSession.export(to: output, as: .mp4)
+                try await exportSession.export(to: output, as: fileType)
                 return .exported
             }
             group.addTask {
@@ -208,7 +230,7 @@ enum Remux {
         let expected = if let timeRange { timeRange.duration.seconds }
                        else { try await asset.load(.duration).seconds }
         let got = try await AVURLAsset(url: output).load(.duration).seconds
-        guard got >= expected - durationSlackSeconds else {
+        guard got >= expected - slack else {
             try? FileManager.default.removeItem(at: output)
             throw MediaError.writerFailed(
                 "passthrough wrote \(String(format: "%.2f", got))s of \(String(format: "%.2f", expected))s")

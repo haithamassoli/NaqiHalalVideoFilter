@@ -43,6 +43,27 @@ struct Job: Identifiable, Codable, Sendable, Equatable {
     var remoteURL: String? = nil
     /// `DownloadQuality.rawValue`. Nil means BEST, matching Android `Quality.of`.
     var quality: String? = nil
+    /// «Part of the video»: whole seconds of a link job. The whole file is
+    /// downloaded, then this range is cut out of it before anything else runs.
+    /// Optional, like `skipSilence`, so a queue file written before these
+    /// existed still decodes.
+    var clip: Clip? = nil
+    /// «Skip silence» on an audio-only link job: after music removal, every
+    /// quiet stretch is shortened to half a second (`SilenceGate`).
+    var skipSilence: Bool? = nil
+
+    struct Clip: Codable, Sendable, Equatable {
+        var start: Int
+        var end: Int
+    }
+
+    /// What `clip` and `skipSilence` add to `Checkpoint.key`; nil keeps every
+    /// key made before they existed byte-identical.
+    var editsKey: String? {
+        let parts = [clip.map { "clip-\($0.start)-\($0.end)" }, skipSilence == true ? "skip" : nil]
+            .compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: "-")
+    }
 
     static func capture(source: URL, ops: FilterOps, destination: Destination,
                         folder: URL? = nil, title: String? = nil) -> Job {
@@ -54,13 +75,15 @@ struct Job: Identifiable, Codable, Sendable, Equatable {
 
     static func captureLink(_ url: String, quality: DownloadQuality, ops: FilterOps,
                             destination: Destination, folder: URL? = nil,
-                            title: String? = nil) -> Job {
+                            title: String? = nil, clip: Clip? = nil,
+                            skipSilence: Bool = false) -> Job {
         let page = URL(string: url) ?? URL(fileURLWithPath: "/download")
         return Job(source: page,
                    title: title ?? page.host ?? "download",
                    ops: ops, destination: destination, folder: folder,
                    folderBookmark: folder?.scopedBookmark(),
-                   remoteURL: url, quality: quality.rawValue)
+                   remoteURL: url, quality: quality.rawValue, clip: clip,
+                   skipSilence: skipSilence && quality == .audio ? true : nil)
     }
 
     /// Re-resolves the destination folder the same way `openSource` re-resolves

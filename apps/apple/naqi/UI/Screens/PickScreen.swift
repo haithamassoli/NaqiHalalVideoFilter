@@ -154,10 +154,11 @@ struct PickScreen: View {
             if let url = linkToDownload {
                 DownloadSheet(shared: .link(url),
                               initialOps: flow.ops.isValid ? flow.ops : nil,
-                              onDismiss: { linkToDownload = nil }) { quality, ops in
+                              onDismiss: { linkToDownload = nil }) { quality, ops, clip, skipSilence in
                     linkToDownload = nil
                     link = ""
-                    Task { await flow.startLink(url, quality: quality, ops: ops) }
+                    Task { await flow.startLink(url, quality: quality, ops: ops,
+                                                clip: clip, skipSilence: skipSilence) }
                 }
                 #if os(iOS)
                 .presentationDetents([.medium, .large])

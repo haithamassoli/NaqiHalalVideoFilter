@@ -183,7 +183,8 @@ func isDroppableSource(_ url: URL) -> Bool {
 
     /// Queue a pasted or shared link: fetch with yt-dlp, then filter (or just
     /// publish, when both toggles are off — a download is still work).
-    func startLink(_ url: String, quality: DownloadQuality, ops: FilterOps) async {
+    func startLink(_ url: String, quality: DownloadQuality, ops: FilterOps,
+                   clip: Job.Clip? = nil, skipSilence: Bool = false) async {
         var ops = ops
         if quality == .audio { ops.fit(hasVideo: false) }
         ops.saveAsLastUsed()
@@ -192,7 +193,8 @@ func isDroppableSource(_ url: URL) -> Bool {
         let dest: Destination = quality == .audio ? .userFolder : export.destination
         let folder = dest == .userFolder ? (export.folder ?? OutputLibrary.root) : export.folder
         await monitor.startLink(url, quality: quality, ops: ops,
-                                destination: dest, folder: folder)
+                                destination: dest, folder: folder,
+                                clip: clip, skipSilence: skipSilence)
     }
 
     /// Enqueues whatever the share extension left in the App Group container,
