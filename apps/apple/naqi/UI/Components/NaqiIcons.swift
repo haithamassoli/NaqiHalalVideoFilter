@@ -109,30 +109,55 @@ struct NaqiMark: Shape {
     var layoutDirectionBehavior: LayoutDirectionBehavior { .fixed }
 
     func path(in rect: CGRect) -> Path {
-        // Bowl: the lower half of a circle, stroked with round caps.
-        var bowl = Path()
-        bowl.addArc(center: CGPoint(x: 512, y: 556), radius: 190,
+        var p = Self.bowl(drawn: 1)
+        p.addPath(Self.dot)
+        return p.applying(Self.fit(in: rect))
+    }
+
+    /// The bowl: the lower half of a circle, stroked with round caps. Its
+    /// centreline starts at the right end, so `drawn` below 1 trims it the way
+    /// the letter is written — `SplashView` animates exactly this.
+    static func bowl(drawn: CGFloat) -> Path {
+        guard drawn > 0 else { return Path() }
+        var line = Path()
+        line.addArc(center: CGPoint(x: 512, y: 556), radius: 190,
                     startAngle: .degrees(0), endAngle: .degrees(180), clockwise: false)
-        var p = bowl.strokedPath(StrokeStyle(lineWidth: 112, lineCap: .round))
+        return line.trimmedPath(from: 0, to: min(drawn, 1))
+            .strokedPath(StrokeStyle(lineWidth: 112, lineCap: .round))
+    }
 
-        // The dot, as a play triangle. Filled *and* stroked exactly as the SVG
-        // does it — the stroke is what rounds the three corners. Overlapping
-        // subpaths union under the non-zero fill rule SwiftUI fills with.
-        var dot = Path()
-        dot.move(to: CGPoint(x: 446, y: 232))
-        dot.addLine(to: CGPoint(x: 446, y: 412))
-        dot.addLine(to: CGPoint(x: 614, y: 322))
-        dot.closeSubpath()
+    /// The dot, as a play triangle. Filled *and* stroked exactly as the SVG
+    /// does it — the stroke is what rounds the three corners. Overlapping
+    /// subpaths union under the non-zero fill rule SwiftUI fills with.
+    static let dot: Path = {
+        var tri = Path()
+        tri.move(to: CGPoint(x: 446, y: 232))
+        tri.addLine(to: CGPoint(x: 446, y: 412))
+        tri.addLine(to: CGPoint(x: 614, y: 322))
+        tri.closeSubpath()
+        var p = tri
+        p.addPath(tri.strokedPath(StrokeStyle(lineWidth: 46, lineJoin: .round)))
+        return p
+    }()
+
+    /// The triangle's centroid, which it spins and grows about in the splash.
+    static let dotCentre = CGPoint(x: 502, y: 322)
+
+    /// The finished mark's ink, in the SVG's viewport.
+    static let ink: CGRect = {
+        var p = bowl(drawn: 1)
         p.addPath(dot)
-        p.addPath(dot.strokedPath(StrokeStyle(lineWidth: 46, lineJoin: .round)))
+        return p.boundingRect
+    }()
 
-        // Fit the ink, not the viewport: the SVG's generous margin is app-icon
-        // padding, and inside a 22pt toolbar frame it would shrink the mark to
-        // nothing. `NaqiIcon.fit` can't do this — its viewport is square.
-        let ink = p.boundingRect
+    /// Fit the ink, not the viewport: the SVG's generous margin is app-icon
+    /// padding, and inside a 22pt toolbar frame it would shrink the mark to
+    /// nothing. `NaqiIcon.fit` can't do this — its viewport is square. Always
+    /// the finished mark's ink, so a half-drawn bowl sits where the whole one will.
+    static func fit(in rect: CGRect) -> CGAffineTransform {
         let s = min(rect.width / ink.width, rect.height / ink.height)
-        return p.applying(CGAffineTransform(translationX: rect.midX, y: rect.midY)
+        return CGAffineTransform(translationX: rect.midX, y: rect.midY)
             .scaledBy(x: s, y: s)
-            .translatedBy(x: -ink.midX, y: -ink.midY))
+            .translatedBy(x: -ink.midX, y: -ink.midY)
     }
 }
