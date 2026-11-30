@@ -224,7 +224,7 @@ struct PickScreen: View {
             Spacer().frame(height: Naqi.S.s5)
 
             SectionHeader(.pickEyebrowChoose)
-            operationCard
+            OperationCard(flow: flow, audioOnly: flow.isAudioOnly)
         }
         .animation(Naqi.spring, value: importFailed)
         .animation(Naqi.spring, value: flow.resumableJobs.count)
@@ -347,36 +347,6 @@ struct PickScreen: View {
         } isTargeted: { isDropTargeted = $0 }
     }
 
-    /// One card, two rows — the pair is a single decision about what this run
-    /// does, so it is one card and not two.
-    ///
-    /// An audio file drops to one row. The censor row is *removed* rather than
-    /// disabled: unlike the Photos row on Options, which is greyed with a
-    /// caption explaining why, there is nothing to explain here beyond "this
-    /// file has no picture", which the row's own absence says.
-    private var operationCard: some View {
-        NaqiCard(padding: 0) {
-            ToggleTile(icon: .musicOff,
-                       title: .pickOpMusicTitle,
-                       desc: .pickOpMusicDesc,
-                       isOn: $flow.ops.removeMusic)
-            if !flow.isAudioOnly {
-                NaqiRowDivider()
-                ToggleTile(icon: .shield,
-                           title: .pickOpFacesTitle,
-                           // The substituted line asserts what IS happening; the
-                           // off line describes what turning it on would do. An off
-                           // row reading "Women · and flagged scenes." would assert
-                           // censoring that is not running.
-                           desc: flow.ops.censor
-                               ? .pickOpFacesDesc(String(localized: flow.ops.who.label))
-                               : .pickOpFacesDescOff,
-                           isOn: $flow.ops.censor)
-            }
-        }
-        .animation(Naqi.spring, value: flow.isAudioOnly)
-    }
-
     /// The other half of the source decision: one field, one action. The
     /// placeholder carries the "or", so the field needs no section label.
     private var linkField: some View {
@@ -455,6 +425,43 @@ struct PickScreen: View {
                 importFailed = true
             }
         }
+    }
+}
+
+/// Remove music and censor in one card, two rows — the pair is a single
+/// decision about what this run does, so it is one card and not two. Pick
+/// shows it for the run, Settings for the defaults a shared-in file inherits.
+struct OperationCard: View {
+    @Bindable var flow: Flow
+    /// An audio file drops to one row. The censor row is *removed* rather than
+    /// disabled: unlike the Photos row on Options, which is greyed with a
+    /// caption explaining why, there is nothing to explain here beyond "this
+    /// file has no picture", which the row's own absence says. Always `false`
+    /// on Settings: there is no source, and "this file has no picture" is not
+    /// a sentence a default can be true of.
+    var audioOnly = false
+
+    var body: some View {
+        NaqiCard(padding: 0) {
+            ToggleTile(icon: .musicOff,
+                       title: .pickOpMusicTitle,
+                       desc: .pickOpMusicDesc,
+                       isOn: $flow.ops.removeMusic)
+            if !audioOnly {
+                NaqiRowDivider()
+                ToggleTile(icon: .shield,
+                           title: .pickOpFacesTitle,
+                           // The substituted line asserts what IS happening; the
+                           // off line describes what turning it on would do. An off
+                           // row reading "Women · and flagged scenes." would assert
+                           // censoring that is not running.
+                           desc: flow.ops.censor
+                               ? .pickOpFacesDesc(String(localized: flow.ops.who.label))
+                               : .pickOpFacesDescOff,
+                           isOn: $flow.ops.censor)
+            }
+        }
+        .animation(Naqi.spring, value: audioOnly)
     }
 }
 
