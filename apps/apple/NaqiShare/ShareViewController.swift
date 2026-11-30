@@ -295,7 +295,6 @@ final class ShareViewController: UIViewController {
         }
     }
 
-
     private func accept(options: ShareOptions, quality: DownloadQuality) async {
         // Unfiltered: `copy` has to pick *which* accepted type to load anyway,
         // and returns false for an attachment that is neither.

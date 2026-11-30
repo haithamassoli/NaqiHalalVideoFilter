@@ -65,7 +65,7 @@ final class FrameSampler: @unchecked Sendable {
     private let gateEnabled: Bool
     private static let slotIntervalUs = Int64(1_000_000 / AnalyzeConstants.sampleFPS)
     private let endUs: Int64
-    /// The grid anchors to the first decoded frame.
+    /// The grid anchors to the first decoded frame, or to 0 on a windowed read.
     private var nextSlotUs = Int64.min
     private var stats = Stats()
 
@@ -99,6 +99,7 @@ final class FrameSampler: @unchecked Sendable {
         self.gateEnabled = gateEnabled
         endUs = endMs == .max ? .max : endMs * 1000
         if endMs != .max {
+            nextSlotUs = 0
             reader.reader.timeRange = CMTimeRange(start: .zero,
                                                   duration: CMTime(value: endMs, timescale: 1000))
         }

@@ -96,7 +96,6 @@ struct AboutScreen: View {
         #endif
     }
 
-
     static var shortVersion: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
     }
