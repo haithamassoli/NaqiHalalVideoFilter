@@ -10,6 +10,8 @@ import android.net.Uri
 import android.os.Build
 import com.haithamassoli.naqi.media.firstTrackFormat
 import com.haithamassoli.naqi.media.firstTrackIndex
+import com.haithamassoli.naqi.media.intOrNull
+import com.haithamassoli.naqi.media.longOrNull
 import com.haithamassoli.naqi.media.requireTrackIndex
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -162,7 +164,7 @@ object Remux {
             muxer.start()
 
             // KEY_DURATION present on a well-formed track: drive coarse progress; else just 100 at end.
-            val durationUs = if (vFormat.containsKey(MediaFormat.KEY_DURATION)) vFormat.getLong(MediaFormat.KEY_DURATION) else 0L
+            val durationUs = vFormat.longOrNull(MediaFormat.KEY_DURATION) ?: 0L
             val info = MediaCodec.BufferInfo()
             var lastPct = -1
             while (!(videoSrc.eos && audioSrc.eos)) {
@@ -239,7 +241,7 @@ object Remux {
             muxer.setOrientationHint(rotationOf(context, TrackSource.FromFile(parts[0].file), vFormat))
             muxer.start()
 
-            val totalUs = (parts.last().startMs * 1000) + segmentDurationUs(vFormat)
+            val totalUs = (parts.last().startMs * 1000) + (vFormat.longOrNull(MediaFormat.KEY_DURATION) ?: 0L)
             val info = MediaCodec.BufferInfo()
             var partIx = 0
             var offsetUs = parts[0].startMs * 1000
@@ -400,9 +402,6 @@ object Remux {
         }.getOrElse { runCatching { f.getInteger(key).toString() }.getOrDefault("?") }
     }
 
-    private fun segmentDurationUs(f: MediaFormat): Long =
-        if (f.containsKey(MediaFormat.KEY_DURATION)) f.getLong(MediaFormat.KEY_DURATION) else 0L
-
     /** One track being copied: its extractor, the muxer output track index, and a grow-on-demand buffer. */
     private class Src(var ext: MediaExtractor, val outTrack: Int, var buf: ByteBuffer, var eos: Boolean = false)
 
@@ -440,17 +439,14 @@ object Remux {
     }
 
     private fun allocFor(format: MediaFormat): ByteBuffer {
-        val cap = if (format.containsKey(MediaFormat.KEY_MAX_INPUT_SIZE))
-            format.getInteger(MediaFormat.KEY_MAX_INPUT_SIZE).coerceAtLeast(1 shl 16)
-        else (1 shl 20) // 1 MiB when the track format omits KEY_MAX_INPUT_SIZE
+        val cap = format.intOrNull(MediaFormat.KEY_MAX_INPUT_SIZE)?.coerceAtLeast(1 shl 16)
+            ?: (1 shl 20) // 1 MiB when the track format omits KEY_MAX_INPUT_SIZE
         return ByteBuffer.allocate(cap)
     }
 
     /** Track KEY_ROTATION is the authored value; fall back to MMR (mirrors FrameSampler.probe). */
     private fun rotationOf(context: Context, video: TrackSource, vFormat: MediaFormat): Int {
-        val fromFmt = if (vFormat.containsKey(MediaFormat.KEY_ROTATION))
-            vFormat.getInteger(MediaFormat.KEY_ROTATION) else null
-        val deg = fromFmt ?: run {
+        val deg = vFormat.intOrNull(MediaFormat.KEY_ROTATION) ?: run {
             val mmr = MediaMetadataRetriever()
             try {
                 when (video) {
