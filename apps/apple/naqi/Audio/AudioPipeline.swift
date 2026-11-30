@@ -226,7 +226,7 @@ enum AudioPipeline {
 
     /// Interleaved f32 stereo at 44.1 kHz — what the separator emits, and what
     /// the writer's AAC converter takes as input.
-    private static func lpcmFormat() throws -> CMAudioFormatDescription {
+    static func lpcmFormat() throws -> CMAudioFormatDescription {
         var asbd = AudioStreamBasicDescription(
             mSampleRate: Double(Models.Demucs.sampleRate),
             mFormatID: kAudioFormatLinearPCM,
@@ -242,7 +242,7 @@ enum AudioPipeline {
         return fmt
     }
 
-    private static func sampleBuffer(_ pcm: UnsafePointer<Float>, frames: Int, pts: CMTime,
+    static func sampleBuffer(_ pcm: UnsafePointer<Float>, frames: Int, pts: CMTime,
                                      format: CMAudioFormatDescription) throws -> CMSampleBuffer {
         let bytes = frames * 2 * MemoryLayout<Float>.size
         var block: CMBlockBuffer?

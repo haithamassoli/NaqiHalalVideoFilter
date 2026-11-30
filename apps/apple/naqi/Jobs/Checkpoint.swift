@@ -112,7 +112,8 @@ enum Checkpoint {
     ///   splice the wrong windows together silently. Appended only when set, so
     ///   every shipping key stays byte-identical to the ones already on disk.
     static func key(source: URL, ops: FilterOps, forcedSegmentMs: Int64 = 0,
-                    quality: String? = nil, sourceIdentity: String? = nil) -> String {
+                    quality: String? = nil, sourceIdentity: String? = nil,
+                    edits: String? = nil) -> String {
         var parts = [
             source.absoluteString,
             String(ops.removeMusic),
@@ -135,6 +136,7 @@ enum Checkpoint {
         if !ops.endCard { parts.append("endcard-off") }
         if let quality { parts.append("quality-\(quality)") }
         if let sourceIdentity { parts.append("source-\(sourceIdentity)") }
+        if let edits { parts.append("edits-\(edits)") }
         if source.isFileURL, MediaTypes.isWebM(source) {
             let values = try? source.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey])
             parts.append("webm-v1|\(values?.fileSize ?? 0)|\(values?.contentModificationDate?.timeIntervalSince1970 ?? 0)")

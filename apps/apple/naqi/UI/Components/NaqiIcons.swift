@@ -14,7 +14,7 @@ struct NaqiIcon: Shape {
 
     init(_ glyph: Glyph) { self.glyph = glyph }
 
-    enum Glyph: Sendable { case video, musicOff, shield, check }
+    enum Glyph: Sendable { case video, musicOff, shield, check, range, skipSilence }
 
     /// None of these four is directional, and SwiftUI mirrors a `Shape` in a
     /// right-to-left layout by default — which turned the tick into a backwards
@@ -64,6 +64,19 @@ struct NaqiIcon: Shape {
                        control1: CGPoint(x: 7.6, y: 19.5), control2: CGPoint(x: 4.5, y: 15.9))
             p.addLine(to: CGPoint(x: 4.5, y: 5.5))
             p.closeSubpath()
+
+        case .range:
+            // «Part of the video»: a span between two markers on a timeline.
+            p.addRect(CGRect(x: 4, y: 6, width: 2, height: 12))
+            p.addRect(CGRect(x: 18, y: 6, width: 2, height: 12))
+            p.addRect(CGRect(x: 6, y: 11, width: 12, height: 2))
+
+        case .skipSilence:
+            // «Skip silence»: fast-forward. Transport glyphs do not mirror.
+            p.move(to: CGPoint(x: 3.5, y: 6)); p.addLine(to: CGPoint(x: 11.5, y: 12))
+            p.addLine(to: CGPoint(x: 3.5, y: 18)); p.closeSubpath()
+            p.move(to: CGPoint(x: 12.5, y: 6)); p.addLine(to: CGPoint(x: 20.5, y: 12))
+            p.addLine(to: CGPoint(x: 12.5, y: 18)); p.closeSubpath()
 
         case .check:
             p.move(to: CGPoint(x: 9.8, y: 16.2))

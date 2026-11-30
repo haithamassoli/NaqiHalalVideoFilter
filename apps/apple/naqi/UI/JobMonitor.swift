@@ -128,9 +128,11 @@ import os
     }
 
     func startLink(_ url: String, quality: DownloadQuality, ops: FilterOps,
-                   destination: Destination = .photos, folder: URL? = nil) async {
+                   destination: Destination = .photos, folder: URL? = nil,
+                   clip: Job.Clip? = nil, skipSilence: Bool = false) async {
         let candidate = Job.captureLink(url, quality: quality, ops: ops,
-                                        destination: destination, folder: folder)
+                                        destination: destination, folder: folder,
+                                        clip: clip, skipSilence: skipSilence)
         job = candidate
         progress = nil
         startedAt = .now

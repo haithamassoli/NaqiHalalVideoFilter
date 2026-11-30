@@ -63,7 +63,9 @@ Also included:
 - **Import anywhere** — Photos, Files, the share sheet, or drag and drop on Mac.
 - **Download by link** — paste or share a video URL and Naqi fetches it, then filters it. Pick the
   quality (best / 1080p / 720p / 480p / audio-only). The download lands in a quarantine directory
-  and is only published once filtered.
+  and is only published once filtered. In the app's link sheet, **Part of the video** keeps only the
+  range you pick (the whole file is downloaded, then cut), and **Skip silence** shortens every pause
+  in an audio-only download to half a second.
 - **Audio files too** — music removal works on audio without any video.
 - **Resumable jobs** — progress is checkpointed, so an interrupted job picks up where it stopped.
   A Live Activity shows a running job on the Lock Screen.

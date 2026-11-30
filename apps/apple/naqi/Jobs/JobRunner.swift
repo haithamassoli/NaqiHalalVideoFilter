@@ -50,11 +50,12 @@ enum JobRunner {
         var downloaded: URL?
         var discardDownloaded = false
         var resolvedQuality: DownloadQuality?
+        var sourceIdentity: String?
         if let remote = job.remoteURL {
             let (quality, processing) = downloadPlan(for: job)
             resolvedQuality = quality
             if quality == .audio { job.ops.fit(hasVideo: false) }
-            let file: URL
+            var file: URL
             do {
                 file = try await Downloader.download(
                     url: remote, quality: quality, processing: processing,
@@ -68,8 +69,23 @@ enum JobRunner {
                 if stop() == .userCancelled { Downloader.discard(remoteURL: remote) }
                 throw JobStopped(reason: stop() ?? .userCancelled, resumable: true)
             }
-            downloaded = file
             job.title = file.deletingPathExtension().lastPathComponent
+            // Bound to the whole download's bytes, before any cut: the clip is
+            // re-encoded and its bytes are not reproducible.
+            sourceIdentity = Downloader.sourceIdentity(for: file)
+            if let clip = job.clip {
+                do {
+                    file = try await cut(file, clip, audioOnly: quality == .audio,
+                                         isCancelled: { stop() != nil })
+                } catch MediaError.cancelled {
+                    if stop() == .userCancelled { Downloader.discard(remoteURL: remote) }
+                    throw JobStopped(reason: stop() ?? .userCancelled, resumable: true)
+                } catch {
+                    Log.job.error("clip failed: \(String(describing: error), privacy: .public)")
+                    throw JobFailure.unsupportedContainer
+                }
+            }
+            downloaded = file
             if !job.ops.isValid {
                 let ext = file.pathExtension.isEmpty ? (quality == .audio ? "m4a" : "mp4") : file.pathExtension
                 let name = "\(job.title)-naqi-\(Int(Date.now.timeIntervalSince1970)).\(ext)"
@@ -98,9 +114,9 @@ enum JobRunner {
         }
 
         let keyURL = job.remoteURL != nil ? job.source : originalURL
-        let sourceIdentity = downloaded.flatMap(Downloader.sourceIdentity)
         let key = Checkpoint.key(source: keyURL, ops: job.ops, forcedSegmentMs: forcedSegmentMs,
-                                 quality: resolvedQuality?.rawValue, sourceIdentity: sourceIdentity)
+                                 quality: resolvedQuality?.rawValue, sourceIdentity: sourceIdentity,
+                                 edits: job.editsKey)
         let dir = WorkDir.job(key)
         defer {
             if !hasResumableWork(dir: dir) { WorkDir.clear(key) }
@@ -248,10 +264,16 @@ enum JobRunner {
                 let audio = dir.appendingPathComponent(Checkpoint.audioTrackName)
                 try await separateOnce(src, ops: job.ops, to: audio,
                                        resumed: resumed, post: post, isCancelled: stopping)
-                // A hard link gives Publish its movable output name without a
-                // second physical audio copy. The checkpoint remains if
-                // publishing fails; filesystems without hard links fall back.
-                try linkOrCopy(audio, to: out)
+                if job.skipSilence == true {
+                    // Into `out`, never over the checkpoint: a resume reuses the
+                    // separation and gates it again, so nothing is gated twice.
+                    try await AudioPipeline.skipSilence(audio, to: out, isCancelled: stopping)
+                } else {
+                    // A hard link gives Publish its movable output name without a
+                    // second physical audio copy. The checkpoint remains if
+                    // publishing fails; filesystems without hard links fall back.
+                    try linkOrCopy(audio, to: out)
+                }
 
             case .combined:
                 let audio = dir.appendingPathComponent(Checkpoint.audioTrackName)
@@ -620,6 +642,30 @@ enum JobRunner {
             try fm.moveItem(at: joined, to: output)
         }
         post(.concat, 1)
+    }
+
+    /// «Part of the video»: the clip is cut next to the download in its
+    /// quarantine directory, so publish and `Downloader.discard` treat it like
+    /// the download itself. A finished cut is reused on resume; a half-written
+    /// one is never under the final name.
+    ///
+    /// ponytail: no space preflight of its own — a clip is at most the size of
+    /// the download beside it, and the job's preflight runs right after.
+    private static func cut(_ file: URL, _ clip: Job.Clip, audioOnly: Bool,
+                            isCancelled: @escaping @Sendable () -> Bool) async throws -> URL {
+        let ext = audioOnly ? "m4a" : "mp4"
+        let dir = file.deletingLastPathComponent()
+        // Named after the download: publish names the output after its source.
+        let name = "\(file.deletingPathExtension().lastPathComponent)-\(clip.start)-\(clip.end)"
+        let out = dir.appendingPathComponent("\(name).\(ext)")
+        if FileManager.default.fileExists(atPath: out.path) { return out }
+        let part = dir.appendingPathComponent("\(name)-part.\(ext)")
+        let range = CMTimeRange(start: CMTime(value: CMTimeValue(clip.start), timescale: 1),
+                                end: CMTime(value: CMTimeValue(clip.end), timescale: 1))
+        try await Remux.clip(file, range: range, audioOnly: audioOnly, to: part, isCancelled: isCancelled)
+        try FileManager.default.moveItem(at: part, to: out)
+        Log.job.info("clip \(clip.start)-\(clip.end)s cut from \(file.lastPathComponent, privacy: .public)")
+        return out
     }
 
     // MARK: - Audio

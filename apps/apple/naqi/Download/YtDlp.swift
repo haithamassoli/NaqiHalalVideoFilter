@@ -329,7 +329,8 @@ actor YtDlp {
                                        tbr: tbr, httpHeaders: headers))
         }
         if formats.isEmpty { throw DownloadError.unsupported }
-        return ExtractedMedia(title: String(title.prefix(80)), webpageURL: webpage, formats: formats)
+        return ExtractedMedia(title: String(title.prefix(80)), webpageURL: webpage, formats: formats,
+                              durationSec: (root["duration"] as? NSNumber)?.doubleValue)
     }
 }
 
