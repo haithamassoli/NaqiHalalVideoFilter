@@ -9,8 +9,10 @@ import androidx.compose.ui.unit.dp
  * Brand tokens beyond the Material3 roles.
  *
  * Spacing sits on an 8dp grid (4dp only for the tightest pairings, like an icon beside its label):
- * 16dp screen gutters and card insets, 24dp between sections. Two corner radii: [shapeCard] for every
- * surface, button and field, [shapePill] for things that are round by nature.
+ * 16dp screen gutters and card insets, 24dp between sections. Two corner radii: [shapeCard] for a card
+ * of mixed content (the same 16dp a segmented list gives its outer corners), [shapePill] for things that
+ * are round by nature. Buttons and list rows take their Material 3 Expressive shapes from the library
+ * instead, because a fixed shape would switch off their press morph.
  */
 object NaqiTokens {
     val space1 = 4.dp

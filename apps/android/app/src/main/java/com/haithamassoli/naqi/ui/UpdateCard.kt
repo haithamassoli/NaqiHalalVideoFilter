@@ -10,13 +10,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -47,8 +50,8 @@ import kotlinx.coroutines.launch
  * threaded through [NaqiApp][com.haithamassoli.naqi.ui.NaqiApp].
  *
  * It is an ordinary card row with a quiet accent icon, so it reads as part of the app rather than a
- * promotion parked on top of it. Its action is a text button, not filled: the one filled button on
- * this screen is Continue, and an update is never the reason someone opened Naqi.
+ * promotion parked on top of it. Its action is a (shape-morphing) text button, not filled: the one
+ * filled button on this screen is Continue, and an update is never the reason someone opened Naqi.
  */
 @Composable
 fun UpdateCard(modifier: Modifier = Modifier) {
@@ -141,8 +144,8 @@ fun UpdateCard(modifier: Modifier = Modifier) {
                 Formatter.formatShortFileSize(context, live.total),
             ).takeIf { live.total > 0 },
             bar = true,
-            // -1 until the server reports a length; an indeterminate bar is the honest reading of
-            // "started, size unknown".
+            // -1 until the server reports a length; an indeterminate wave is the honest reading of
+            // "started, size unknown", and it settles into the determinate bar once the size arrives.
             fraction = (live.done.toFloat() / live.total).takeIf { live.total > 0 },
             action = stringResource(R.string.action_cancel),
             // No dismiss while bytes are moving: cancelling is the exit, and an ✕ beside it would
@@ -156,6 +159,7 @@ fun UpdateCard(modifier: Modifier = Modifier) {
  * The shared shell — icon tile, two lines, an optional bar and one trailing action. Same geometry as
  * [ToggleTile] so this reads as part of the app rather than as a promotion parked on top of it.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun Shell(
     title: String,
@@ -185,30 +189,24 @@ private fun Shell(
                 }
             }
             if (onDismiss != null) {
-                IconButton(onClick = onDismiss) {
-                    Icon(
-                        NaqiIcons.Close,
-                        contentDescription = stringResource(R.string.update_dismiss),
-                        tint = cs.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp),
-                    )
+                // Muted: dismissing is the quiet way out, not an action competing with the button below.
+                CompositionLocalProvider(LocalContentColor provides cs.onSurfaceVariant) {
+                    NaqiIconButton(NaqiIcons.Close, stringResource(R.string.update_dismiss), onDismiss)
                 }
             }
         }
 
         if (bar) {
             Spacer(Modifier.height(NaqiTokens.space3))
-            // The bar is the percentage — a number next to it would say the same thing twice.
-            if (fraction != null) {
-                LinearProgressIndicator({ fraction }, Modifier.fillMaxWidth())
-            } else {
-                LinearProgressIndicator(Modifier.fillMaxWidth())
-            }
+            // The bar is the percentage — a number next to it would say the same thing twice. One
+            // indicator for both readings: NaN is its indeterminate state, so the wave doesn't jump to
+            // a different component when the size arrives.
+            LinearWavyProgressIndicator(progress = { fraction ?: Float.NaN }, modifier = Modifier.fillMaxWidth())
         }
 
         Spacer(Modifier.height(NaqiTokens.space1))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            TextButton(onClick = onAction) { Text(action) }
+            TextButton(onClick = onAction, shapes = ButtonDefaults.shapes()) { Text(action) }
         }
     }
 }
