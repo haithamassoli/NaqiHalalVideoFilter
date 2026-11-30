@@ -120,7 +120,7 @@ actor PersonDetector {
             var recovered: [Person] = []
             for crop in Self.retryCrops(size: size) {
                 for person in try infer(crop: crop)
-                where recovered.allSatisfy({ Self.iou($0.rect, person.rect) <= Self.nmsIoU }) {
+                where recovered.allSatisfy({ $0.rect.iou(person.rect) <= Self.nmsIoU }) {
                     recovered.append(person)
                 }
             }
@@ -231,7 +231,7 @@ actor PersonDetector {
         candidates.sort { $0.score == $1.score ? $0.index < $1.index : $0.score > $1.score }
         var kept: [(rect: CGRect, score: Float, index: Int)] = []
         for candidate in candidates {
-            guard kept.allSatisfy({ Self.iou($0.rect, candidate.rect) <= Self.nmsIoU }) else { continue }
+            guard kept.allSatisfy({ $0.rect.iou(candidate.rect) <= Self.nmsIoU }) else { continue }
             kept.append(candidate)
             if kept.count == 300 { break } // Same max_det as the validated reference.
         }
@@ -273,12 +273,5 @@ actor PersonDetector {
             }
         }
         return BodyMask(rect: NRect(left: 0, top: 0, right: 1, bottom: 1), width: width, height: height, bits: bits)
-    }
-
-    private static func iou(_ a: CGRect, _ b: CGRect) -> CGFloat {
-        let intersection = a.intersection(b)
-        guard !intersection.isNull, !intersection.isEmpty else { return 0 }
-        let area = intersection.width * intersection.height
-        return area / (a.width * a.height + b.width * b.height - area)
     }
 }
