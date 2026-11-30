@@ -1,0 +1,34 @@
+# Spell check (crate-ci/typos) for code, comments and docs. typos only reports words it knows to be
+# misspelt, so this list is the project's abbreviations and names it mistakes for typos.
+[files]
+extend-exclude = [
+  ".agents/",     # vendored agent skills
+  "*.xcstrings",  # Xcode string catalogs, translations
+  "*.pbxproj",
+]
+
+[default.extend-words]
+ane = "ane"     # Apple Neural Engine
+thr = "thr"     # threshold
+clen = "clen"   # chunk length
+iy = "iy"       # index y
+toi = "toi"     # to int
+abl = "abl"     # AudioBufferList
+nd = "nd"       # NC-ND licence, GatherND, ndigits
+fo = "fo"       # FilterOps, in apps/apple's port specs
+ba = "ba"       # yt-dlp's bestaudio
+pn = "pn"       # PNGs
+mis = "mis"     # mis-fire, mis-fold
+seeked = "seeked"  # the media element event
+unparseable = "unparseable"
+udid = "udid"   # device id
+caf = "caf"     # Core Audio Format
+sme = "sme"     # Arm SME2
+fpr = "fpr"     # false-positive rate
+rto = "rto"     # toneMapHDRtoSDR
+aso = "aso"     # App Store Optimization
+clas = "clas"   # PaddleClas
+mose = "mose"   # the MOSE dataset
+pase = "pase"   # UniPASE
+succee = "succee"  # SUCCEEDs
+afe = "afe"     # a SHA-256 prefix

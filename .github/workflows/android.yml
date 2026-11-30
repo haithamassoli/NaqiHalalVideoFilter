@@ -8,6 +8,8 @@ on:
       - apps/android/**
       - core/** # shared Kotlin, included by settings.gradle.kts
       - models/**
+      - apps/web/scripts/build-spleeter.sh # fetch-models.sh builds Spleeter with it
+      - apps/web/scripts/build_model.py
       - NOTICE # copied into the APK by :app:copyNotice
       - .github/workflows/android.yml
   pull_request:
@@ -15,6 +17,8 @@ on:
       - apps/android/**
       - core/**
       - models/**
+      - apps/web/scripts/build-spleeter.sh
+      - apps/web/scripts/build_model.py
       - NOTICE
       - .github/workflows/android.yml
 
@@ -38,21 +42,23 @@ jobs:
       # reproduce cheaply, but this release ships all five byte-identical to its checksums.
       MODELS_APK: https://github.com/haithamassoli/NaqiHalalVideoFilter/releases/download/v1.9.0/naqi-1.9.0.apk
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: 21 # gradle/gradle-daemon-jvm.properties: toolchainVersion=21
 
-      - uses: gradle/actions/setup-gradle@v6
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
 
       - name: Restore ONNX models
         id: models
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: apps/android/app/src/main/assets/models
-          key: android-models-${{ hashFiles('apps/android/scripts/fetch-models.sh') }}
+          key: android-models-${{ hashFiles('apps/android/scripts/fetch-models.sh', 'apps/web/scripts/build-spleeter.sh', 'apps/web/scripts/build_model.py') }}
 
       - name: Download ONNX models
         if: steps.models.outputs.cache-hit != 'true'
@@ -63,7 +69,7 @@ jobs:
           rm "$RUNNER_TEMP/models.apk"
 
       # The release APK predates Spleeter; fetch-models.sh builds it with apps/web's script, which needs uv.
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         if: steps.models.outputs.cache-hit != 'true'
 
       # With every model present the script skips its export and download and only checks the
@@ -80,7 +86,7 @@ jobs:
 
       - name: Upload test reports
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: android-test-reports
           path: |

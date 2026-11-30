@@ -63,7 +63,7 @@ The Release Windows workflow checks this before it builds and again before it pu
 
 Without an argument it checks the current list against 10. The Release depth workflow (`.github/workflows/release-depth.yml`) runs that after every published release and goes red if the rule has been broken, which catches what was published by hand. The website reads 100 releases, so it is not affected.
 
-Each published release, desktop ones included, also triggers a website rebuild (`.github/workflows/web.yml`). That is harmless.
+Each published release, desktop ones included, also triggers a website rebuild (`.github/workflows/website-deploy.yml`). That is harmless.
 
 ## Remote config
 

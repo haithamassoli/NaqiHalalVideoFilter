@@ -65,6 +65,15 @@ TypeScript, so a change to the Kotlin rules needs the same change and test there
 
 Website, from `web`: `pnpm install && pnpm build`.
 
+Repo-wide checks (`.github/workflows/lint.yml`, on every pull request), from the root:
+
+```sh
+actionlint && uvx zizmor .                      # workflows; actions are pinned by SHA, Dependabot bumps them
+git ls-files -z '*.sh' | xargs -0 shellcheck --severity=warning
+uvx ruff check .                                # Python, rules in ruff.toml
+typos                                           # spelling; project words go in _typos.toml
+```
+
 Paths inside an app are relative to that app's directory. `qa-assets/` and `.venv-bench/` live at
 the repository root and are gitignored.
 

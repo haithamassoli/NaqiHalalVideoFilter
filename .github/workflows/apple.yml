@@ -49,7 +49,9 @@ jobs:
       XCODE: /Applications/Xcode_26.6.app
       SPM_DIR: ${{ github.workspace }}/.spm
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Select Xcode
         run: |
@@ -60,7 +62,7 @@ jobs:
       # refetches. The local Packages/OnnxRuntime is not in Package.resolved: its binary URL and
       # checksum live in its Package.swift.
       - name: Cache Swift packages
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .spm
           key: spm-${{ runner.os }}-${{ hashFiles('apps/apple/naqi.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved', 'apps/apple/Packages/OnnxRuntime/Package.swift') }}

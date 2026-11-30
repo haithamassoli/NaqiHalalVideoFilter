@@ -1,0 +1,6 @@
+# Lint for the Python in models/, server/ and the app scripts. Errors only (syntax, undefined names,
+# broken comparisons), so nothing needs reformatting. Widen `select` one rule family at a time.
+target-version = "py311"
+
+[lint]
+select = ["E9", "F63", "F7", "F82"]

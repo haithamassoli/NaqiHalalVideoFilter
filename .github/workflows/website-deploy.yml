@@ -6,9 +6,12 @@ on:
   release:
     types: [published]
 
+permissions: {}
+
 jobs:
   redeploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - env:
           HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
