@@ -9,7 +9,6 @@ import com.haithamassoli.naqi.R
 import com.haithamassoli.naqi.media.firstTrackIndex
 import com.haithamassoli.naqi.model.FilterOps
 import java.io.File
-import java.io.FileNotFoundException
 import java.io.IOException
 
 /**
@@ -153,7 +152,6 @@ internal object Preflight {
             // this device can't decode" is exactly the right sentence for it.
             "codec" in text || "decoder" in text || "encoder" in text ||
                 "failed to initialize" in text -> UNSUPPORTED_CODEC
-            t is FileNotFoundException -> UNREADABLE
             t is IOException -> UNREADABLE
             else -> GENERIC
         }
