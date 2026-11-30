@@ -78,12 +78,9 @@ class FaceTracker(
      * assign a tracking id to — the ones the old `?: continue` silently never censored. That number
      * has never been measured; it is expected to spike at scene cuts and fast pans.
      */
-    var trackCount: Int = 0
-        private set
-    var faceCount: Int = 0
-        private set
-    var untrackedCount: Int = 0
-        private set
+    private var trackCount = 0
+    private var faceCount = 0
+    private var untrackedCount = 0
 
     /**
      * Tracks left UNcensored by the vote — plan-censor-who §3.3's "men left visible in Women mode",
