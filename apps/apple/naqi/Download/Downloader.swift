@@ -14,8 +14,7 @@ import os
 enum Downloader {
 
     private static let rootName = "naqi-downloads"
-    private static let inFlight: Set<String> = ["part", "ytdl", "temp"]
-    private static let staleMs: TimeInterval = 7 * 24 * 60 * 60
+    private static let staleInterval: TimeInterval = 7 * 24 * 60 * 60
     private static let recordName = "download.json"
 
     private struct Record: Codable {
@@ -58,7 +57,7 @@ enum Downloader {
     }
 
     static func sweep() {
-        let cutoff = Date.now.addingTimeInterval(-staleMs)
+        let cutoff = Date.now.addingTimeInterval(-staleInterval)
         for d in (try? FileManager.default.contentsOfDirectory(
             at: root, includingPropertiesForKeys: [.contentModificationDateKey])) ?? [] {
             let newest = ((try? FileManager.default.contentsOfDirectory(
