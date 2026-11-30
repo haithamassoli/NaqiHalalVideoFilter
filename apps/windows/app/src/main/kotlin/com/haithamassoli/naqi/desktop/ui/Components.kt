@@ -149,10 +149,10 @@ fun SelectDot(selected: Boolean) {
 }
 
 @Composable
-fun NaqiCard(modifier: Modifier = Modifier, contentPadding: Dp = NaqiTokens.space4, content: @Composable ColumnScope.() -> Unit) {
+fun NaqiCard(contentPadding: Dp = NaqiTokens.space4, content: @Composable ColumnScope.() -> Unit) {
     val cs = MaterialTheme.colorScheme
     Column(
-        modifier
+        Modifier
             .fillMaxWidth()
             .clip(NaqiTokens.shapeCard)
             .background(cs.surfaceContainer)
