@@ -1,0 +1,5 @@
+• New "Fast" music removal: several times quicker, though quiet music under speech may remain. "Strong" is still the default.
+• Downloading from a link can now fetch only part of the video.
+• Audio-only downloads can skip long silences.
+• A simpler, redesigned look across the app.
+• An animated splash screen.

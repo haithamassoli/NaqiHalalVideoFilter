@@ -27,6 +27,7 @@ object Prefs {
     private const val KEY_OEM_STEP_DONE_ON = "oem_step_done_on"
     private const val KEY_END_CARD = "end_card"
     private const val KEY_END_CARD_HINT_SEEN = "end_card_hint_seen"
+    private const val KEY_WHATS_NEW_SEEN = "whats_new_seen_code"
 
     /** Read-only legacy: what [KEY_CENSOR_WHO] replaced. Still read so an upgrade keeps the last pick. */
     private const val KEY_CENSOR_WOMEN = "censor_women"
@@ -139,6 +140,18 @@ object Prefs {
 
     fun markEndCardHintSeen(context: Context) {
         prefs(context).edit().putBoolean(KEY_END_CARD_HINT_SEEN, true).apply()
+    }
+
+    /**
+     * The `versionCode` whose "What's new" dialog was last shown or skipped (see `update/WhatsNew.kt`);
+     * null when the key was never written: a fresh install, or an update from a build without the dialog.
+     */
+    fun whatsNewSeenCode(context: Context): Int? = with(prefs(context)) {
+        if (contains(KEY_WHATS_NEW_SEEN)) getInt(KEY_WHATS_NEW_SEEN, 0) else null
+    }
+
+    fun markWhatsNewSeen(context: Context, versionCode: Int) {
+        prefs(context).edit().putInt(KEY_WHATS_NEW_SEEN, versionCode).apply()
     }
 
     /** Long videos' music removal on the server (`audio/CloudSeparator`). On unless turned off. */

@@ -425,4 +425,7 @@
     <string name="end_card_setting_title">خاتمة نقي</string>
     <string name="end_card_setting_desc">أضف شعار نقي لثانيتين في نهاية الفيديو.</string>
     <string name="end_card_hint">ينتهي الفيديو بخاتمة نقي، ويمكنك إيقافها من «الإعدادات وعن التطبيق».</string>
+    <string name="whats_new_title">ما الجديد</string>
+    <string name="whats_new_version">الإصدار %1$s</string>
+    <string name="whats_new_got_it">حسنًا</string>
 </resources>

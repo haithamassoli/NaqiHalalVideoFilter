@@ -443,4 +443,8 @@
     <string name="end_card_setting_title">Naqi end card</string>
     <string name="end_card_setting_desc">Add a 2-second Naqi card at the end of the video.</string>
     <string name="end_card_hint">This video ends with the Naqi card. You can turn it off in Settings &amp; about.</string>
+    <!-- "What's new" dialog, once after an update. The notes themselves are res/raw/whats_new.txt. %1$s = versionName. -->
+    <string name="whats_new_title">What’s new</string>
+    <string name="whats_new_version">Version %1$s</string>
+    <string name="whats_new_got_it">Got it</string>
 </resources>

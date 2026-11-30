@@ -12,7 +12,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import com.haithamassoli.naqi.BuildConfig
 import com.haithamassoli.naqi.data.Prefs
+import com.haithamassoli.naqi.update.WhatsNew
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.haithamassoli.naqi.model.FilterOps
 import com.haithamassoli.naqi.ui.screen.AboutScreen
 import com.haithamassoli.naqi.ui.screen.JobsScreen
@@ -68,6 +72,21 @@ fun NaqiApp(
     // First launch only. After everything above so the hooks keep a stable order; the tour's picks
     // seed this session's ops, and it wrote them to Prefs for every later one.
     var onboarded by rememberSaveable { mutableStateOf(Prefs.onboarded(context)) }
+
+    // Release notes once per versionCode, after an update only. Keyed on onboarded: during the tour
+    // this marks the version seen (a fresh install), so finishing the tour shows nothing. Not marked
+    // until dismissed, so a rotation before then simply decides SHOW again.
+    var whatsNew by remember { mutableStateOf<List<String>>(emptyList()) }
+    LaunchedEffect(onboarded) {
+        val notes = if (onboarded) withContext(Dispatchers.IO) { WhatsNew.read(context) } else emptyList()
+        val seen = Prefs.whatsNewSeenCode(context)
+        when (WhatsNew.decide(BuildConfig.VERSION_CODE, seen, onboarded, notes.isNotEmpty())) {
+            WhatsNew.Action.SHOW -> whatsNew = notes
+            WhatsNew.Action.MARK_SEEN -> Prefs.markWhatsNewSeen(context, BuildConfig.VERSION_CODE)
+            WhatsNew.Action.NONE -> Unit
+        }
+    }
+
     if (!onboarded) {
         OnboardingScreen(onDone = { ops = it; onboarded = true }, modifier = modifier)
         return
@@ -110,6 +129,16 @@ fun NaqiApp(
             onResume = pickedUri?.let { uri -> { JobController.start(context, ops, uri.toString()) } },
             onDeleteOriginal = onDeleteOriginal,
             modifier = modifier,
+        )
+    }
+
+    if (whatsNew.isNotEmpty()) {
+        WhatsNewDialog(
+            items = whatsNew,
+            onDismiss = {
+                whatsNew = emptyList()
+                Prefs.markWhatsNewSeen(context, BuildConfig.VERSION_CODE)
+            },
         )
     }
 }
