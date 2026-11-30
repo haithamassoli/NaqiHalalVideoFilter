@@ -5,7 +5,9 @@ import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.net.Uri
+import androidx.annotation.OptIn
 import androidx.media3.common.C
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.SonicAudioProcessor
 import com.haithamassoli.naqi.media.requireTrackIndex
@@ -24,6 +26,7 @@ import kotlin.math.sqrt
  * in full, forwarding batches to the DSP. Both poll [isCancelled] once per decode dequeue and throw
  * [CancellationException] on cancel. Thread-confined (one worker at a time).
  */
+@OptIn(UnstableApi::class) // Sonic and AudioProcessor are media3's unstable API.
 object AudioDecoder {
 
     private const val TIMEOUT_US = 10_000L

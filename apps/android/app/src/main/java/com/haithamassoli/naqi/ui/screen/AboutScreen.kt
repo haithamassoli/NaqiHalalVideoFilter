@@ -253,6 +253,8 @@ private fun DownloaderCard() {
     var ytdlpVersion by remember { mutableStateOf<String?>(null) }
     var updating by remember { mutableStateOf(false) }
     var updateResult by remember { mutableStateOf<String?>(null) }
+    val updateOk = stringResource(R.string.about_update_ok)
+    val updateFailed = stringResource(R.string.about_update_failed)
     LaunchedEffect(Unit) {
         ytdlpVersion = withContext(Dispatchers.IO) { Downloader.version(context) }
     }
@@ -285,9 +287,7 @@ private fun DownloaderCard() {
             scope.launch {
                 val status = runCatching { Downloader.update(context) }
                 ytdlpVersion = withContext(Dispatchers.IO) { Downloader.version(context) }
-                updateResult = context.getString(
-                    if (status.isSuccess) R.string.about_update_ok else R.string.about_update_failed,
-                )
+                updateResult = if (status.isSuccess) updateOk else updateFailed
                 updating = false
             }
         },
