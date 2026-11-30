@@ -54,7 +54,7 @@ describe('audio separate', () => {
       );
     }
     expect(worst).toBeLessThan(5e-3);
-  });
+  }, 20_000); // 25 s of audio through the STFT; a cold CI runner takes over the 5 s default
 
   it('duplicates mono and yields nothing for no audio', async () => {
     const chunks = await collect(separate(tone(44100, 1, 2, 0, 300), ones));

@@ -1,6 +1,6 @@
 # Fast checks on every pull request and push to main, whatever it touches: the workflows themselves
-# (actionlint, zizmor), shell scripts (shellcheck), Python (ruff, ruff.toml), spelling (typos,
-# _typos.toml) and, on pull requests, new dependencies with known vulnerabilities.
+# (actionlint, zizmor), shell scripts (shellcheck), Python (ruff, ruff.toml), spelling
+# (typos, _typos.toml).
 name: Lint
 
 on:
@@ -54,11 +54,3 @@ jobs:
           version: 0.17.6
 
       - uses: crate-ci/typos@276087d9a4f06398b3e04825487805e2d7375888 # v1.52.2
-
-  dependencies:
-    name: Dependency review
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1

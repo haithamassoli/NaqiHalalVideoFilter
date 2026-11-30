@@ -14,7 +14,7 @@ updates:
       default-days: 7
     groups:
       actions:
-        patterns: ["*"]
+        update-types: [minor, patch]
 
   # apps/windows reads apps/android's version catalog (gradle/libs.versions.toml), so a bump there
   # is tested by both android.yml and windows.yml.
