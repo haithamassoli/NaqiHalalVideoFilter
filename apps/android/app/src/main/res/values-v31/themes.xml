@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- API 31+: the system splash plays the animated mark (capped at 1000 ms by the platform).
+         MainActivity's exit listener waits out whatever is left of it before fading the splash. -->
+    <style name="Theme.NaqiHalalVideoFilter.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/naqi_splash_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_mark_animated</item>
+        <item name="windowSplashScreenAnimationDuration">820</item>
+        <item name="postSplashScreenTheme">@style/Theme.NaqiHalalVideoFilter</item>
+    </style>
+</resources>

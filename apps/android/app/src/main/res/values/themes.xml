@@ -6,6 +6,15 @@
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
 
+    <!-- MainActivity's launch theme. installSplashScreen() swaps it for postSplashScreenTheme before
+         the first frame. Below API 31 the compat library draws the icon itself and cannot run an
+         animated vector, so it gets the finished mark; values-v31 gives the system the animated one. -->
+    <style name="Theme.NaqiHalalVideoFilter.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/naqi_splash_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_mark</item>
+        <item name="postSplashScreenTheme">@style/Theme.NaqiHalalVideoFilter</item>
+    </style>
+
     <style name="Theme.NaqiHalalVideoFilter.Dialog" parent="Theme.NaqiHalalVideoFilter">
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:windowIsTranslucent">true</item>

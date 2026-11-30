@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="288dp"
+    android:height="288dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- The launcher mark (ic_launcher_foreground) in one colour, at 1.25x so it fills more of the
+         72-unit circle the splash keeps. The frame of splash_mark_animated, finished. -->
+    <group
+        android:pivotX="54"
+        android:pivotY="53.54"
+        android:scaleX="1.25"
+        android:scaleY="1.25">
+        <path
+            android:pathData="M67.36,57.09 A13.36,13.36 0 0 1 40.64,57.09"
+            android:strokeColor="@color/naqi_splash_mark"
+            android:strokeWidth="7.88"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M49.36,34.31 L49.36,46.97 L61.17,40.64 Z"
+            android:fillColor="@color/naqi_splash_mark"
+            android:strokeColor="@color/naqi_splash_mark"
+            android:strokeWidth="3.23"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>
