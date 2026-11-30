@@ -264,7 +264,7 @@ fun JobsScreen(
                             Spacer(Modifier.height(NaqiTokens.space3))
                             Button(
                                 onClick = onResume,
-                                shape = RoundedCornerShape(NaqiTokens.radiusButton),
+                                shape = NaqiTokens.shapeButton,
                                 modifier = Modifier.fillMaxWidth(),
                             ) { Text(stringResource(R.string.action_resume)) }
                         }
@@ -449,7 +449,7 @@ private fun SavedCard(
         Row(
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(NaqiTokens.radiusButton))
+                .clip(NaqiTokens.shapeButton)
                 .clickable(enabled = uri != null, onClickLabel = stringResource(R.string.action_open)) {
                     uri?.let { view(context, it) }
                 },
@@ -458,7 +458,7 @@ private fun SavedCard(
             Box(
                 Modifier
                     .size(width = 88.dp, height = 56.dp)
-                    .clip(RoundedCornerShape(NaqiTokens.radiusButton))
+                    .clip(NaqiTokens.shapeButton)
                     .background(cs.surfaceContainerHighest),
                 contentAlignment = Alignment.Center,
             ) {
@@ -567,7 +567,7 @@ private fun ShareTile(label: String, icon: @Composable () -> Unit, onClick: () -
     Column(
         Modifier
             .width(76.dp)
-            .clip(RoundedCornerShape(NaqiTokens.radiusButton))
+            .clip(NaqiTokens.shapeButton)
             .clickable(onClick = onClick)
             .padding(vertical = NaqiTokens.space2),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -615,7 +615,7 @@ private fun LibraryRow(
         Box(
             Modifier
                 .size(36.dp)
-                .clip(RoundedCornerShape(NaqiTokens.radiusButton))
+                .clip(NaqiTokens.shapeButton)
                 .background(cs.surfaceContainerHighest),
             contentAlignment = Alignment.Center,
         ) {
@@ -793,7 +793,7 @@ private fun BatteryCard(onAllow: () -> Unit, onLater: () -> Unit) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             TextButton(onClick = onLater) { Text(stringResource(R.string.battery_card_later)) }
             Spacer(Modifier.width(NaqiTokens.space2))
-            Button(onClick = onAllow, shape = RoundedCornerShape(NaqiTokens.radiusButton)) {
+            Button(onClick = onAllow, shape = NaqiTokens.shapeButton) {
                 Text(stringResource(R.string.battery_card_allow))
             }
         }
