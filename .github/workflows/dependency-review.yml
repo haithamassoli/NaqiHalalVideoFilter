@@ -1,0 +1,37 @@
+# Fails a pull request that adds a dependency with a known high or critical vulnerability, in the manifests
+# GitHub parses itself: npm (package.json and pnpm-lock.yaml in apps/web and web/) and the actions in
+# .github/workflows. It needs no snapshot, so it runs on every pull request and takes seconds. No path filter:
+# a list of manifests would drift from what GitHub supports.
+#
+# Gradle is not covered: only main submits a Gradle snapshot (dependency-graph.yml), so a pull request's head
+# has none and the summary may warn about that. A vulnerable Gradle dependency shows up as a Dependabot alert
+# once it reaches main.
+#
+# Adapted from PennyWise (github.com/sarim2000/pennywiseai-tracker), used with its author's permission.
+name: Dependency Review
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    name: Dependency review (npm, Actions)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
+          # Development-only packages (vite, vitest, ...) do not fail the check; they never ship.
+          fail-on-scopes: runtime, unknown
+          # Licences are a separate decision; vulnerabilities only.
+          license-check: false
+          # A fork's token cannot get pull-requests: write, so the result goes in the job summary only.
+          comment-summary-in-pr: never

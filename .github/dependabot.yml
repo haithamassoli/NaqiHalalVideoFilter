@@ -3,6 +3,10 @@
 #
 # Not covered: apps/apple's Swift package (pinned to a commit, which Dependabot cannot bump), the
 # Python in models/ and server/ (no requirements files), and the models, which are checked by SHA-256.
+#
+# Security alerts for Gradle dependencies need workflows/dependency-graph.yml: GitHub does not read the
+# version catalog, so main submits the resolved graph of both builds. workflows/dependency-review.yml fails
+# a pull request that adds a vulnerable npm package or action.
 version: 2
 
 updates:
