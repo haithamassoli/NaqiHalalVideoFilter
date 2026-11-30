@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- LeakCanary's "Leaks" launcher entry is a second MAIN/LAUNCHER activity in Naqi's package, so a
+         launch by package name (`am start -p`, device-automation tools) opens the system "Open with"
+         chooser instead of Naqi. Its notification still opens the leak list. -->
+    <bool name="leak_canary_add_launcher_icon">false</bool>
+</resources>

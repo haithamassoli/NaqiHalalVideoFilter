@@ -123,7 +123,9 @@ Releases are tagged `vX.Y.Z`; the process is in [`docs/RELEASING.md`](../../docs
   ML Kit, Media3 or yt-dlp directly, Compose stays in `ui` and the activities, and the engines (`ml`,
   `media`, `analysis`, `render`) do not import the job layer.
 - **LeakCanary** is in the debug build only, never in `release` or `benchmark`. It reports leaked
-  activities and screens in a notification; a heap dump pauses the app for a few seconds.
+  activities and screens in a notification; a heap dump pauses the app for a few seconds. Its
+  "Leaks" launcher icon is off (`app/src/debug/res/values/leakcanary.xml`), so launching the debug
+  build by package name opens Naqi, not the system's "Open with" chooser.
 - **Detekt** and **Kover** are advisory, never part of the gate. CI runs both in
   [`android-quality.yml`](../../.github/workflows/android-quality.yml) and never fails on them.
 
