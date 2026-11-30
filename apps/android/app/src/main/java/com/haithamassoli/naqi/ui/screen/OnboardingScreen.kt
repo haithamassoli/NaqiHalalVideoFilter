@@ -61,6 +61,7 @@ import com.haithamassoli.naqi.ui.NaqiBottomAction
 import com.haithamassoli.naqi.ui.NaqiCard
 import com.haithamassoli.naqi.ui.NaqiIcons
 import com.haithamassoli.naqi.ui.NaqiRowDivider
+import com.haithamassoli.naqi.ui.NoteLine
 import com.haithamassoli.naqi.ui.SelectDot
 import com.haithamassoli.naqi.ui.ToggleTile
 import com.haithamassoli.naqi.ui.theme.NaqiTokens
@@ -166,7 +167,7 @@ fun OnboardingScreen(onDone: (FilterOps) -> Unit, modifier: Modifier = Modifier)
                         }
                     }
                     Page.Ready -> TourPage(R.drawable.onboarding_ready, R.string.onb_ready_title, R.string.onb_ready_body) {
-                        TrustSeal()
+                        NoteLine(NaqiIcons.Check, stringResource(R.string.pick_reassurance))
                     }
                 }
             }
@@ -209,7 +210,7 @@ private fun LanguagePage() {
                     .padding(horizontal = NaqiTokens.space4, vertical = NaqiTokens.space4),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(name, style = MaterialTheme.typography.titleMedium, color = cs.onSurface, modifier = Modifier.weight(1f))
+                Text(name, style = MaterialTheme.typography.bodyLarge, color = cs.onSurface, modifier = Modifier.weight(1f))
                 SelectDot(current == code)
             }
         }
@@ -251,18 +252,14 @@ private fun ColumnScope.TourPage(
 private fun Feature(icon: ImageVector, text: Int) {
     val cs = MaterialTheme.colorScheme
     Row(
-        Modifier.padding(horizontal = NaqiTokens.space4, vertical = NaqiTokens.space3),
+        Modifier
+            .heightIn(min = NaqiTokens.rowMinHeight)
+            .padding(horizontal = NaqiTokens.space4, vertical = NaqiTokens.space3),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            Modifier
-                .size(42.dp)
-                .clip(NaqiTokens.shapeButton)
-                .background(cs.primary.copy(alpha = 0.16f)),
-            contentAlignment = Alignment.Center,
-        ) { Icon(icon, null, tint = cs.primary, modifier = Modifier.size(22.dp)) }
-        Spacer(Modifier.width(NaqiTokens.space3))
-        Text(stringResource(text), style = MaterialTheme.typography.titleSmall, color = cs.onSurface, modifier = Modifier.weight(1f))
+        Icon(icon, null, tint = cs.primary, modifier = Modifier.size(24.dp))
+        Spacer(Modifier.width(NaqiTokens.space4))
+        Text(stringResource(text), style = MaterialTheme.typography.bodyLarge, color = cs.onSurface, modifier = Modifier.weight(1f))
     }
 }
 
@@ -273,7 +270,7 @@ private fun Dots(count: Int, current: Int) {
         horizontalArrangement = Arrangement.spacedBy(NaqiTokens.space2, Alignment.CenterHorizontally),
     ) {
         repeat(count) { i ->
-            val width by animateDpAsState(if (i == current) 22.dp else 7.dp, NaqiTokens.expressiveSpring(), label = "dot")
+            val width by animateDpAsState(if (i == current) 22.dp else 7.dp, NaqiTokens.calmSpring(), label = "dot")
             Box(
                 Modifier
                     .size(width = width, height = 7.dp)

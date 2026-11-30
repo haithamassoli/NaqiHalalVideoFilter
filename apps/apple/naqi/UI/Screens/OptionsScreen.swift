@@ -4,6 +4,11 @@ import os
 
 /// Step 2. Every control is shown **only when the op it applies to is on** — an
 /// option that cannot affect the output would be a lie on screen.
+///
+/// Read top to bottom in the order the decisions are made: who and how to
+/// censor, how to remove music, where the copy goes, then the fine-tuning,
+/// which starts collapsed under Advanced. Collapsing hides controls, never
+/// changes them: every value under Advanced keeps the default it had.
 struct OptionsScreen: View {
     @Bindable var flow: Flow
     #if canImport(UIKit)
@@ -25,11 +30,10 @@ struct OptionsScreen: View {
     var body: some View {
         VStack(spacing: 0) {
             ScrollView {
-                VStack(alignment: .leading, spacing: Naqi.S.s5) {
-                    ProcessingModeSection(selection: $flow.ops.processingMode)
+                VStack(alignment: .leading, spacing: Naqi.S.section) {
                     if wide && flow.ops.censor && flow.ops.removeMusic {
-                        VStack(alignment: .leading, spacing: Naqi.S.s5) {
-                            HStack(alignment: .top, spacing: Naqi.S.s5) {
+                        VStack(alignment: .leading, spacing: Naqi.S.section) {
+                            HStack(alignment: .top, spacing: Naqi.S.section) {
                                 CensorSection(flow: flow)
                                 MusicSection(flow: flow)
                             }
@@ -37,14 +41,16 @@ struct OptionsScreen: View {
                             // one: it is one short card and a column of its own
                             // would leave a hole beside it on every shape.
                             DestinationSection(flow: flow, audioOnly: flow.isAudioOnly)
+                            AdvancedSection(flow: flow)
                         }
                         .frame(maxWidth: 860)
                     } else {
                         ReadableColumn {
-                            VStack(alignment: .leading, spacing: Naqi.S.s5) {
+                            VStack(alignment: .leading, spacing: Naqi.S.section) {
                                 if flow.ops.censor { CensorSection(flow: flow) }
                                 if flow.ops.removeMusic { MusicSection(flow: flow) }
                                 DestinationSection(flow: flow, audioOnly: flow.isAudioOnly)
+                                AdvancedSection(flow: flow)
                             }
                         }
                     }
@@ -52,8 +58,9 @@ struct OptionsScreen: View {
                 .frame(maxWidth: .infinity)
                 .padding(.horizontal, Naqi.S.gutter)
                 .padding(.top, Naqi.S.s4)
-                .padding(.bottom, Naqi.S.s5)
+                .padding(.bottom, Naqi.S.section)
             }
+            .defaultScrollAnchor(Self.posedAtAdvanced ? .bottom : nil)
 
             NaqiBottomAction(title: .actionStart,
                              enabled: flow.canStart,
@@ -64,7 +71,8 @@ struct OptionsScreen: View {
                     Text(.optEtaFloor(String(localized: durationText(ms: flow.estimateMs))))
                         .font(Naqi.F.bodySmall)
                         .foregroundStyle(Naqi.C.onSurfaceVariant)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .multilineTextAlignment(.center)
                 }
             }
         }
@@ -88,6 +96,16 @@ struct OptionsScreen: View {
         .sensoryFeedback(.impact, trigger: startFeedback)
     }
 
+    /// Screenshot harness: `-naqiAdvanced` opens Advanced and starts the
+    /// screen scrolled to it, so the store's strictness shot needs no scroll.
+    private static var posedAtAdvanced: Bool {
+        #if DEBUG
+        CommandLine.arguments.contains("-naqiAdvanced")
+        #else
+        false
+        #endif
+    }
+
     private func startTapped() {
         if flow.estimateMs > Eta.confirmThresholdMs {
             showLongJobConfirm = true
@@ -102,23 +120,108 @@ struct OptionsScreen: View {
     }
 }
 
-struct ProcessingModeSection: View {
+/// Processing speed as a row of a card: title, two segments, one line saying
+/// what the chosen one does. Lives under Advanced.
+struct ProcessingModeRow: View {
     @Binding var selection: FilterOps.ProcessingMode
 
     var body: some View {
         VStack(alignment: .leading, spacing: Naqi.S.s2) {
-            SectionHeader(.optPerformanceTitle)
-            Picker(String(localized: .optPerformanceTitle), selection: $selection) {
-                Text(.optPerformanceCurrent).tag(FilterOps.ProcessingMode.current)
-                Text(.optPerformanceFast).tag(FilterOps.ProcessingMode.fast)
-            }
-            .pickerStyle(.segmented)
-            .accessibilityIdentifier("processing.mode")
+            Text(.optPerformanceTitle)
+                .font(Naqi.F.titleSmall)
+                .foregroundStyle(Naqi.C.onSurface)
+            NaqiSegmented(options: [(.current, .optPerformanceCurrent), (.fast, .optPerformanceFast)],
+                          selection: $selection,
+                          label: .optPerformanceTitle,
+                          id: "processing.mode")
             Text(selection == .fast ? .optPerformanceFastDesc : .optPerformanceCurrentDesc)
                 .font(Naqi.F.bodySmall)
                 .foregroundStyle(Naqi.C.onSurfaceVariant)
                 .fixedSize(horizontal: false, vertical: true)
         }
+        .padding(.horizontal, Naqi.S.s4)
+        .padding(.vertical, Naqi.S.s3)
+    }
+}
+
+/// The fine-tuning: processing speed, and — only while censoring is on —
+/// whole-frame mode, scene strictness, blur amount and grayscale. Shared by
+/// Options and Settings. Opening or closing it never writes to `flow.ops`.
+///
+/// Collapsed only while everything it would show is at its default. A saved
+/// non-default value opens it, so a choice that changes the output is never
+/// tucked out of sight.
+struct AdvancedSection: View {
+    @Bindable var flow: Flow
+    @State private var expanded: Bool
+
+    init(flow: Flow) {
+        _flow = Bindable(flow)
+        _expanded = State(initialValue: Self.showsNonDefault(flow.ops))
+    }
+
+    /// Whether any row this section would show holds a value other than the
+    /// one a fresh `FilterOps` starts with. Rows hidden by their own rule (a
+    /// strictness with scene censoring off) do not count: opening the section
+    /// would not show them either.
+    static func showsNonDefault(_ ops: FilterOps) -> Bool {
+        let base = FilterOps()
+        if ops.processingMode != base.processingMode { return true }
+        guard ops.censor else { return false }
+        if ops.censorMode != base.censorMode { return true }
+        if ops.censorNsfw && ops.strictness != base.strictness { return true }
+        if !ops.solidColor.isSolid
+            && (ops.blurAmount != base.blurAmount || ops.grayscale != base.grayscale) { return true }
+        return false
+    }
+
+    var body: some View {
+        NaqiCard(padding: 0) {
+            DisclosureRow(title: .optSectionAdvanced,
+                          desc: expanded ? nil : .optAdvancedDesc,
+                          isExpanded: $expanded,
+                          id: "disclosure.advanced")
+            if expanded {
+                NaqiRowDivider()
+                ProcessingModeRow(selection: $flow.ops.processingMode)
+                if flow.ops.censor {
+                    NaqiRowDivider()
+                    // `regions` is off, `wholeFrame` is on.
+                    ToggleTile(icon: nil,
+                               title: .optWholeFrameTitle,
+                               desc: .optWholeFrameDesc,
+                               isOn: Binding(get: { flow.ops.censorMode == .wholeFrame },
+                                             set: { flow.ops.censorMode = $0 ? .wholeFrame : .regions }))
+                    if flow.ops.censorNsfw {
+                        NaqiRowDivider()
+                        // The hint is what VoiceOver reads *after* the value, and
+                        // says which way to drag: "Strictness, 50" alone does not.
+                        SliderRow(title: .optStrictnessTitle,
+                                  desc: .optStrictnessDesc,
+                                  hint: .optStrictnessHint,
+                                  value: $flow.ops.strictness)
+                    }
+                    if !flow.ops.solidColor.isSolid {
+                        NaqiRowDivider()
+                        SliderRow(title: .optBlurAmountTitle,
+                                  desc: .optBlurAmountDesc,
+                                  hint: .optBlurHint,
+                                  value: $flow.ops.blurAmount)
+                        NaqiRowDivider()
+                        ToggleTile(icon: nil,
+                                   title: .optGrayscaleTitle,
+                                   desc: .optGrayscaleDesc,
+                                   isOn: $flow.ops.grayscale)
+                    }
+                }
+            }
+        }
+        .animation(Naqi.spring, value: flow.ops.censorNsfw)
+        .animation(Naqi.spring, value: flow.ops.solidColor.isSolid)
+        #if DEBUG
+        // Screenshot harness: `-naqiAdvanced` poses the group open.
+        .onAppear { if CommandLine.arguments.contains("-naqiAdvanced") { expanded = true } }
+        #endif
     }
 }
 
@@ -134,7 +237,8 @@ struct ProcessingModeSection: View {
 // `audioOnly`. The other two read `flow.ops` and nothing else, so they are the
 // same view on both screens.
 
-/// Who gets censored, face or body coverage, scene gating, and censor style.
+/// Who gets censored, face or body coverage, censor style and scene gating —
+/// the common choices. Fine-tuning lives in `AdvancedSection`.
 struct CensorSection: View {
     @Bindable var flow: Flow
 
@@ -144,7 +248,8 @@ struct CensorSection: View {
             NaqiCard(padding: 0) {
                 WhoRow(flow: flow)
                 NaqiRowDivider()
-                // Both body descriptions say up front that filtering slows down.
+                // Each description says up front whether filtering slows down;
+                // the body options' shared caveat is the footer below the card.
                 ForEach([(FilterOps.CensorTarget.face, LocalizedStringResource.optFaceTitle, LocalizedStringResource.optFaceDesc),
                          (.body, .optPersonTitle, .optPersonDesc),
                          (.bodyPrecise, .optBodyPreciseTitle, .optBodyPreciseDesc)], id: \.0) { target, title, desc in
@@ -155,42 +260,22 @@ struct CensorSection: View {
                     }
                     NaqiRowDivider()
                 }
-                // `regions` is off, `wholeFrame` is on.
-                ToggleTile(icon: nil,
-                           title: .optWholeFrameTitle,
-                           desc: .optWholeFrameDesc,
-                           isOn: Binding(get: { flow.ops.censorMode == .wholeFrame },
-                                         set: { flow.ops.censorMode = $0 ? .wholeFrame : .regions }))
+                CensorStyleRow(flow: flow)
                 NaqiRowDivider()
                 ToggleTile(icon: nil,
                            title: .optNsfwTitle,
                            desc: .optNsfwDesc,
                            isOn: $flow.ops.censorNsfw)
-                if flow.ops.censorNsfw {
-                    NaqiRowDivider()
-                    // The hint is what VoiceOver reads *after* the value, and
-                    // says which way to drag: "Strictness, 50" alone does not.
-                    SliderRow(title: .optStrictnessTitle,
-                              desc: .optStrictnessDesc,
-                              hint: .optStrictnessHint,
-                              value: $flow.ops.strictness)
-                }
-                NaqiRowDivider()
-                CensorStyleRow(flow: flow)
-                if !flow.ops.solidColor.isSolid {
-                    NaqiRowDivider()
-                    SliderRow(title: .optBlurAmountTitle,
-                              desc: .optBlurAmountDesc,
-                              hint: .optBlurHint,
-                              value: $flow.ops.blurAmount)
-                    NaqiRowDivider()
-                    ToggleTile(icon: nil,
-                               title: .optGrayscaleTitle,
-                               desc: .optGrayscaleDesc,
-                               isOn: $flow.ops.grayscale)
-                }
+            }
+            // Said once, under the group, rather than at the end of two long
+            // row descriptions: what happens to people the body model cannot
+            // resolve. It is the "unsure, so censor" rule, so it stays visible.
+            if flow.ops.censorTarget != .face {
+                SectionFooter(.optBodyFooter)
+                    .transition(.opacity)
             }
         }
+        .animation(Naqi.spring, value: flow.ops.censorTarget)
     }
 
 }
@@ -206,43 +291,17 @@ struct WhoRow: View {
             Text(.optWhoTitle)
                 .font(Naqi.F.titleSmall)
                 .foregroundStyle(Naqi.C.onSurface)
-            Text(.optWhoDesc)
-                .font(Naqi.F.bodySmall)
-                .foregroundStyle(Naqi.C.onSurfaceVariant)
-                .fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: 0) {
-                ForEach(FilterOps.Who.userSelectable, id: \.self) { who in
-                    let selected = flow.ops.who == who
-                    Button {
-                        withAnimation(Naqi.spring) { flow.ops.who = who }
-                    } label: {
-                        Text(who.label)
-                            .font(Naqi.F.titleSmall)
-                            .foregroundStyle(selected ? Naqi.C.onPrimary : Naqi.C.onSurfaceVariant)
-                            // 44 and not 36: the segments were below the
-                            // minimum tap target at the *default* text size,
-                            // not only at accessibility ones. A flat floor
-                            // rather than a `@ScaledMetric` because the label
-                            // inside grows the capsule past it on its own —
-                            // this only has to stop it shrinking below.
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                            .background(selected ? Naqi.C.primary : .clear, in: .capsule)
-                            .contentShape(.capsule)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
-                }
-            }
-            .padding(3)
-            .background(Naqi.C.surfaceContainerHighest, in: .capsule)
+            NaqiSegmented(options: FilterOps.Who.userSelectable.map { ($0, $0.label) },
+                          selection: $flow.ops.who,
+                          label: .optWhoTitle)
         }
         .padding(.horizontal, Naqi.S.s4)
         .padding(.vertical, Naqi.S.s3)
     }
 }
 
-/// Blur or one of five fixed opaque fills. Picking a swatch also picks Solid,
-/// so the common path takes one tap and the stored colour carries both choices.
+/// Blur or one of five fixed opaque fills. The stored colour carries both
+/// choices: `.blur`, or the swatch that Solid paints with.
 struct CensorStyleRow: View {
     @Bindable var flow: Flow
 
@@ -251,20 +310,16 @@ struct CensorStyleRow: View {
             Text(.optCensorStyleTitle)
                 .font(Naqi.F.titleSmall)
                 .foregroundStyle(Naqi.C.onSurface)
-            Text(.optCensorStyleDesc)
-                .font(Naqi.F.bodySmall)
-                .foregroundStyle(Naqi.C.onSurfaceVariant)
-                .fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: 0) {
-                styleButton(.optStyleBlur, selected: !flow.ops.solidColor.isSolid) {
-                    flow.ops.solidColor = .blur
-                }
-                styleButton(.optStyleSolid, selected: flow.ops.solidColor.isSolid) {
-                    if !flow.ops.solidColor.isSolid { flow.ops.solidColor = .black }
-                }
-            }
-            .padding(3)
-            .background(Naqi.C.surfaceContainerHighest, in: .capsule)
+            NaqiSegmented(options: [(false, .optStyleBlur), (true, .optStyleSolid)],
+                          selection: Binding(
+                              get: { flow.ops.solidColor.isSolid },
+                              // Picking Solid lands on black; picking it again
+                              // keeps whichever swatch was already chosen.
+                              set: { solid in
+                                  if !solid { flow.ops.solidColor = .blur }
+                                  else if !flow.ops.solidColor.isSolid { flow.ops.solidColor = .black }
+                              }),
+                          label: .optCensorStyleTitle)
 
             if flow.ops.solidColor.isSolid {
                 HStack(spacing: Naqi.S.s3) {
@@ -276,23 +331,6 @@ struct CensorStyleRow: View {
         }
         .padding(.horizontal, Naqi.S.s4)
         .padding(.vertical, Naqi.S.s3)
-    }
-
-    private func styleButton(_ title: LocalizedStringResource,
-                             selected: Bool,
-                             action: @escaping () -> Void) -> some View {
-        Button {
-            withAnimation(Naqi.spring) { action() }
-        } label: {
-            Text(title)
-                .font(Naqi.F.titleSmall)
-                .foregroundStyle(selected ? Naqi.C.onPrimary : Naqi.C.onSurfaceVariant)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .background(selected ? Naqi.C.primary : .clear, in: .capsule)
-                .contentShape(.capsule)
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
     }
 
     private func swatch(_ color: FilterOps.SolidColor) -> some View {
@@ -400,20 +438,10 @@ struct DestinationSection: View {
                 }
             }
             if folderFailed {
-                Text(.errImportFailed)
-                    .font(Naqi.F.bodySmall)
-                    .foregroundStyle(Naqi.C.error)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, Naqi.S.s2)
-                    .padding(.horizontal, Naqi.S.s1)
+                SectionFooter(.errImportFailed, color: Naqi.C.error)
             }
             if audioOnly {
-                Text(.optDestAudioOnly)
-                    .font(Naqi.F.bodySmall)
-                    .foregroundStyle(Naqi.C.onSurfaceVariant)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, Naqi.S.s2)
-                    .padding(.horizontal, Naqi.S.s1)
+                SectionFooter(.optDestAudioOnly)
             }
         }
         .fileImporter(isPresented: $showFolderPicker, allowedContentTypes: [.folder]) { result in

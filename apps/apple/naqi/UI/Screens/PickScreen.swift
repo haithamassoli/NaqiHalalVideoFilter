@@ -3,7 +3,8 @@ import SwiftUI
 import UniformTypeIdentifiers
 import os
 
-/// Step 1. One video, one pair of operations, one promise.
+/// Step 1. One video, one pair of operations, one promise — in that order, top
+/// to bottom, with Continue pinned under them and the promise under Continue.
 struct PickScreen: View {
     @Bindable var flow: Flow
     #if canImport(UIKit)
@@ -23,11 +24,11 @@ struct PickScreen: View {
     @State private var linkError = false
     @State private var linkToDownload: String?
 
-    /// Tied to the card's own title, the way `ToggleTile`'s tile is: a 52 pt
-    /// square left at 52 pt beside a 50 pt filename reads as a bullet rather
-    /// than as an icon, and the row has no fixed height to fight.
-    @ScaledMetric(relativeTo: .body) private var tile: CGFloat = 52
-    @ScaledMetric(relativeTo: .body) private var glyph: CGFloat = 26
+    /// Tied to the target's own title so the glyph grows with the text: the
+    /// big empty-state glyph and the small one in the picked row.
+    @ScaledMetric(relativeTo: .body) private var bigGlyph: CGFloat = 36
+    @ScaledMetric(relativeTo: .body) private var glyph: CGFloat = 22
+    @ScaledMetric(relativeTo: .body) private var targetHeight: CGFloat = 168
 
     /// A second column on iPad regular width and in every Mac window.
     private var wide: Bool {
@@ -49,24 +50,21 @@ struct PickScreen: View {
                     .frame(maxWidth: 860)
                     .frame(maxWidth: .infinity)
                     .padding(.horizontal, Naqi.S.gutter)
-                    .padding(.top, Naqi.S.s5)
-                    .padding(.bottom, Naqi.S.s5)
+                    .padding(.top, Naqi.S.section)
+                    .padding(.bottom, Naqi.S.section)
                 } else {
-                    ReadableColumn {
-                        VStack(spacing: 0) {
-                            TrustSeal().padding(.bottom, Naqi.S.s5)
-                            controls
-                        }
-                    }
-                    .padding(.horizontal, Naqi.S.gutter)
-                    .padding(.top, Naqi.S.s2)
-                    .padding(.bottom, Naqi.S.s5)
+                    ReadableColumn { controls }
+                        .padding(.horizontal, Naqi.S.gutter)
+                        .padding(.top, Naqi.S.s4)
+                        .padding(.bottom, Naqi.S.section)
                 }
             }
             NaqiBottomAction(title: .actionContinue,
                              enabled: flow.canContinue,
                              action: { flow.path = [.options] }) {
-                NoteLine(icon: .check, text: .pickReassurance)
+                // The one reassurance line: on-device, private, original kept.
+                NoteLine(icon: .shield, text: .pickReassurance)
+                    .accessibilityIdentifier("seal.trust")
             }
         }
         .background(Naqi.C.background)
@@ -172,12 +170,9 @@ struct PickScreen: View {
     // MARK: - Panels
 
     private var brandPanel: some View {
-        VStack(spacing: Naqi.S.s2) {
-            Wordmark()
-            TrustSeal().padding(.top, Naqi.S.s4)
-        }
-        .multilineTextAlignment(.center)
-        .frame(maxWidth: .infinity)
+        Wordmark()
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
     }
 
     private var controls: some View {
@@ -187,21 +182,12 @@ struct PickScreen: View {
             // answered before picking something else buries it.
             if let job = flow.resumableJobs.first {
                 resumeCard(job)
-                Spacer().frame(height: Naqi.S.s5)
+                Spacer().frame(height: Naqi.S.section)
             }
 
             pickCard
-            if LinkPaste.isOffered {
-                linkField
-                    .padding(.top, Naqi.S.s3)
-            }
             if importFailed {
-                Text(.errImportFailed)
-                    .font(Naqi.F.bodySmall)
-                    .foregroundStyle(Naqi.C.error)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, Naqi.S.s2)
-                    .padding(.horizontal, Naqi.S.s1)
+                SectionFooter(.errImportFailed, color: Naqi.C.error)
             }
             #if os(macOS)
             // Drag-and-drop is the Mac way in; the card accepts a drop on every
@@ -209,7 +195,11 @@ struct PickScreen: View {
             NoteLine(icon: .video, text: .pickDropHint)
                 .padding(.top, Naqi.S.s2)
             #endif
-            Spacer().frame(height: Naqi.S.s5)
+            if LinkPaste.isOffered {
+                linkField
+                    .padding(.top, Naqi.S.s3)
+            }
+            Spacer().frame(height: Naqi.S.section)
 
             SectionHeader(.pickEyebrowChoose)
             OperationCard(flow: flow, audioOnly: flow.isAudioOnly)
@@ -252,14 +242,15 @@ struct PickScreen: View {
                         .font(Naqi.F.labelLarge)
                         .frame(maxWidth: .infinity, minHeight: 48)
                 }
-                .buttonStyle(NaqiOutlineButtonStyle())
+                .buttonStyle(NaqiSecondaryButtonStyle())
             }
             .padding(.top, Naqi.S.s4)
         }
     }
 
-    /// A wide, unmistakable target that also reports what is picked. Every
-    /// colour springs on the `picked` flag.
+    /// Empty: one large, unmistakable "Choose a video" target. Picked: a
+    /// compact row with the file's name and a Change affordance. Both are the
+    /// same button, and both accept a drop.
     private var pickCard: some View {
         let picked = flow.source != nil
         return Button {
@@ -269,46 +260,13 @@ struct PickScreen: View {
             showSourceChoice = true
             #endif
         } label: {
-            HStack(spacing: 0) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: Naqi.R.button)
-                        .fill(picked ? Naqi.C.primary : Naqi.C.surfaceContainerHighest)
-                    NaqiIcon(picked ? .check : .video)
-                        .fill(picked ? Naqi.C.onPrimary : Naqi.C.onSurfaceVariant)
-                        .frame(width: glyph, height: glyph)
-                        .accessibilityHidden(true)
-                }
-                .frame(width: tile, height: tile)
-                .padding(.trailing, Naqi.S.s4)
-
-                VStack(alignment: .leading, spacing: 2) {
-                    // The filename falls back to a *selected* label, not the
-                    // unpicked one: a provider may not expose a display name
-                    // and the video is still picked.
-                    Group {
-                        if let name = flow.source?.name {
-                            Text(name)
-                        } else {
-                            Text(picked ? .pickVideoSelected : .pickVideoNone)
-                        }
-                    }
-                    .font(Naqi.F.titleMedium)
-                    .foregroundStyle(Naqi.C.onSurface)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-
-                    Text(picked ? .pickVideoChange : .pickVideoFormats)
-                        .font(Naqi.F.bodySmall)
-                        .foregroundStyle(Naqi.C.onSurfaceVariant)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
+            Group {
+                if picked { pickedRow } else { emptyTarget }
             }
-            .padding(Naqi.S.s4)
-            .background(picked ? Naqi.C.primary.opacity(0.08) : Naqi.C.surfaceContainer,
-                        in: .rect(cornerRadius: Naqi.R.card))
-            .overlay(RoundedRectangle(cornerRadius: Naqi.R.card)
-                .strokeBorder(isDropTargeted ? Naqi.C.primary
-                              : (picked ? Naqi.C.primary : Naqi.C.outlineVariant),
+            .frame(maxWidth: .infinity)
+            .naqiCard()
+            .overlay(RoundedRectangle(cornerRadius: Naqi.R.card, style: .continuous)
+                .strokeBorder(isDropTargeted ? Naqi.C.primary : .clear,
                               lineWidth: Naqi.Border.emphasis))
             .contentShape(.rect)
         }
@@ -335,6 +293,54 @@ struct PickScreen: View {
         } isTargeted: { isDropTargeted = $0 }
     }
 
+    private var emptyTarget: some View {
+        VStack(spacing: Naqi.S.s2) {
+            NaqiIcon(.video)
+                .fill(Naqi.C.primary)
+                .frame(width: bigGlyph, height: bigGlyph)
+                .accessibilityHidden(true)
+                .padding(.bottom, Naqi.S.s1)
+            Text(.pickVideoChoose)
+                .font(Naqi.F.titleMedium)
+                .foregroundStyle(Naqi.C.onSurface)
+            Text(.pickVideoFormats)
+                .font(Naqi.F.bodySmall)
+                .foregroundStyle(Naqi.C.onSurfaceVariant)
+        }
+        .multilineTextAlignment(.center)
+        .padding(Naqi.S.section)
+        .frame(maxWidth: .infinity, minHeight: targetHeight)
+    }
+
+    private var pickedRow: some View {
+        HStack(spacing: Naqi.S.s3) {
+            NaqiIcon(.video)
+                .fill(Naqi.C.primary)
+                .frame(width: glyph, height: glyph)
+                .accessibilityHidden(true)
+            // The filename falls back to a *selected* label, not the unpicked
+            // one: a provider may not expose a display name and the video is
+            // still picked.
+            Group {
+                if let name = flow.source?.name {
+                    Text(name)
+                } else {
+                    Text(.pickVideoSelected)
+                }
+            }
+            .font(Naqi.F.titleSmall)
+            .foregroundStyle(Naqi.C.onSurface)
+            .lineLimit(1)
+            .truncationMode(.middle)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Text(.pickVideoChangeAction)
+                .font(Naqi.F.labelLarge)
+                .foregroundStyle(Naqi.C.primary)
+        }
+        .padding(.horizontal, Naqi.S.s4)
+        .frame(maxWidth: .infinity, minHeight: 56)
+    }
+
     /// The other half of the source decision: one field, one action. The
     /// placeholder carries the "or", so the field needs no section label.
     private var linkField: some View {
@@ -356,22 +362,23 @@ struct PickScreen: View {
                     Image(systemName: "arrow.down.circle")
                         .font(.title3)
                         .foregroundStyle(link.isEmpty ? Naqi.C.onSurfaceVariant : Naqi.C.primary)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(.rect)
                 }
                 .disabled(link.isEmpty)
                 .accessibilityLabel(Text(.pickLinkAction))
                 .accessibilityIdentifier("action.pasteLink")
             }
             .padding(.horizontal, Naqi.S.s4)
-            .padding(.vertical, Naqi.S.s3)
-            .background(Naqi.C.surfaceContainer, in: .rect(cornerRadius: Naqi.R.button))
-            .overlay(RoundedRectangle(cornerRadius: Naqi.R.button)
-                .strokeBorder(linkError ? Naqi.C.error : Naqi.C.outlineVariant,
-                              lineWidth: Naqi.Border.hairline))
+            .frame(minHeight: 48)
+            .naqiCard()
+            // A border only to say something is wrong: the field is otherwise
+            // the same flat surface as every other group.
+            .overlay(RoundedRectangle(cornerRadius: Naqi.R.card, style: .continuous)
+                .strokeBorder(linkError ? Naqi.C.error : .clear, lineWidth: Naqi.Border.hairline))
             if linkError {
-                Text(.shareNoUrl)
-                    .font(Naqi.F.bodySmall)
-                    .foregroundStyle(Naqi.C.error)
-                    .padding(.horizontal, Naqi.S.s1)
+                SectionFooter(.shareNoUrl, color: Naqi.C.error)
+                    .padding(.top, -Naqi.S.s1)
             }
         }
         .onChange(of: link) { linkError = false }

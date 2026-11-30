@@ -326,7 +326,8 @@ fun ShareSheet(
 
             if (showAdvanced) {
                 Spacer(Modifier.height(NaqiTokens.space3))
-                FilterOptions(effectiveOps) { updated ->
+                // Already behind this sheet's own disclosure, so no second "Advanced" inside it.
+                FilterOptions(effectiveOps, collapseAdvanced = false) { updated ->
                     if (updated.censorFaces) lastWho = updated.censorWho
                     // Audio-only temporarily disables picture filters; changing an audio option must
                     // not erase the face choice that should return when video quality is selected.
@@ -359,7 +360,7 @@ fun ShareSheet(
                     // A local file with no filters selected has nothing to do — the file already exists.
                     // A link with no filters is still a download, so it stays enabled.
                     enabled = spaceError == 0 && !clipPending && (isLink || effectiveOps.any),
-                    shape = NaqiTokens.shapeButton,
+                    shape = NaqiTokens.shapeCard,
                     modifier = Modifier
                         .weight(1f)
                         .height(52.dp),

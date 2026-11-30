@@ -182,7 +182,7 @@ private struct YtDlpCard: View {
                     .font(Naqi.F.labelLarge)
                     .frame(maxWidth: .infinity, minHeight: 44)
             }
-            .buttonStyle(NaqiOutlineButtonStyle())
+            .buttonStyle(NaqiSecondaryButtonStyle())
             .disabled(busy)
             .padding(.top, Naqi.S.s3)
             if let status {

@@ -32,7 +32,12 @@ enum Naqi {
 
         static let error = dyn(0xBA1A1A, 0xFFB4AB)
 
-        static let background = dyn(0xF5F7F3, 0x0C1512)
+        /// The grouped-list page colour. One step darker than `surface` in
+        /// light mode and one step lighter in dark, so a card reads as a group
+        /// without needing a border or a shadow.
+        static let background = dyn(0xF1F4F0, 0x0C1512)
+        /// Every card and grouped list sits on this one colour.
+        static let surface = dyn(0xFFFFFF, 0x17221E)
         static let onSurface = dyn(0x10201C, 0xDEE8E2)
         static let onSurfaceVariant = dyn(0x3F4A45, 0xBEC9C2)
 
@@ -77,8 +82,10 @@ enum Naqi {
         static let bodySmall = Font.custom("thmanyahsans-Regular", size: 13, relativeTo: .footnote)
         /// labelLarge 14 — primary button label.
         static let labelLarge = Font.custom("thmanyahsans-Bold", size: 15, relativeTo: .subheadline)
-        /// labelMedium 12 — trust-seal text, slider value pill.
+        /// labelMedium 12 — trust-seal text, share-tile labels.
         static let labelMedium = Font.custom("thmanyahsans-Medium", size: 12, relativeTo: .caption)
+        /// Section header above a grouped list: small, muted, one style everywhere.
+        static let section = Font.custom("thmanyahsans-Medium", size: 13, relativeTo: .footnote)
 
         /// SwiftUI has no OpenType-feature API, so `salt` goes in through CoreText.
         // ponytail: Dynamic Type is read once at launch (body-relative), so a text-size
@@ -98,7 +105,7 @@ enum Naqi {
         static let labelTracking: CGFloat = 0.8
     }
 
-    // MARK: Spacing — base unit 4
+    // MARK: Spacing — an 8 pt grid (4 for hairline nudges only)
 
     enum S {
         static let s1: CGFloat = 4
@@ -108,18 +115,20 @@ enum Naqi {
         static let s5: CGFloat = 24
         static let s6: CGFloat = 32
         /// Screen-edge padding.
-        static let gutter: CGFloat = 20
+        static let gutter: CGFloat = 16
+        /// Between two sections of one screen.
+        static let section: CGFloat = 24
     }
 
-    /// Two radii, because the app draws two things: cards and buttons. The
-    /// other four rungs of the Material shape scale were never asked for.
+    /// Two radii, because the app draws two things: grouped cards and buttons.
     enum R {
-        static let card: CGFloat = 24
-        static let button: CGFloat = 20
+        static let card: CGFloat = 16
+        static let button: CGFloat = 14
     }
 
-    /// Depth is a `surfaceContainer` fill plus a 1 pt `outlineVariant` border —
-    /// never a shadow. The pick card and the select dot use a heavier 1.5 pt.
+    /// Depth is a `surface` fill on the `background` page — never a border
+    /// and never a shadow. Strokes are for state only: a field in error, and
+    /// the heavier 1.5 pt drop-target highlight on Pick.
     enum Border {
         static let hairline: CGFloat = 1
         static let emphasis: CGFloat = 1.5
@@ -226,13 +235,9 @@ extension NSColor {
 // MARK: - Shared component styling
 
 extension View {
-    /// The app's card treatment: container fill, 24 pt corners, hairline border.
+    /// The app's card treatment: one flat surface, 16 pt continuous corners,
+    /// no border — the grouped-list look.
     func naqiCard() -> some View {
-        self
-            .background(Naqi.C.surfaceContainer, in: .rect(cornerRadius: Naqi.R.card))
-            .overlay(
-                RoundedRectangle(cornerRadius: Naqi.R.card)
-                    .strokeBorder(Naqi.C.outlineVariant, lineWidth: Naqi.Border.hairline)
-            )
+        self.background(Naqi.C.surface, in: .rect(cornerRadius: Naqi.R.card, style: .continuous))
     }
 }

@@ -59,8 +59,10 @@ struct DownloadSheet: View {
                         clipCard
                             .padding(.top, Naqi.S.s3)
                     }
-                    ProcessingModeSection(selection: $ops.processingMode)
-                        .padding(.top, Naqi.S.s5)
+                    NaqiCard(padding: 0) {
+                        ProcessingModeRow(selection: $ops.processingMode)
+                    }
+                    .padding(.top, Naqi.S.s5)
                     SectionHeader(.shareEyebrowFilters)
                         .padding(.top, Naqi.S.s5)
                     filters

@@ -12,9 +12,9 @@
 #     com.apple.CoreSimulator.SimRuntime.iOS-26-5
 # 1284x2778 is accepted for both the 6.5" and 6.7" slots.
 #
-# ponytail: screens 2 and 3 are the same capture under two captions, which is
-# what the listing asks for — a real strictness shot needs a scroll, and a
-# scroll needs XCUITest driving the run.
+# Screens 2 and 3 are both Options. 3-strictness adds the DEBUG-only
+# -naqiAdvanced, which opens the Advanced group and starts the screen scrolled
+# to it, so the strictness slider is on glass without a scroll.
 set -e
 SET=${1:?usage: capture-screenshots.sh <6.9|6.5|13> <simulator name>}
 DEV=${2:?usage: capture-screenshots.sh <6.9|6.5|13> <simulator name>}
@@ -38,17 +38,15 @@ xcrun simctl status_bar "$DEV" override --time 9:41 --batteryState charged \
 
 mkdir -p "$OUT"
 for lang in en ar; do
-  # 3-strictness is deliberately the same screen as 2-options; see above.
+  # 3-strictness is Options again, posed with Advanced open; see above.
   for pair in 1-pick:pick 2-options:options 3-strictness:options \
               4-progress:progress 5-done:done 6-about:about; do
     stem=${pair%%:*}
+    set -- -naqi.onboarded YES -naqiScreen "${pair#*:}"
+    if [ "$stem" = 3-strictness ]; then set -- "$@" -naqiAdvanced; fi
+    if [ "$lang" = ar ]; then set -- "$@" -AppleLanguages "(ar)" -AppleLocale ar_SA; fi
     xcrun simctl terminate "$DEV" $BUNDLE 2>/dev/null || true
-    if [ "$lang" = ar ]; then
-      xcrun simctl launch "$DEV" $BUNDLE -naqi.onboarded YES -naqiScreen "${pair#*:}" \
-        -AppleLanguages "(ar)" -AppleLocale ar_SA >/dev/null
-    else
-      xcrun simctl launch "$DEV" $BUNDLE -naqi.onboarded YES -naqiScreen "${pair#*:}" >/dev/null
-    fi
+    xcrun simctl launch "$DEV" $BUNDLE "$@" >/dev/null
     sleep 4   # SwiftUI settles; a shot taken sooner catches the launch fade
     xcrun simctl io "$DEV" screenshot "$OUT/$stem-$lang.png" 2>/dev/null
     echo "  $stem-$lang.png  $(sips -g pixelWidth -g pixelHeight "$OUT/$stem-$lang.png" |

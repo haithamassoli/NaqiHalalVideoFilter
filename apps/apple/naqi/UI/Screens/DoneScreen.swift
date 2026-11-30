@@ -213,7 +213,7 @@ struct DoneScreen: View {
                     .font(Naqi.F.labelLarge)
                     .frame(maxWidth: .infinity, minHeight: 48)
             }
-            .buttonStyle(NaqiOutlineButtonStyle())
+            .buttonStyle(NaqiSecondaryButtonStyle())
             .padding(.top, Naqi.S.s3)
             .accessibilityIdentifier("action.deleteCopy")
         }

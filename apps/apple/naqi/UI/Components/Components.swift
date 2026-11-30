@@ -7,8 +7,8 @@ import SwiftUI
 
 // MARK: - Card
 
-/// Container fill, 24 pt corners, hairline border. Depth in Naqi is never a
-/// shadow — Android has no elevation tokens at all (spec §6.4).
+/// One flat surface, 16 pt continuous corners, no border and no shadow — the
+/// grouped-list look. Rows inside are separated by `NaqiRowDivider`.
 struct NaqiCard<Content: View>: View {
     var padding: CGFloat = Naqi.S.s4
     @ViewBuilder var content: Content
@@ -21,31 +21,35 @@ struct NaqiCard<Content: View>: View {
     }
 }
 
-/// A 1 px rule inset 16 pt on both sides — inset so it reads as a grouping, not
-/// a cut.
+/// A hairline between two rows of a card, inset on the leading side only so
+/// it lines up with the row text — the iOS grouped-list separator.
 struct NaqiRowDivider: View {
+    @Environment(\.displayScale) private var scale
+
     var body: some View {
         Rectangle()
             .fill(Naqi.C.outlineVariant.opacity(Naqi.Border.dividerOpacity))
-            .frame(height: 1)
-            .padding(.horizontal, Naqi.S.s4)
+            .frame(height: 1 / scale)
+            .padding(.leading, Naqi.S.s4)
     }
 }
 
-/// `titleMedium` eyebrow above a card.
+/// The small, muted label above a card. One style on every screen, aligned
+/// with the row text inside the card below it.
 struct SectionHeader<Trailing: View>: View {
     let title: LocalizedStringResource
     @ViewBuilder var trailing: Trailing
 
     var body: some View {
-        HStack(spacing: Naqi.S.s2) {
+        HStack(alignment: .firstTextBaseline, spacing: Naqi.S.s2) {
             Text(title)
-                .font(Naqi.F.titleMedium)
+                .font(Naqi.F.section)
                 .foregroundStyle(Naqi.C.onSurfaceVariant)
+                .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 0)
             trailing
         }
-        .padding(.leading, Naqi.S.s1)
+        .padding(.horizontal, Naqi.S.s4)
         .padding(.bottom, Naqi.S.s2)
     }
 }
@@ -56,9 +60,31 @@ extension SectionHeader where Trailing == EmptyView {
     }
 }
 
+/// The caption under a card: what the group above it means, in one place
+/// instead of repeated on every row.
+struct SectionFooter: View {
+    let text: LocalizedStringResource
+    var color: Color = Naqi.C.onSurfaceVariant
+
+    init(_ text: LocalizedStringResource, color: Color = Naqi.C.onSurfaceVariant) {
+        self.text = text
+        self.color = color
+    }
+
+    var body: some View {
+        Text(text)
+            .font(Naqi.F.bodySmall)
+            .foregroundStyle(color)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, Naqi.S.s4)
+            .padding(.top, Naqi.S.s2)
+    }
+}
+
 // MARK: - Trust seal
 
-/// The centred capsule at the very top of step 1. The "·" is drawn here and
+/// The centred capsule on the onboarding welcome page. The "·" is drawn here and
 /// baked into neither string — the two halves are separate resources so each
 /// translates on its own.
 struct TrustSeal: View {
@@ -73,8 +99,7 @@ struct TrustSeal: View {
         .foregroundStyle(Naqi.C.primary)
         .padding(.horizontal, Naqi.S.s4)
         .padding(.vertical, Naqi.S.s2)
-        .background(Naqi.C.primary.opacity(0.08), in: .capsule)
-        .overlay(Capsule().strokeBorder(Naqi.C.primary.opacity(0.22), lineWidth: Naqi.Border.hairline))
+        .background(Naqi.C.primary.opacity(0.10), in: .capsule)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("seal.trust")
     }
@@ -117,10 +142,8 @@ struct ToggleTile: View {
     var id: String?
     @Binding var isOn: Bool
 
-    /// Tied to the title's own text style: a 42 pt square left at 42 pt beside
-    /// a 50 pt title reads as a bullet, not as an icon. The row itself has no
-    /// fixed height, so it just grows.
-    @ScaledMetric(relativeTo: .subheadline) private var tile: CGFloat = 42
+    /// Tied to the title's own text style, so the glyph grows with the title
+    /// beside it. The row itself has no fixed height, so it just grows.
     @ScaledMetric(relativeTo: .subheadline) private var glyph: CGFloat = 22
 
     var body: some View {
@@ -128,17 +151,14 @@ struct ToggleTile: View {
             withAnimation(Naqi.spring) { isOn.toggle() }
         } label: {
             HStack(spacing: 0) {
+                // A quiet glyph, no tinted bubble: jade when the row is on,
+                // muted when it is off, so the state reads at a glance.
                 if let icon {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: Naqi.R.button)
-                            .fill(isOn ? Naqi.C.primary.opacity(0.16) : Naqi.C.surfaceContainerHighest)
-                        NaqiIcon(icon)
-                            .fill(isOn ? Naqi.C.primary : Naqi.C.onSurfaceVariant)
-                            .frame(width: glyph, height: glyph)
-                            .accessibilityHidden(true)
-                    }
-                    .frame(width: tile, height: tile)
-                    .padding(.trailing, Naqi.S.s3)
+                    NaqiIcon(icon)
+                        .fill(isOn ? Naqi.C.primary : Naqi.C.onSurfaceVariant)
+                        .frame(width: glyph, height: glyph)
+                        .accessibilityHidden(true)
+                        .padding(.trailing, Naqi.S.s3)
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
@@ -148,6 +168,7 @@ struct ToggleTile: View {
                         Text(desc)
                             .font(Naqi.F.bodySmall)
                             .foregroundStyle(Naqi.C.onSurfaceVariant)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -162,6 +183,7 @@ struct ToggleTile: View {
             }
             .padding(.horizontal, Naqi.S.s4)
             .padding(.vertical, Naqi.S.s3)
+            .frame(minHeight: 52)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
@@ -175,36 +197,28 @@ struct ToggleTile: View {
     }
 }
 
-/// 24 pt circle: filled with a check when selected, an outline ring when not.
-/// Both the scale and the colours are spring-animated.
+/// The selection mark of a pick-one row: a jade check when selected, nothing
+/// when not — the iOS grouped-list convention. The slot keeps its width either
+/// way, so the row text never shifts when the choice moves.
 struct SelectDot: View {
     let isSelected: Bool
 
-    /// Scaled with the row title beside it — and it is also the row's hit
-    /// target, which must not stay a 24 pt dot for someone who needs 50 pt text.
-    @ScaledMetric(relativeTo: .subheadline) private var dot: CGFloat = 24
-    @ScaledMetric(relativeTo: .subheadline) private var check: CGFloat = 15
+    /// Scaled with the row title beside it.
+    @ScaledMetric(relativeTo: .subheadline) private var check: CGFloat = 17
 
     var body: some View {
-        ZStack {
-            Circle()
-                .fill(isSelected ? Naqi.C.primary : .clear)
-                .overlay(Circle().strokeBorder(isSelected ? .clear : Naqi.C.outline,
-                                               lineWidth: Naqi.Border.emphasis))
-            if isSelected {
-                NaqiIcon(.check)
-                    .fill(Naqi.C.onPrimary)
-                    .frame(width: check, height: check)
-                    .accessibilityHidden(true)
-            }
-        }
-        .frame(width: dot, height: dot)
-        .scaleEffect(isSelected ? 1.0 : 0.85)
-        .animation(Naqi.spring, value: isSelected)
+        NaqiIcon(.check)
+            .fill(Naqi.C.primary)
+            .frame(width: check, height: check)
+            .opacity(isSelected ? 1 : 0)
+            .scaleEffect(isSelected ? 1.0 : 0.6)
+            .frame(width: 24)
+            .animation(Naqi.spring, value: isSelected)
+            .accessibilityHidden(true)
     }
 }
 
-/// A pick-one row: title over description, `SelectDot` at the trailing edge.
+/// A pick-one row: title over description, a check at the trailing edge.
 struct SelectRow: View {
     let title: LocalizedStringResource
     var desc: LocalizedStringResource?
@@ -223,6 +237,7 @@ struct SelectRow: View {
                         Text(desc)
                             .font(Naqi.F.bodySmall)
                             .foregroundStyle(Naqi.C.onSurfaceVariant)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -230,6 +245,7 @@ struct SelectRow: View {
             }
             .padding(.horizontal, Naqi.S.s4)
             .padding(.vertical, Naqi.S.s3)
+            .frame(minHeight: 52)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
@@ -248,7 +264,7 @@ func clampedSliderValue(_ raw: Double) -> Int {
     return Int(min(100, max(0, raw)).rounded())
 }
 
-/// Title + a value pill, a description, then a 0…100 slider that rounds to Int.
+/// Title and its value, a description, then a 0…100 slider that rounds to Int.
 struct SliderRow: View {
     let title: LocalizedStringResource
     let desc: LocalizedStringResource
@@ -271,13 +287,9 @@ struct SliderRow: View {
                     .foregroundStyle(Naqi.C.onSurface)
                 Spacer(minLength: 0)
                 Text(.optSliderValue(Int32(value)))
-                    .font(Naqi.F.labelMedium)
-                    .tracking(Naqi.F.labelTracking)
+                    .font(Naqi.F.titleSmall)
                     .monospacedDigit()
-                    .foregroundStyle(Naqi.C.primary)
-                    .padding(.horizontal, Naqi.S.s3)
-                    .padding(.vertical, 2)
-                    .background(Naqi.C.primary.opacity(0.12), in: .capsule)
+                    .foregroundStyle(Naqi.C.onSurfaceVariant)
             }
             Text(desc)
                 .font(Naqi.F.bodySmall)
@@ -326,41 +338,56 @@ struct NoteLine: View {
 
 // MARK: - Bottom action bar
 
-/// The pinned bottom column: an optional slot, then a full-width 56 pt button.
+/// The pinned bottom column: an optional slot, then the screen's one primary
+/// action as a full-width 52 pt button.
 /// It sits on `background`, not on a raised surface — the app has no elevation.
 struct NaqiBottomAction<Above: View>: View {
     let title: LocalizedStringResource
     var enabled: Bool = true
     var id: String?
+    /// A screen whose pinned action is a way *out* rather than forward
+    /// (Progress's Cancel) wears the secondary style in the same slot.
+    var secondary = false
     let action: () -> Void
     @ViewBuilder var above: Above
 
     var body: some View {
-        // Capped rather than edge-to-edge: a 56 pt bar stretched across a 13"
+        // Capped rather than edge-to-edge: a 52 pt bar stretched across a 13"
         // iPad reads as a banner, not as a button.
         ReadableColumn {
             VStack(spacing: Naqi.S.s2) {
                 above
-                Button(action: action) {
-                    Text(title)
-                        .font(Naqi.F.labelLarge)
-                        .frame(maxWidth: .infinity, minHeight: 56)
+                Group {
+                    if secondary {
+                        Button(action: action) { label }
+                            .buttonStyle(NaqiSecondaryButtonStyle())
+                    } else {
+                        Button(action: action) { label }
+                            .buttonStyle(NaqiPrimaryButtonStyle(enabled: enabled))
+                    }
                 }
-                .buttonStyle(NaqiPrimaryButtonStyle(enabled: enabled))
                 .disabled(!enabled)
                 .accessibilityIdentifier(id ?? title.key)
             }
         }
         .padding(.horizontal, Naqi.S.gutter)
-        .padding(.vertical, Naqi.S.s3)
+        .padding(.top, Naqi.S.s3)
+        .padding(.bottom, Naqi.S.s2)
         .background(Naqi.C.background)
+    }
+
+    private var label: some View {
+        Text(title)
+            .font(Naqi.F.labelLarge)
+            .frame(maxWidth: .infinity, minHeight: 52)
     }
 }
 
 extension NaqiBottomAction where Above == EmptyView {
     init(title: LocalizedStringResource, enabled: Bool = true, id: String? = nil,
-         action: @escaping () -> Void) {
-        self.init(title: title, enabled: enabled, id: id, action: action) { EmptyView() }
+         secondary: Bool = false, action: @escaping () -> Void) {
+        self.init(title: title, enabled: enabled, id: id, secondary: secondary,
+                  action: action) { EmptyView() }
     }
 }
 
@@ -371,22 +398,128 @@ struct NaqiPrimaryButtonStyle: ButtonStyle {
         configuration.label
             .foregroundStyle(enabled ? Naqi.C.onPrimary : Naqi.C.onSurfaceVariant)
             .background(enabled ? Naqi.C.primary : Naqi.C.surfaceContainerHighest,
-                        in: .rect(cornerRadius: Naqi.R.button))
+                        in: .rect(cornerRadius: Naqi.R.button, style: .continuous))
             .opacity(configuration.isPressed ? 0.85 : 1)
             .scaleEffect(configuration.isPressed ? 0.98 : 1)
             .animation(Naqi.spring, value: configuration.isPressed)
     }
 }
 
-/// The outlined twin — Share and Save next to Play on the done screen.
-struct NaqiOutlineButtonStyle: ButtonStyle {
+/// The secondary action: jade text on a faint jade fill, no outline. Used for
+/// everything that sits beside a primary button or stands for a lesser choice.
+struct NaqiSecondaryButtonStyle: ButtonStyle {
+    var tint: Color = Naqi.C.primary
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .foregroundStyle(Naqi.C.primary)
-            .overlay(RoundedRectangle(cornerRadius: Naqi.R.button)
-                .strokeBorder(Naqi.C.outline, lineWidth: Naqi.Border.hairline))
+            .foregroundStyle(tint)
+            .background(tint.opacity(0.12), in: .rect(cornerRadius: Naqi.R.button, style: .continuous))
             .opacity(configuration.isPressed ? 0.7 : 1)
             .animation(Naqi.spring, value: configuration.isPressed)
+    }
+}
+
+// MARK: - Segmented
+
+/// A pick-one strip of two or three short labels, at least 44 pt tall at every
+/// text size. The selected segment is filled jade on a muted track — the iOS
+/// segmented control, at a size a thumb can hit. A label that no longer fits
+/// at a large text size wraps to a second line rather than truncating.
+struct NaqiSegmented<Value: Hashable>: View {
+    let options: [(value: Value, label: LocalizedStringResource)]
+    @Binding var selection: Value
+    /// What VoiceOver calls the group ("Processing speed"); the visible title
+    /// above it is a separate element.
+    var label: LocalizedStringResource?
+    var id: String?
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(options, id: \.value) { option in
+                let selected = selection == option.value
+                Button {
+                    withAnimation(Naqi.spring) { selection = option.value }
+                } label: {
+                    Text(option.label)
+                        .font(Naqi.F.titleSmall)
+                        .foregroundStyle(selected ? Naqi.C.onPrimary : Naqi.C.onSurface)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, Naqi.S.s1)
+                        .padding(.vertical, Naqi.S.s1)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background(selected ? Naqi.C.primary : .clear,
+                                    in: .rect(cornerRadius: Naqi.R.button - 3, style: .continuous))
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+            }
+        }
+        .padding(3)
+        .background(Naqi.C.surfaceContainerHighest.opacity(0.7),
+                    in: .rect(cornerRadius: Naqi.R.button, style: .continuous))
+        .accessibilityElement(children: .contain)
+        .modifier(GroupIdentity(label: label, id: id))
+    }
+}
+
+/// An optional accessibility label and identifier on a container: there is
+/// no optional form of either modifier.
+private struct GroupIdentity: ViewModifier {
+    let label: LocalizedStringResource?
+    let id: String?
+
+    func body(content: Content) -> some View {
+        content
+            .accessibilityLabel(label.map { Text($0) } ?? Text(verbatim: ""))
+            .accessibilityIdentifier(id ?? "")
+    }
+}
+
+// MARK: - Disclosure
+
+/// The header row of a collapsed group ("Advanced"): a title and a chevron
+/// that turns when it opens. The chevron points down and flips up, so it reads
+/// the same in a right-to-left layout.
+struct DisclosureRow: View {
+    let title: LocalizedStringResource
+    var desc: LocalizedStringResource?
+    @Binding var isExpanded: Bool
+    var id: String?
+
+    var body: some View {
+        Button {
+            withAnimation(.snappy) { isExpanded.toggle() }
+        } label: {
+            HStack(spacing: Naqi.S.s3) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(Naqi.F.titleSmall)
+                        .foregroundStyle(Naqi.C.onSurface)
+                    if let desc {
+                        Text(desc)
+                            .font(Naqi.F.bodySmall)
+                            .foregroundStyle(Naqi.C.onSurfaceVariant)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "chevron.down")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Naqi.C.onSurfaceVariant)
+                    .rotationEffect(.degrees(isExpanded ? 180 : 0))
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, Naqi.S.s4)
+            .padding(.vertical, Naqi.S.s3)
+            .frame(minHeight: 52)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityValue(Text(isExpanded ? LocalizedStringResource.stateExpanded : .stateCollapsed))
+        .accessibilityIdentifier(id ?? title.key)
     }
 }
 

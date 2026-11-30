@@ -237,7 +237,7 @@ fun PublishSheet(uri: Uri, name: String, onDismiss: () -> Unit, initial: String?
                         onClick = primary,
                         // Duration unknown yet = cannot tell split from pass-through.
                         enabled = !working && durationMs != null,
-                        shape = NaqiTokens.shapeButton,
+                        shape = NaqiTokens.shapeCard,
                         modifier = Modifier.height(52.dp),
                     ) {
                         Text(
