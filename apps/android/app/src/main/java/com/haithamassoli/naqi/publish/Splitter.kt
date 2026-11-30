@@ -118,7 +118,7 @@ object Splitter {
             else Intent(Intent.ACTION_SEND_MULTIPLE).putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
             )
             // The file's own type: a WebM sent as video/mp4 is a lie the receiving app may act on.
-            .setType(context.contentResolver.getType(uris[0]) ?: preset.mime)
+            .setType(context.contentResolver.getType(uris[0]) ?: Publish.MIME_MP4)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         // ponytail: try/catch instead of resolveActivity — a renamed activity still falls through to the next target.
         for (target in preset.targets) {
