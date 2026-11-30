@@ -29,15 +29,6 @@ export function toStoredSpace(r: NRect, rotationDegrees: number): NRect {
   }
 }
 
-/** Source video properties (probe result). `width`/`height` are as stored, pre-rotation. */
-export interface VideoMeta {
-  width: number;
-  height: number;
-  rotationDegrees: number;
-  durationMs: number;
-  fps: number;
-}
-
 /** One face observation on one sampled frame; body mode adds the person's silhouette in precise mode. */
 export interface FaceSample {
   ptsMs: number;
