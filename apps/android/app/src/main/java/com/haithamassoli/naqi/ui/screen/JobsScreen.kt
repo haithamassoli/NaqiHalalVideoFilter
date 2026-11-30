@@ -93,12 +93,11 @@ import com.haithamassoli.naqi.ui.durationText
 import com.haithamassoli.naqi.ui.theme.NaqiTokens
 import com.haithamassoli.naqi.work.FilterWorker
 import com.haithamassoli.naqi.work.JobController
+import com.haithamassoli.naqi.work.Publish
 import com.haithamassoli.naqi.work.Queue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-
-private const val MIME_MP4 = "video/mp4"
 
 /**
  * Step 3: the running/finished job plus everything Naqi has already saved. Job state is read straight
@@ -155,12 +154,8 @@ fun JobsScreen(
         else -> null // The queue is still loading; never cancel the whole chain by mistake.
     }
 
-    // Resolved off the main thread: the pre-Q output is a file:// uri that has to be looked up in MediaStore.
-    var savedUri by remember { mutableStateOf<Uri?>(null) }
-    LaunchedEffect(outputUri) {
-        savedUri = outputUri?.takeIf { it.isNotEmpty() }
-            ?.let { withContext(Dispatchers.IO) { shareableUri(context, Uri.parse(it)) } }
-    }
+    // Always a MediaStore content:// row (work/Publish.kt), so it is safe to hand to other apps as is.
+    val savedUri = remember(outputUri) { outputUri?.takeIf { it.isNotEmpty() }?.toUri() }
 
     // Re-read on resume: "Allow" leaves for a system dialog, and the card must be gone when the user
     // comes back from granting it.
@@ -497,7 +492,7 @@ private fun SavedCard(
                 }
             }
         }
-        // No uri (missing key, or a pre-Q file the scanner hasn't indexed yet) means nothing safe to hand out.
+        // No uri (missing key) means nothing to hand out.
         if (uri != null) {
             Spacer(Modifier.height(NaqiTokens.space4))
             // A tap on an app is the whole flow when the video fits it; only a video that has to be cut
@@ -706,52 +701,19 @@ private fun loadLibrary(context: Context): List<LibraryItem> = runCatching {
 }.getOrDefault(emptyList())
 
 /**
- * A `file://` uri kills the app we hand it to (StrictMode's FileUriExposedException since API 24), so the
- * pre-Q output is swapped for its MediaStore row; null while the media scanner hasn't caught up.
- */
-private fun shareableUri(context: Context, uri: Uri): Uri? {
-    if (uri.scheme != "file") return uri
-    val path = uri.path ?: return null
-    return context.contentResolver.query(
-        MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
-        arrayOf(MediaStore.Video.Media._ID),
-        "${MediaStore.Video.Media.DATA} = ?",
-        arrayOf(path),
-        null,
-    )?.use { c ->
-        if (c.moveToFirst()) {
-            ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, c.getLong(0))
-        } else {
-            null
-        }
-    }
-}
-
-/**
- * The output's own mime, falling back to [MIME_MP4]. Asked of the resolver rather than threaded down
+ * The output's own mime, falling back to [Publish.MIME_MP4]. Asked of the resolver rather than threaded down
  * from the job: the audio-only shape publishes an `.m4a`, and handing that to a video player is how a
  * finished job looks broken. MediaStore already knows which it is.
  */
-private fun mimeOf(context: Context, uri: Uri): String = context.contentResolver.getType(uri) ?: MIME_MP4
+private fun mimeOf(context: Context, uri: Uri): String = context.contentResolver.getType(uri) ?: Publish.MIME_MP4
 
 // runCatching: a device with no video player / no share target must not take the app down.
-internal fun view(context: Context, uri: Uri) {
+private fun view(context: Context, uri: Uri) {
     val intent = Intent(Intent.ACTION_VIEW)
         .setDataAndType(uri, mimeOf(context, uri))
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     runCatching { context.startActivity(intent) }
         .onFailure { Toast.makeText(context, R.string.jobs_open_failed, Toast.LENGTH_SHORT).show() }
-}
-
-/**
- * [share] for a uri that came back from a job rather than from MediaStore, so it could still be the
- * pre-Q `file://` shape. [shareableUri] is a resolver query in that case, which is not something a
- * click handler does on the main thread. Null means the scanner never indexed it and there is nothing
- * safe to hand out — silence beats crashing whichever app it would have gone to.
- */
-internal suspend fun shareOutput(context: Context, uri: Uri) {
-    val shareable = withContext(Dispatchers.IO) { shareableUri(context, uri) } ?: return
-    share(context, shareable)
 }
 
 private fun share(context: Context, uri: Uri) {
