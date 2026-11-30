@@ -45,9 +45,8 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : QueuedWorker(ctx,
         // Face censoring is meaningless on an audio-only item; the sheet hides it, and this is the half
         // that cannot be raced by a stale queue entry written before that rule existed. Dropped to NONE
         // rather than remembered, so `ops.any` can go false and the publish-as-is path below can fire.
-        val ops = inputData.filterOps()
-            .let { if (quality == Downloader.Quality.AUDIO) it.copy(censorWho = FilterOps.NONE) else it }
         val audio = quality == Downloader.Quality.AUDIO
+        val ops = inputData.filterOps().let { if (audio) it.copy(censorWho = FilterOps.NONE) else it }
         val skipSilence = audio && inputData.getBoolean(FilterWorker.KEY_SKIP_SILENCE, false)
         val clip = inputData.getLong(KEY_CLIP_START, -1L).let { start ->
             val end = inputData.getLong(KEY_CLIP_END, -1L)
