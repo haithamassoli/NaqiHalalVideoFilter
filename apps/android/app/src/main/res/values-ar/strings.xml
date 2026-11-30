@@ -80,7 +80,6 @@
     <string name="opt_who_everyone">الجميع</string>
     <string name="opt_who_women">النساء</string>
     <string name="opt_who_men">الرجال</string>
-    <string name="opt_whole_frame_title">حجب الشاشة كاملة</string>
     <string name="opt_coverage_title">نطاق التغطية</string>
     <string name="opt_cover_face">الوجه</string>
     <string name="opt_cover_body">الجسم</string>
@@ -323,7 +322,6 @@
     <string name="queue_state_filtering">جارٍ الفلترة</string>
     <string name="queue_state_done">تم الحفظ</string>
     <string name="queue_state_failed">فشل</string>
-    <string name="queue_dismiss">إخفاء</string>
     <string name="queue_clear_failed">مسح الفاشلة</string>
 
     <!-- ============================================================

@@ -16,12 +16,9 @@ class BodyTracker(private val who: String) {
     private var lastPtsMs: Long? = null
     private var shotStartMs = 0L
     val fallbackIntervals = mutableListOf<LongRange>()
-    var frameCount = 0
-        private set
-    var detectionCount = 0
-        private set
-    var cutCount = 0
-        private set
+    private var frameCount = 0
+    private var detectionCount = 0
+    private var cutCount = 0
 
     /** [masks], when given, parallels [people] (precise body mode). */
     fun onFrame(

@@ -44,7 +44,7 @@ actor YtDlp {
     }
 
     func updateIfDue() async {
-        let last = UserDefaults.standard.object(forKey: Self.updateKey) as? Date ?? .distantPast
+        let last = Self.lastUpdate()
         #if os(macOS)
         let missing = !FileManager.default.fileExists(atPath: binary.path)
         #else

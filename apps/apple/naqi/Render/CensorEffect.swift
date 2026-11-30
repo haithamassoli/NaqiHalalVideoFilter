@@ -241,13 +241,15 @@ final class CensorEffect: @unchecked Sendable {
     /// Rects are unioned with `max()`, so overlapping faces do not double-darken.
     private func mask(for regions: [NRect], masks: [BodyMask] = [], extent: CGRect) -> CIImage? {
         var out: CIImage?
-        for body in masks {
-            guard let m = bodyMask(body, extent: extent) else { continue }
-            guard let prev = out else { out = m; continue }
+        func add(_ m: CIImage) {
+            guard let prev = out else { out = m; return }
             let union = CIFilter.maximumCompositing()
             union.inputImage = m
             union.backgroundImage = prev
             out = union.outputImage ?? prev
+        }
+        for body in masks {
+            if let m = bodyMask(body, extent: extent) { add(m) }
         }
         for n in Self.limited(regions) {
             let r = ciRect(n, in: extent)
@@ -262,11 +264,7 @@ final class CensorEffect: @unchecked Sendable {
                 mul.backgroundImage = m
                 m = mul.outputImage ?? m
             }
-            guard let prev = out else { out = m; continue }
-            let union = CIFilter.maximumCompositing()
-            union.inputImage = m
-            union.backgroundImage = prev
-            out = union.outputImage ?? prev
+            add(m)
         }
         // Gradients are infinite; bounding the mask keeps the blend's ROI finite.
         return out?.cropped(to: extent)

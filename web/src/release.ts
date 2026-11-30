@@ -1,5 +1,5 @@
 // Resolved at build time, so the site shows the newest release after each rebuild
-// (.github/workflows/web.yml triggers one on every published release).
+// (.github/workflows/website-deploy.yml triggers one on every published release).
 export type Release = { url: string; version?: string; sizeMb?: number };
 
 type GhAsset = { name: string; size: number; browser_download_url: string };

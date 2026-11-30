@@ -29,9 +29,10 @@ struct PickScreen: View {
     @ScaledMetric(relativeTo: .body) private var tile: CGFloat = 52
     @ScaledMetric(relativeTo: .body) private var glyph: CGFloat = 26
 
+    /// A second column on iPad regular width and in every Mac window.
     private var wide: Bool {
         #if canImport(UIKit)
-        isWideLayout(hSize)
+        hSize == .regular
         #else
         true
         #endif
@@ -152,7 +153,7 @@ struct PickScreen: View {
             set: { if !$0 { linkToDownload = nil } }
         )) {
             if let url = linkToDownload {
-                DownloadSheet(shared: .link(url),
+                DownloadSheet(url: url,
                               initialOps: flow.ops.isValid ? flow.ops : nil,
                               onDismiss: { linkToDownload = nil }) { quality, ops, clip, skipSilence in
                     linkToDownload = nil
@@ -172,19 +173,7 @@ struct PickScreen: View {
 
     private var brandPanel: some View {
         VStack(spacing: Naqi.S.s2) {
-            NaqiMark().fill(Naqi.C.primary).frame(width: 56, height: 56)
-            Text(.pickWordmarkAr)
-                .font(Naqi.F.display)
-                .foregroundStyle(Naqi.C.primary)
-            // The gap exists because the ن of نقي drops a dot below its
-            // baseline and the Latin line would otherwise sit in it.
-            Text(.pickWordmarkLatin)
-                .font(Naqi.F.titleMedium)
-                .foregroundStyle(Naqi.C.onSurfaceVariant)
-            Text(.pickTagline)
-                .font(Naqi.F.bodySmall)
-                .foregroundStyle(Naqi.C.onSurfaceVariant)
-                .padding(.top, Naqi.S.s2)
+            Wordmark()
             TrustSeal().padding(.top, Naqi.S.s4)
         }
         .multilineTextAlignment(.center)
@@ -223,7 +212,7 @@ struct PickScreen: View {
             Spacer().frame(height: Naqi.S.s5)
 
             SectionHeader(.pickEyebrowChoose)
-            operationCard
+            OperationCard(flow: flow, audioOnly: flow.isAudioOnly)
         }
         .animation(Naqi.spring, value: importFailed)
         .animation(Naqi.spring, value: flow.resumableJobs.count)
@@ -346,36 +335,6 @@ struct PickScreen: View {
         } isTargeted: { isDropTargeted = $0 }
     }
 
-    /// One card, two rows — the pair is a single decision about what this run
-    /// does, so it is one card and not two.
-    ///
-    /// An audio file drops to one row. The censor row is *removed* rather than
-    /// disabled: unlike the Photos row on Options, which is greyed with a
-    /// caption explaining why, there is nothing to explain here beyond "this
-    /// file has no picture", which the row's own absence says.
-    private var operationCard: some View {
-        NaqiCard(padding: 0) {
-            ToggleTile(icon: .musicOff,
-                       title: .pickOpMusicTitle,
-                       desc: .pickOpMusicDesc,
-                       isOn: $flow.ops.removeMusic)
-            if !flow.isAudioOnly {
-                NaqiRowDivider()
-                ToggleTile(icon: .shield,
-                           title: .pickOpFacesTitle,
-                           // The substituted line asserts what IS happening; the
-                           // off line describes what turning it on would do. An off
-                           // row reading "Women · and flagged scenes." would assert
-                           // censoring that is not running.
-                           desc: flow.ops.censor
-                               ? .pickOpFacesDesc(String(localized: flow.ops.who.label))
-                               : .pickOpFacesDescOff,
-                           isOn: $flow.ops.censor)
-            }
-        }
-        .animation(Naqi.spring, value: flow.isAudioOnly)
-    }
-
     /// The other half of the source decision: one field, one action. The
     /// placeholder carries the "or", so the field needs no section label.
     private var linkField: some View {
@@ -454,6 +413,43 @@ struct PickScreen: View {
                 importFailed = true
             }
         }
+    }
+}
+
+/// Remove music and censor in one card, two rows — the pair is a single
+/// decision about what this run does, so it is one card and not two. Pick
+/// shows it for the run, Settings for the defaults a shared-in file inherits.
+struct OperationCard: View {
+    @Bindable var flow: Flow
+    /// An audio file drops to one row. The censor row is *removed* rather than
+    /// disabled: unlike the Photos row on Options, which is greyed with a
+    /// caption explaining why, there is nothing to explain here beyond "this
+    /// file has no picture", which the row's own absence says. Always `false`
+    /// on Settings: there is no source, and "this file has no picture" is not
+    /// a sentence a default can be true of.
+    var audioOnly = false
+
+    var body: some View {
+        NaqiCard(padding: 0) {
+            ToggleTile(icon: .musicOff,
+                       title: .pickOpMusicTitle,
+                       desc: .pickOpMusicDesc,
+                       isOn: $flow.ops.removeMusic)
+            if !audioOnly {
+                NaqiRowDivider()
+                ToggleTile(icon: .shield,
+                           title: .pickOpFacesTitle,
+                           // The substituted line asserts what IS happening; the
+                           // off line describes what turning it on would do. An off
+                           // row reading "Women · and flagged scenes." would assert
+                           // censoring that is not running.
+                           desc: flow.ops.censor
+                               ? .pickOpFacesDesc(String(localized: flow.ops.who.label))
+                               : .pickOpFacesDescOff,
+                           isOn: $flow.ops.censor)
+            }
+        }
+        .animation(Naqi.spring, value: audioOnly)
     }
 }
 

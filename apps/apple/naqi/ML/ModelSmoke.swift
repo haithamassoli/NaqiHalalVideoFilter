@@ -43,20 +43,16 @@ enum ModelSmoke {
         }
     }
 
-    private static func ms(_ from: ContinuousClock.Instant) -> Double {
-        from.duration(to: .now).milliseconds
-    }
-
     static func nsfw(_ compute: ComputeUnit) -> Result {
         timed(Models.Nsfw.file, compute) {
             var t = ContinuousClock.now
             let m = try ModelRegistry.model(Models.Nsfw.file, compute: compute)
-            let load = ms(t)
+            let load = msSince(t)
             let side = Models.Nsfw.side
             let x = try ORTValue.zeros(shape: [1, 3, side, side])
             t = ContinuousClock.now
             let out = try m.run([Models.Nsfw.input: x])
-            let infer = ms(t)
+            let infer = msSince(t)
             guard let y = out[Models.Nsfw.output] else { throw OrtError.outputMissing(Models.Nsfw.output) }
             let shape = y.shape
             guard shape == [1, 5] else { throw OrtError.shapeMismatch(expected: [1, 5], got: shape) }
@@ -70,12 +66,12 @@ enum ModelSmoke {
         timed(Models.GenderAge.file, compute) {
             var t = ContinuousClock.now
             let m = try ModelRegistry.model(Models.GenderAge.file, compute: compute)
-            let load = ms(t)
+            let load = msSince(t)
             let side = Models.GenderAge.side
             let x = try ORTValue.zeros(shape: [1, 3, side, side])
             t = ContinuousClock.now
             let out = try m.run([Models.GenderAge.input: x])
-            let infer = ms(t)
+            let infer = msSince(t)
             guard let y = out[Models.GenderAge.output] else { throw OrtError.outputMissing(Models.GenderAge.output) }
             let shape = y.shape
             guard shape == [1, 3] else { throw OrtError.shapeMismatch(expected: [1, 3], got: shape) }
@@ -88,11 +84,11 @@ enum ModelSmoke {
             let Y = Models.YamNet.self
             var t = ContinuousClock.now
             let model = try ModelRegistry.model(Y.file, compute: compute)
-            let load = ms(t)
+            let load = msSince(t)
             let input = try ORTValue.zeros(shape: [Y.frameSamples])
             t = ContinuousClock.now
             let out = try model.run([Y.input: input])
-            let infer = ms(t)
+            let infer = msSince(t)
             guard let scores = out[Y.output] else { throw OrtError.outputMissing(Y.output) }
             guard scores.shape == [1, Y.classes] else {
                 throw OrtError.shapeMismatch(expected: [1, Y.classes], got: scores.shape)
@@ -108,12 +104,12 @@ enum ModelSmoke {
             let D = Models.Demucs.self
             var t = ContinuousClock.now
             let m = try ModelRegistry.model(D.file, compute: compute, threads: Ort.computeThreads)
-            let load = ms(t)
+            let load = msSince(t)
             let wave = try ORTValue.zeros(shape: [1, D.channels, D.segmentFrames])
             let spec = try ORTValue.zeros(shape: [1, 4, D.specBins, D.specFrames])
             t = ContinuousClock.now
             let out = try m.run([D.waveInput: wave, D.specInput: spec])
-            let infer = ms(t)
+            let infer = msSince(t)
             guard let ws = out[D.waveOutput], let ss = out[D.specOutput] else {
                 throw OrtError.outputMissing("\(D.waveOutput)/\(D.specOutput)")
             }

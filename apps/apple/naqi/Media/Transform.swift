@@ -84,4 +84,12 @@ extension CGRect {
         return insetBy(dx: -dx, dy: -dy)
             .intersection(CGRect(origin: .zero, size: bounds))
     }
+
+    /// Intersection over union; 0 when the rects do not overlap.
+    func iou(_ other: CGRect) -> CGFloat {
+        let i = intersection(other)
+        guard !i.isNull, !i.isEmpty else { return 0 }
+        let inter = i.width * i.height
+        return inter / (width * height + other.width * other.height - inter)
+    }
 }

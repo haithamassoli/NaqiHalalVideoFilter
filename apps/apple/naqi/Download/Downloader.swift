@@ -14,8 +14,7 @@ import os
 enum Downloader {
 
     private static let rootName = "naqi-downloads"
-    private static let inFlight: Set<String> = ["part", "ytdl", "temp"]
-    private static let staleMs: TimeInterval = 7 * 24 * 60 * 60
+    private static let staleInterval: TimeInterval = 7 * 24 * 60 * 60
     private static let recordName = "download.json"
 
     private struct Record: Codable {
@@ -58,7 +57,7 @@ enum Downloader {
     }
 
     static func sweep() {
-        let cutoff = Date.now.addingTimeInterval(-staleMs)
+        let cutoff = Date.now.addingTimeInterval(-staleInterval)
         for d in (try? FileManager.default.contentsOfDirectory(
             at: root, includingPropertiesForKeys: [.contentModificationDateKey])) ?? [] {
             let newest = ((try? FileManager.default.contentsOfDirectory(
@@ -175,7 +174,9 @@ enum Downloader {
         _ = try await (fetchedVideo, fetchedAudio)
         let merged = dir.appendingPathComponent("\(safeTitle).mp4")
         do {
-            try await MediaMux.merge(video: vURL, audio: aURL, into: merged)
+            // yt-dlp would call ffmpeg for `bv*+ba`; the AVFoundation remux keeps
+            // ffmpeg out of this path.
+            try await Remux.mux(video: vURL, audio: aURL, to: merged)
             try? FileManager.default.removeItem(at: vURL)
             try? FileManager.default.removeItem(at: aURL)
             try writeRecord(output: merged, quality: quality, formats: chosen, dir: dir,

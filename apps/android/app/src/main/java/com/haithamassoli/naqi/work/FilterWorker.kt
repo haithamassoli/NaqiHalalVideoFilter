@@ -486,7 +486,7 @@ class FilterWorker(ctx: Context, params: WorkerParameters) : QueuedWorker(ctx, p
             stats.stage("concat")
             val displayName = outputName(inputUri)
             // S5: the concat writes straight into the MediaStore row instead of into mux.mp4 that a
-            // separate pass then copied there. `publish` remains for the shapes with a real temp.
+            // separate pass then copied there. `Publish.video` remains for the shapes with a real temp.
             val outputUri = Publish.muxedVideo(applicationContext, displayName) { fd ->
                 Remux.concat(
                     applicationContext,
@@ -820,7 +820,7 @@ class FilterWorker(ctx: Context, params: WorkerParameters) : QueuedWorker(ctx, p
             render(inputUri, tempFile, edl, meta, endCard = endCard)
             val displayName = outputName(inputUri)
             stats.stage("publish")
-            val outputUri = publish(tempFile, displayName)
+            val outputUri = Publish.video(applicationContext, tempFile, displayName) { isStopped }
             return succeed(displayName, outputUri, inputUri)
         } catch (c: CancellationException) {
             throw c // WorkManager cancellation — never swallow it
@@ -1350,10 +1350,6 @@ class FilterWorker(ctx: Context, params: WorkerParameters) : QueuedWorker(ctx, p
         if (out.isNotEmpty()) Log.w(TAG, "7.4: ${out.size} spans over $MAX_REGIONS faces — whole-frame there")
         return out
     }
-
-    /** Copy the temp into `Movies/Naqi` and return its uri — see [Publish] for the cancellation contract. */
-    private fun publish(tempFile: File, displayName: String): Uri =
-        Publish.video(applicationContext, tempFile, displayName) { isStopped }
 
     /**
      * Success path for every shape: post the done notification, then report the output to the UI.

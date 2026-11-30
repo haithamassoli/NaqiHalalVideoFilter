@@ -16,20 +16,14 @@ object NaqiTokens {
     val space6 = 32.dp
     val space7 = 48.dp
 
-    // M3 Expressive Shapes — soft, organic, friendly. Only radiusButton is also reached for on its own
-    // (call sites that clip to it directly); the rest are inlined into the shape, which is what the
-    // scale existed to produce. The four radii nothing used at all are gone.
-    val radiusButton = 20.dp
-
+    // M3 Expressive Shapes — soft, organic, friendly.
     val shapeCard = RoundedCornerShape(24.dp)
-    val shapeButton = RoundedCornerShape(radiusButton)
+    val shapeButton = RoundedCornerShape(20.dp)
     val shapePill = RoundedCornerShape(999.dp)
 
     // M3 Expressive Spring Motion Specs
-    fun <T> expressiveSpring(
-        stiffness: Float = Spring.StiffnessMediumLow,
-        dampingRatio: Float = Spring.DampingRatioMediumBouncy,
-    ) = spring<T>(stiffness = stiffness, dampingRatio = dampingRatio)
+    fun <T> expressiveSpring() =
+        spring<T>(stiffness = Spring.StiffnessMediumLow, dampingRatio = Spring.DampingRatioMediumBouncy)
 
     // Edge padding for the screen gutter
     val gutter = 20.dp

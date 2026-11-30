@@ -32,7 +32,15 @@ struct SettingsScreen: View {
                         .padding(.horizontal, Naqi.S.s1)
 
                     ProcessingModeSection(selection: $flow.ops.processingMode)
-                    operationsSection
+                    // The pair the Pick screen shows, because they are defaults
+                    // too — a shared-in file inherits `censor` and
+                    // `removeMusic` before it inherits anything either section
+                    // below sets. Without them this screen could hide a section
+                    // and offer nothing that brings it back.
+                    VStack(alignment: .leading, spacing: 0) {
+                        SectionHeader(.pickEyebrowChoose)
+                        OperationCard(flow: flow)
+                    }
                     // Options' rule, applied to the only thing there is here to
                     // apply it to. On Options the sections are hidden because
                     // the op is off *for this run*; here they are hidden
@@ -98,36 +106,6 @@ struct SettingsScreen: View {
             }
             .pickerStyle(.segmented)
             .accessibilityIdentifier("settings.theme")
-        }
-    }
-
-    /// The pair the Pick screen shows, because they are defaults too — a
-    /// shared-in file inherits `censor` and `removeMusic` before it inherits
-    /// anything either section below sets. Without them this screen could hide
-    /// a section and offer nothing that brings it back.
-    ///
-    /// The censor row is unconditional here, where Pick drops it for a source
-    /// with no picture: there is no source, and "this file has no picture" is
-    /// not a sentence a default can be true of.
-    private var operationsSection: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            SectionHeader(.pickEyebrowChoose)
-            NaqiCard(padding: 0) {
-                ToggleTile(icon: .musicOff,
-                           title: .pickOpMusicTitle,
-                           desc: .pickOpMusicDesc,
-                           isOn: $flow.ops.removeMusic)
-                NaqiRowDivider()
-                ToggleTile(icon: .shield,
-                           title: .pickOpFacesTitle,
-                           // Same rule as Pick: the substituted line asserts
-                           // what IS happening, the off line describes what
-                           // turning it on would do.
-                           desc: flow.ops.censor
-                               ? .pickOpFacesDesc(String(localized: flow.ops.who.label))
-                               : .pickOpFacesDescOff,
-                           isOn: $flow.ops.censor)
-            }
         }
     }
 }

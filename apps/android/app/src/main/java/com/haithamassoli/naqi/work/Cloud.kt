@@ -74,7 +74,6 @@ internal object Cloud {
             run(context, "/v1/music?keep=$keepStems", durationMs, if (extracted) Upload.Of(track) else Upload.Source(uri), onProgress, isCancelled) { body, size ->
                 out.outputStream().use { copy(body, it, size, 90, 8, onProgress, isCancelled) }
             }
-            track.delete()
             if (out.length() == 0L) throw IOException("empty result")
         }.also { track.delete() }
     }

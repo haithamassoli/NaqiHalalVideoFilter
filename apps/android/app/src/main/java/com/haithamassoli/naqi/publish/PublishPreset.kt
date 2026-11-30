@@ -24,11 +24,6 @@ data class PublishPreset(
      * WhatsApp Business, TikTok's regional builds), and so a renamed activity can fall back to its package.
      */
     val targets: List<String> = emptyList(),
-    /**
-     * What the platform's share target is registered for; the share uses it when the file's own type is
-     * unknown. Not enforced: nothing converts a whole file into it.
-     */
-    val mime: String = "video/mp4",
 ) {
     /** Derived rather than stored: a stored flag could contradict [maxSegmentMs]. */
     fun requiresSplitting(durationMs: Long): Boolean = maxSegmentMs != null && durationMs > maxSegmentMs

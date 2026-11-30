@@ -2,7 +2,6 @@ package com.haithamassoli.naqi.ui.screen
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,7 +21,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -30,7 +28,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
 import androidx.work.Data
 import androidx.work.WorkInfo
 import com.haithamassoli.naqi.R
@@ -44,7 +41,6 @@ import com.haithamassoli.naqi.ui.theme.NaqiTokens
 import com.haithamassoli.naqi.work.FilterWorker
 import com.haithamassoli.naqi.work.JobController
 import com.haithamassoli.naqi.work.Queue
-import kotlinx.coroutines.launch
 
 /**
  * The share queue, shown above the single-job card on the jobs screen.
@@ -56,9 +52,9 @@ import kotlinx.coroutines.launch
  * **One list, one row per item.** It used to be a full bordered card per item — title, state, error and
  * a row of text buttons, ~130dp each — so three shared links filled the screen before the running job
  * was even visible. Now: one card, one 56dp row per item, a status glyph carrying the state that used
- * to need its own line, and exactly one action per row. Opening a finished item is the row tap itself,
- * which frees that one slot for Share. "Clear failed" moved into the section header, where it reads
- * as a list action instead of a stray button under the last item.
+ * to need its own line, and exactly one action per row. A finished item leaves the queue for the
+ * library ([com.haithamassoli.naqi.work.QueuedWorker.finished]). "Clear failed" moved into the section
+ * header, where it reads as a list action instead of a stray button under the last item.
  *
  * State comes from `queue.json` rather than `WorkInfo`, because a queue-driven run always returns
  * success; see [Queue].
@@ -91,24 +87,12 @@ internal fun QueueCard(items: List<Queue.Item>) {
 @Composable
 private fun QueueRow(item: Queue.Item, stateLabel: Int, live: Data?) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     val cs = MaterialTheme.colorScheme
     val failed = item.state == Queue.State.FAILED
-    val output = item.outputUri?.takeIf { item.state == Queue.State.DONE }?.toUri()
 
     Row(
         Modifier
             .fillMaxWidth()
-            // The tap is the only way to open now, so it has to say so out loud to a screen reader.
-            .then(
-                if (output != null) {
-                    Modifier.clickable(onClickLabel = stringResource(R.string.action_open)) {
-                        view(context, output)
-                    }
-                } else {
-                    Modifier
-                },
-            )
             .padding(start = NaqiTokens.space4, end = NaqiTokens.space2, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -144,20 +128,11 @@ private fun QueueRow(item: Queue.Item, stateLabel: Int, live: Data?) {
             )
         }
         Spacer(Modifier.width(NaqiTokens.space2))
-        // Exactly one action per row. Tapping the row opens a finished item, so an "Open" button here
-        // would only repeat it — the slot goes to Share instead. A failed item offers the only thing
-        // worth doing to it; getting rid of it is "Clear failed" in the header, which does the lot.
+        // Exactly one action per row. A failed item offers the only thing worth doing to it; getting rid
+        // of it is "Clear failed" in the header, which does the lot.
         when {
-            output != null -> IconButton(onClick = { scope.launch { shareOutput(context, output) } }) {
-                Icon(NaqiIcons.Share, stringResource(R.string.action_share), tint = cs.onSurfaceVariant)
-            }
-
             failed -> TextButton(onClick = { JobController.retry(context, item) }) {
                 Text(stringResource(R.string.action_retry))
-            }
-
-            item.state.isTerminal -> IconButton(onClick = { Queue.remove(context, item.id) }) {
-                Icon(NaqiIcons.Close, stringResource(R.string.queue_dismiss), tint = cs.onSurfaceVariant)
             }
 
             else -> IconButton(onClick = { JobController.cancelItem(context, item) }) {

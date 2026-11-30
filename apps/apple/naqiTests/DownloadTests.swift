@@ -117,7 +117,7 @@ struct DownloadTests {
         let audio = try Fixtures.audioClip("mux-a-\(UUID().uuidString).m4a")
         defer { try? FileManager.default.removeItem(at: audio) }
         let out = Fixtures.scratch("mux-\(UUID().uuidString).mp4")
-        try await MediaMux.merge(video: video, audio: audio, into: out)
+        try await Remux.mux(video: video, audio: audio, to: out)
         let asset = AVURLAsset(url: out)
         let v = try await asset.loadTracks(withMediaType: .video)
         let a = try await asset.loadTracks(withMediaType: .audio)

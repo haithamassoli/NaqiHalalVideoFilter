@@ -298,7 +298,7 @@ extension Edl {
 
 enum EdlError: Error, CustomStringConvertible {
     case malformed(String)
-    var description: String { if case .malformed(let s) = self { "malformed EDL: \(s)" } else { "" } }
+    var description: String { switch self { case .malformed(let s): "malformed EDL: \(s)" } }
 }
 
 /// Tuning constants shared by the analyze and render passes. Values are the

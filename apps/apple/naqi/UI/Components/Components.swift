@@ -80,6 +80,30 @@ struct TrustSeal: View {
     }
 }
 
+/// Mark, Arabic and Latin names, and the tagline: the wide Pick layout's
+/// brand panel and the top of About.
+struct Wordmark: View {
+    var body: some View {
+        VStack(spacing: Naqi.S.s2) {
+            NaqiMark().fill(Naqi.C.primary).frame(width: 56, height: 56)
+            Text(.pickWordmarkAr)
+                .font(Naqi.F.display)
+                .foregroundStyle(Naqi.C.primary)
+            // The gap exists because the ن of نقي drops a dot below its
+            // baseline and the Latin line would otherwise sit in it.
+            Text(.pickWordmarkLatin)
+                .font(Naqi.F.titleMedium)
+                .foregroundStyle(Naqi.C.onSurfaceVariant)
+            Text(.pickTagline)
+                .font(Naqi.F.bodySmall)
+                .foregroundStyle(Naqi.C.onSurfaceVariant)
+                .padding(.top, Naqi.S.s2)
+        }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+    }
+}
+
 // MARK: - Rows
 
 /// One row of an `OperationCard`. The **whole row** is the toggle target, not
@@ -379,14 +403,4 @@ struct ReadableColumn<Content: View>: View {
             .frame(maxWidth: max)
             .frame(maxWidth: .infinity)
     }
-}
-
-/// True where a second column earns its keep — iPad regular width and every
-/// Mac window.
-@MainActor func isWideLayout(_ sizeClass: UserInterfaceSizeClass?) -> Bool {
-    #if os(macOS)
-    return true
-    #else
-    return sizeClass == .regular
-    #endif
 }

@@ -21,7 +21,6 @@ import argparse
 import hashlib
 import inspect
 import json
-import os
 import resource
 import subprocess
 import sys
@@ -30,7 +29,6 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
-import onnxruntime as ort
 import soundfile as sf
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -128,7 +126,6 @@ SEPR2_VIPERX = Arm(
 )
 
 ARMS_DEFAULT = ["sepr3", "sepr2"]
-META = OUT / "roformer_meta.json"
 
 
 def load_yaml(path: Path):
@@ -405,7 +402,6 @@ class SpecInMaskOut:
 
 
 def build_torch(arm: Arm):
-    import torch
     _msst_path()
     if arm.kind == "mel":
         from models.bs_roformer import MelBandRoformer
