@@ -113,18 +113,24 @@ class SpleeterSeparatorTest {
             val to = minOf((k + 1) * S, frames) - 1
             val separated = k in 2..4
             for (f in from until to step 997) {
-                if (separated) assertEquals("window $k frame $f", 0f, r.out[2 * f], 0f)
-                else assertEquals("window $k frame $f", x[2 * f], r.out[2 * f], 0f)
+                for (c in 0..1) {
+                    if (separated) assertEquals("window $k frame $f", 0f, r.out[2 * f + c], 0f)
+                    else assertEquals("window $k frame $f", x[2 * f + c], r.out[2 * f + c], 0f)
+                }
             }
         }
     }
 
     @Test
     fun outOfPhaseMusicIsNotFoldedToSilence() {
-        // Left and inverted right: the mono fold is exactly zero, the stereo is not.
+        // Loud right, an inverted copy at -0.3 on the left: the fold (0.25) is under the left alone and
+        // the left alone is under the fake gate's bar, so only the right channel can trip it.
         val frames = S + 1_000
-        val x = FloatArray(2 * frames) { i -> val v = 0.5f * sin(2 * PI * 440 * (i / 2) / 44_100).toFloat(); if (i % 2 == 0) v else -v }
-        val r = run(x, maskValue = 0f, score = { mono, n -> if ((0 until n).any { kotlin.math.abs(mono[it]) > 0.1f }) 0.9f else 0f })
+        val x = FloatArray(2 * frames) { i ->
+            val v = sin(2 * PI * 440 * (i / 2) / 44_100).toFloat()
+            if (i % 2 == 0) -0.3f * v else 0.8f * v
+        }
+        val r = run(x, maskValue = 0f, score = { mono, n -> if ((0 until n).any { kotlin.math.abs(mono[it]) > 0.5f }) 0.9f else 0f })
         assertEquals(2, r.inferred)
     }
 }

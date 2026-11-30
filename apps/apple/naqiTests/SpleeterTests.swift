@@ -79,8 +79,10 @@ struct SpleeterTests {
         let frames = x.count / 2
         for k in 0...5 {
             for f in stride(from: k * s + 4_096, to: min((k + 1) * s, frames) - 1, by: 997) {
-                if (2...4).contains(k) { #expect(r.out[2 * f] == 0, "window \(k) frame \(f)") }
-                else { #expect(r.out[2 * f] == x[2 * f], "window \(k) frame \(f)") }
+                for c in 0...1 {
+                    if (2...4).contains(k) { #expect(r.out[2 * f + c] == 0, "window \(k) frame \(f)") }
+                    else { #expect(r.out[2 * f + c] == x[2 * f + c], "window \(k) frame \(f)") }
+                }
             }
         }
     }
@@ -88,12 +90,13 @@ struct SpleeterTests {
     @Test("Out-of-phase stereo is not folded to silence before the gate")
     func outOfPhase() throws {
         let frames = s + 1_000
+        // Loud right, an inverted copy at -0.3 on the left (fold 0.25): only the right channel can trip the fake gate.
         let x: [Float] = (0..<(2 * frames)).map { i in
-            let v = Float(0.5 * sin(2 * .pi * 440 * Double(i / 2) / 44_100))
-            return i % 2 == 0 ? v : -v
+            let v = Float(sin(2 * .pi * 440 * Double(i / 2) / 44_100))
+            return i % 2 == 0 ? -0.3 * v : 0.8 * v
         }
         let r = try run(x, mask: 0, score: { mono, n in
-            for i in 0..<n where abs(mono[i]) > 0.1 { return 0.9 }
+            for i in 0..<n where abs(mono[i]) > 0.5 { return 0.9 }
             return 0
         })
         #expect(r.inferred == 2)

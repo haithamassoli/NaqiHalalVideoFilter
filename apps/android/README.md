@@ -132,8 +132,8 @@ jobs remux the original video samples with no re-encode at all.
 Audio decodes to 44.1 kHz f32 stereo, runs htdemucs in overlapping chunks, and sums only the kept
 stems per chunk as they resolve, so a 2-hour film never materializes four full stems in memory.
 YAMNet scores each chunk first; a chunk with no music within two chunks of it passes through
-unseparated. Fast mode runs Spleeter on 11.9 s windows the same way, with the window after any
-music always separated.
+unseparated. Fast mode runs Spleeter on 11.9 s windows with its own rule: a window is separated
+when it has music, follows a window with music, or leads into one with a trace of music itself.
 
 More detail lives in [`docs/prd-video-filter-android.md`](docs/prd-video-filter-android.md) and
 [`docs/long-film-plan.md`](docs/long-film-plan.md); the performance work is written up across

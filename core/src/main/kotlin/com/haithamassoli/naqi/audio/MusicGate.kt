@@ -165,8 +165,8 @@ class MusicGate(
         private const val SILENCE_PEAK = 0.001f
 
         /**
-         * Audio this long or longer (in frames at 44.1 kHz) gets the gate; shorter clips
-         * separate every chunk. YAMNet misses some quiet background music under speech (~4 s of a 4:29
+         * Windows only, since the Fast/Strong split (Android and Apple gate every length): audio this
+         * long or longer (in frames at 44.1 kHz) gets the gate; shorter clips separate every chunk. YAMNet misses some quiet background music under speech (~4 s of a 4:29
          * vlog), which a short clip doesn't need to risk; on a long one the skips save minutes.
          */
         const val LONG_FRAMES = 10L * 60 * 44_100
@@ -174,4 +174,33 @@ class MusicGate(
         /** 16 kHz samples a [frames]-sample 44.1 kHz window produces; the last one interpolates in range. */
         private fun out16kLength(frames: Int): Int = ((frames - 1) / RATIO).toInt() + 1
     }
+}
+
+/**
+ * [gate]'s score for [n] stereo frames read through [l] and [r]: the mono fold, or, when the fold is
+ * more than 6 dB under the side signal, the higher of the two channels scored apart. Music in one channel and its
+ * polarity-inverted copy in the other folds to near silence and would otherwise pass every gate.
+ */
+internal inline fun scoreStereo(
+    n: Int,
+    buf: FloatArray,
+    gate: (FloatArray, Int) -> Float,
+    l: (Int) -> Float,
+    r: (Int) -> Float,
+): Float {
+    var mid = 0.0
+    var side = 0.0
+    for (i in 0 until n) {
+        val a = l(i)
+        val b = r(i)
+        buf[i] = 0.5f * (a + b)
+        val d = 0.5 * (a - b)
+        mid += buf[i].toDouble() * buf[i]
+        side += d * d
+    }
+    if (side <= 4 * mid) return gate(buf, n) // the fold is within 6 dB of the side: it can be heard
+    for (i in 0 until n) buf[i] = l(i)
+    val left = gate(buf, n)
+    for (i in 0 until n) buf[i] = r(i)
+    return maxOf(left, gate(buf, n))
 }

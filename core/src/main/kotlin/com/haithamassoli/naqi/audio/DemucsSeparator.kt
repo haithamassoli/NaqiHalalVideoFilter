@@ -363,14 +363,13 @@ class DemucsSeparator(
         val off = c.toLong() * STRIDE
         val n = min(SEG.toLong(), writePos - off).coerceAtLeast(0L).toInt()
         if (n == 0) return 0f // entirely past the end of the stream: nothing there to separate
-        for (j in 0 until n) {
-            // Denormalize the mono fold in one step: ((l*std+mean) + (r*std+mean)) / 2. The pre-pad
-            // positions below MAX_SHIFT are the ring's own zeros and denormalize to `mean`, which is the
-            // DC of the track — right, and inaudible either way.
-            val cell = ((off + j) % IN_CAP).toInt()
-            gateMono[j] = 0.5f * (inL[cell] + inR[cell]) * std + mean
-        }
-        return gate(gateMono, n)
+        // Denormalized: l*std+mean. The pre-pad positions below MAX_SHIFT are the ring's own zeros and
+        // denormalize to `mean`, which is the DC of the track — right, and inaudible either way.
+        return scoreStereo(
+            n, gateMono, gate,
+            l = { j -> inL[((off + j) % IN_CAP).toInt()] * std + mean },
+            r = { j -> inR[((off + j) % IN_CAP).toInt()] * std + mean },
+        )
     }
 
     private fun inferChunk(off: Long) {

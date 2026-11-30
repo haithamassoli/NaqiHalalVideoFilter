@@ -152,18 +152,11 @@ class SpleeterSeparator(
         var start = 0
         while (true) {
             val len = min(GATE_SLICE, n - start)
-            var mid = 0.0
-            var side = 0.0
-            for (i in 0 until len) {
-                val cell = ((from + start + i) % CAP).toInt()
-                mono[i] = 0.5f * (inL[cell] + inR[cell])
-                val s = 0.5f * (inL[cell] - inR[cell])
-                mid += mono[i] * mono[i]
-                side += s * s
-            }
-            // Out-of-phase channels cancel in the fold and would score as silence: hear one channel instead.
-            if (side > mid) for (i in 0 until len) mono[i] = inL[((from + start + i) % CAP).toInt()]
-            best = maxOf(best, gate(mono, len))
+            val at = from + start
+            best = maxOf(
+                best,
+                scoreStereo(len, mono, gate, { inL[((at + it) % CAP).toInt()] }, { inR[((at + it) % CAP).toInt()] }),
+            )
             if (best >= MusicGate.THRESHOLD || start + len >= n) return best
             start = maxOf(0, minOf(start + GATE_SLICE, n - GATE_SLICE)) // last slice flush with the end
         }

@@ -190,18 +190,10 @@ final class Spleeter {
         var best: Float = 0
         var start = 0
         while true {
-            let len = min(Self.gateSlice, n - start)
-            var mid: Float = 0, side: Float = 0
-            for i in 0..<len {
-                let cell = (from + start + i) % Self.cap
-                mono[i] = 0.5 * (inL[cell] + inR[cell])
-                let s = 0.5 * (inL[cell] - inR[cell])
-                mid += mono[i] * mono[i]
-                side += s * s
-            }
-            // Out-of-phase channels cancel in the fold and would score as silence: hear one channel instead.
-            if side > mid { for i in 0..<len { mono[i] = inL[(from + start + i) % Self.cap] } }
-            best = max(best, try musicScore(mono, len))
+            let len = min(Self.gateSlice, n - start), at = from + start
+            best = max(best, try MusicGate.scoreStereo(len, into: mono, score: musicScore,
+                                                       l: { self.inL[(at + $0) % Self.cap] },
+                                                       r: { self.inR[(at + $0) % Self.cap] }))
             if best >= MusicGate.threshold || start + len >= n { return best }
             start = max(0, min(start + Self.gateSlice, n - Self.gateSlice))
         }

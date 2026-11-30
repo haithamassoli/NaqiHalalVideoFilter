@@ -498,4 +498,24 @@ class DemucsSeparatorTest {
             assertEquals(expectedTotal, t)
         }
     }
+
+    @Test
+    fun outOfPhaseMusicIsNotFoldedToSilenceByTheGate() {
+        // Music on the right, an inverted copy at -0.3 on the left (fold 0.25): only the right channel trips the fake gate.
+        val frames = 3 * STRIDE
+        val x = FloatArray(2 * frames) { i ->
+            val v = sin(2 * Math.PI * 440 * (i / 2) / 44_100).toFloat()
+            if (i % 2 == 0) -0.3f * v else 0.8f * v
+        }
+        val fake = SpecFake(mapOf(3 to 1f))
+        val sep = DemucsSeparator(
+            keepOther = false, mean = 0f, std = 1f, estimatedFrames = frames.toLong(),
+            infer = fake::infer, onChunk = { _, _ -> },
+            musicScore = { mono, n -> if ((0 until n).any { kotlin.math.abs(mono[it]) > 0.5f }) 0.9f else 0f },
+            emit = { _, _ -> },
+        )
+        sep.feed(x, frames)
+        sep.finish()
+        assertEquals(0, sep.skippedChunks)
+    }
 }
