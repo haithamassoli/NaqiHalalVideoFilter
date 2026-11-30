@@ -16,6 +16,7 @@ import android.util.Size
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -50,7 +51,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuGroup
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -85,6 +85,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -100,6 +101,7 @@ import com.haithamassoli.naqi.publish.Splitter
 import com.haithamassoli.naqi.ui.NaqiBottomAction
 import com.haithamassoli.naqi.ui.NaqiCard
 import com.haithamassoli.naqi.ui.NaqiIcons
+import com.haithamassoli.naqi.ui.NaqiMenuItem
 import com.haithamassoli.naqi.ui.NaqiFlexibleTopBar
 import com.haithamassoli.naqi.ui.NaqiIconButton
 import com.haithamassoli.naqi.ui.RowText
@@ -412,13 +414,16 @@ private fun JobProgressCard(stage: String, progress: Int, etaMs: Long, onCancel:
                             color = cs.primary,
                         )
                     } else {
-                        LoadingIndicator(Modifier.size(48.dp), color = cs.primary)
+                        // Decorative: the wave below is the one thing that reports progress to TalkBack.
+                        LoadingIndicator(Modifier.size(48.dp).clearAndSetSemantics {}, color = cs.primary)
                     }
                 }
             }
             Spacer(Modifier.height(NaqiTokens.space3))
             LinearWavyProgressIndicator(
-                progress = { shown },
+                // NaN before the first percent: the wave runs indeterminate (and says so to TalkBack)
+                // rather than claiming a stuck 0%, then eases into the real value.
+                progress = { if (progress > 0) shown else Float.NaN },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(10.dp),
@@ -692,30 +697,21 @@ private fun LibraryMenu(item: LibraryItem, uri: Uri, onDelete: () -> Unit, onPub
     Box {
         NaqiIconButton(NaqiIcons.More, stringResource(R.string.action_more), onClick = { menu = true })
         DropdownMenuPopup(expanded = menu, onDismissRequest = { menu = false }) {
-            // Audio has nothing to post to a video platform, so its first group is Share alone.
-            val shareCount = if (isAudioOutput(item.name)) 1 else 2
-            DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 2)) {
-                DropdownMenuItem(
-                    onClick = { menu = false; share(context, uri) },
-                    text = { Text(stringResource(R.string.action_share)) },
-                    shape = MenuDefaults.itemShape(0, shareCount).shape,
-                )
-                if (shareCount == 2) {
-                    DropdownMenuItem(
-                        onClick = { menu = false; onPublish() },
-                        text = { Text(stringResource(R.string.action_prepare_publish)) },
-                        shape = MenuDefaults.itemShape(1, shareCount).shape,
-                    )
+            // Scrolls, as the old DropdownMenu did: in a short split-screen window with large text the
+            // last action (Delete) would otherwise be clipped with no way to reach it.
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                // Audio has nothing to post to a video platform, so its first group is Share alone.
+                val shareCount = if (isAudioOutput(item.name)) 1 else 2
+                DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 2)) {
+                    NaqiMenuItem(stringResource(R.string.action_share), 0, shareCount, onClick = { menu = false; share(context, uri) })
+                    if (shareCount == 2) {
+                        NaqiMenuItem(stringResource(R.string.action_prepare_publish), 1, shareCount, onClick = { menu = false; onPublish() })
+                    }
                 }
-            }
-            Spacer(Modifier.height(MenuDefaults.GroupSpacing))
-            DropdownMenuGroup(shapes = MenuDefaults.groupShape(1, 2)) {
-                DropdownMenuItem(
-                    onClick = { menu = false; onDelete() },
-                    text = { Text(stringResource(R.string.action_delete)) },
-                    shape = MenuDefaults.itemShape(0, 1).shape,
-                    colors = MenuDefaults.itemColors(textColor = cs.error),
-                )
+                Spacer(Modifier.height(MenuDefaults.GroupSpacing))
+                DropdownMenuGroup(shapes = MenuDefaults.groupShape(1, 2)) {
+                    NaqiMenuItem(stringResource(R.string.action_delete), 0, 1, onClick = { menu = false; onDelete() }, textColor = cs.error)
+                }
             }
         }
     }

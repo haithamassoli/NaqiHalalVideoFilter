@@ -220,6 +220,7 @@
     <string name="publish_split">جهّز الأجزاء</string>
     <string name="publish_preparing">جارٍ تجهيز الأجزاء…</string>
     <string name="publish_part">الجزء %1$d</string>
+    <string name="publish_share_part">مشاركة %1$s</string>
     <string name="publish_part_duration">الجزء %1$d · %2$s</string>
     <string name="publish_share_all">شارك الكل</string>
     <string name="publish_delete_parts">احذف الأجزاء</string>

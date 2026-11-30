@@ -28,7 +28,6 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuGroup
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -79,6 +78,7 @@ import com.haithamassoli.naqi.model.FilterOps
 import com.haithamassoli.naqi.ui.NaqiBottomAction
 import com.haithamassoli.naqi.ui.NaqiIconButton
 import com.haithamassoli.naqi.ui.NaqiIcons
+import com.haithamassoli.naqi.ui.NaqiMenuItem
 import com.haithamassoli.naqi.ui.NaqiSegmentedGroup
 import com.haithamassoli.naqi.ui.NaqiTopBar
 import com.haithamassoli.naqi.ui.NoteLine
@@ -90,7 +90,6 @@ import com.haithamassoli.naqi.ui.naqiSegmentColors
 import com.haithamassoli.naqi.ui.theme.NaqiTokens
 import com.haithamassoli.naqi.work.JobController
 import com.haithamassoli.naqi.work.Queue
-import kotlinx.coroutines.flow.drop
 
 /**
  * Step 1: choose the video and which operations to run. Tuning for those operations lives on the
@@ -137,14 +136,19 @@ fun PickOpsScreen(
     var linkSheet by rememberSaveable { mutableStateOf<String?>(null) }
     val focus = LocalFocusManager.current
 
-    // An error describes the text it was raised for, so any edit clears it. drop(1) skips the value
-    // already there when this starts, or a restored error would be wiped the moment it came back.
+    // An error describes the text it was raised for, so it clears once the text differs from that.
+    // Compared against the rejected text rather than "any emission": a keystroke and Go can land before
+    // this collector runs, and that stale emission must not wipe the error the Go just raised.
+    var rejectedText by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(link) {
-        snapshotFlow { link.text.toString() }.drop(1).collect { linkError = null }
+        snapshotFlow { link.text.toString() }.collect { text ->
+            if (linkError != null && text != rejectedText) linkError = null
+        }
     }
 
     fun submitLink() {
         val url = URL_IN_TEXT.find(link.text)?.value
+        rejectedText = link.text.toString()
         linkError = when {
             url == null -> R.string.share_no_url
             // Same rule as the share intent: the same link twice is one item, not two.
@@ -340,12 +344,12 @@ private fun OverflowMenu(onAbout: () -> Unit) {
     Box {
         NaqiIconButton(NaqiIcons.More, stringResource(R.string.action_more), onClick = { open = true })
         DropdownMenuPopup(expanded = open, onDismissRequest = { open = false }) {
-            DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
-                if (hasLanguage) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.opt_language)) },
-                        shape = MenuDefaults.itemShape(0, count).shape,
-                        onClick = {
+            // Scrolls, as the old DropdownMenu did, so a short window with large text can still reach
+            // the last entry.
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
+                    if (hasLanguage) {
+                        NaqiMenuItem(stringResource(R.string.opt_language), 0, count, onClick = {
                             open = false
                             runCatching {
                                 context.startActivity(
@@ -355,29 +359,21 @@ private fun OverflowMenu(onAbout: () -> Unit) {
                                     ),
                                 )
                             }
-                        },
-                    )
-                }
-                // Attribution has to be reachable from the app itself, not only from the repository — GPL-3.0
-                // and an AGPL-3.0 model are not obligations a README discharges.
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.about_open)) },
-                    shape = MenuDefaults.itemShape(first, count).shape,
-                    onClick = { open = false; onAbout() },
-                )
-                // Both store links: the person it is sent to may be on either platform.
-                val shareMessage = stringResource(R.string.share_app_message)
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.share_app)) },
-                    shape = MenuDefaults.itemShape(first + 1, count).shape,
-                    onClick = {
+                        })
+                    }
+                    // Attribution has to be reachable from the app itself, not only from the repository —
+                    // GPL-3.0 and an AGPL-3.0 model are not obligations a README discharges.
+                    NaqiMenuItem(stringResource(R.string.about_open), first, count, onClick = { open = false; onAbout() })
+                    // Both store links: the person it is sent to may be on either platform.
+                    val shareMessage = stringResource(R.string.share_app_message)
+                    NaqiMenuItem(stringResource(R.string.share_app), first + 1, count, onClick = {
                         open = false
                         val send = Intent(Intent.ACTION_SEND)
                             .setType("text/plain")
                             .putExtra(Intent.EXTRA_TEXT, "$shareMessage\n\nAndroid: $PLAY_STORE_URL\niOS: $APP_STORE_URL")
                         runCatching { context.startActivity(Intent.createChooser(send, null)) }
-                    },
-                )
+                    })
+                }
             }
         }
     }

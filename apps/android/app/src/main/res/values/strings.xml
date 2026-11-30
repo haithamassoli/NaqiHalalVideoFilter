@@ -224,6 +224,7 @@
     <string name="publish_split">Prepare parts</string>
     <string name="publish_preparing">Preparing parts…</string>
     <string name="publish_part">Part %1$d</string>
+    <string name="publish_share_part">Share %1$s</string>
     <string name="publish_part_duration">Part %1$d · %2$s</string>
     <string name="publish_share_all">Share all</string>
     <string name="publish_delete_parts">Delete parts</string>

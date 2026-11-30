@@ -205,6 +205,7 @@ fun PublishSheet(uri: Uri, name: String, onDismiss: () -> Unit, initial: String?
                                     stringResource(R.string.publish_part, i + 1)
                                 }
                                 val shareLabel = stringResource(R.string.action_share)
+                                val shareThisPart = stringResource(R.string.publish_share_part, label)
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     // Read through the button instead: one stop per part, and "Share" alone
                                     // would not say which part it shares.
@@ -218,7 +219,7 @@ fun PublishSheet(uri: Uri, name: String, onDismiss: () -> Unit, initial: String?
                                     FilledTonalButton(
                                         onClick = { share(listOf(part.uri)) },
                                         shapes = ButtonDefaults.shapes(),
-                                        modifier = Modifier.semantics { contentDescription = "$shareLabel $label" },
+                                        modifier = Modifier.semantics { contentDescription = shareThisPart },
                                     ) { Text(shareLabel) }
                                 }
                             }

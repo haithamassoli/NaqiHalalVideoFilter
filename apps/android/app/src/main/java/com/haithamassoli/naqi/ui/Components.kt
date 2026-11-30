@@ -31,6 +31,8 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.RadioButton
@@ -47,6 +49,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
@@ -581,4 +584,19 @@ fun downloadStatsText(context: Context, done: Long, total: Long, bytesPerSec: Lo
         bytesPerSec.takeIf { it > 0 }?.let { context.getString(R.string.dl_speed, size(it)) },
         eta.takeIf { etaMs > 0 }?.let { context.getString(R.string.jobs_eta_remaining, it) },
     ).joinToString(" · ")
+}
+
+/**
+ * An action in an expressive menu group: the [index]th of [count] gets the group's corner shape. The
+ * plain clickable item, clipped, rather than the library's shaped overload — that one is built on a
+ * selectable surface, so TalkBack would call every action "not selected" as if it were a choice.
+ */
+@Composable
+fun NaqiMenuItem(text: String, index: Int, count: Int, onClick: () -> Unit, textColor: Color = Color.Unspecified) {
+    DropdownMenuItem(
+        text = { Text(text) },
+        onClick = onClick,
+        modifier = Modifier.clip(MenuDefaults.itemShape(index, count).shape),
+        colors = MenuDefaults.itemColors(textColor = textColor),
+    )
 }
