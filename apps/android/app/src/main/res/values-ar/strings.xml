@@ -300,6 +300,12 @@
     <string name="share_quality_720">720p</string>
     <string name="share_quality_480">480p</string>
     <string name="share_quality_audio">الصوت فقط</string>
+    <string name="share_clip_title">جزء من الفيديو</string>
+    <string name="share_clip_desc">نزّل المقطع الذي تختاره فقط.</string>
+    <string name="share_clip_waiting">يتاح بعد معرفة مدة الفيديو.</string>
+    <string name="share_clip_length">المدة %1$s</string>
+    <string name="share_skip_silence_title">تخطّي الصمت</string>
+    <string name="share_skip_silence_desc">يحذف فترات الصمت الطويلة من الصوت.</string>
     <string name="action_download">تنزيل</string>
     <string name="action_filter">فلترة</string>
     <string name="action_retry">إعادة المحاولة</string>

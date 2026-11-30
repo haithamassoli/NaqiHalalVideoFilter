@@ -170,6 +170,28 @@ object Downloader {
     fun quarantineDir(context: Context, url: String): File =
         File(File(context.noBackupFilesDir, ROOT), JobStore.keyOf(url)).apply { mkdirs() }
 
+    /**
+     * «Part of the video»: whole seconds, start < end. yt-dlp fetches only this range (`--download-sections`),
+     * and the clip then goes through the filters like any download.
+     *
+     * The cut is re-encoded (`--force-keyframes-at-cuts`), not stream-copied. A copied cut starts on the
+     * keyframe before [startSec] and hides the extra frames behind an MP4 edit list with negative
+     * timestamps; the filter pipeline does not honour that, so the clip came out with seconds the user
+     * excluded and its picture ahead of its sound (2 s on an S23, 2026-11-29). Only the clip is encoded,
+     * once, with x264 veryfast — the price of a correct cut.
+     */
+    data class Clip(val startSec: Long, val endSec: Long) {
+        init {
+            require(startSec in 0 until endSec) { "bad clip $startSec-$endSec" }
+        }
+
+        val section: String get() = "*$startSec-$endSec"
+
+        /** The full download's [bytes] scaled to this range; [bytes] itself when the duration is unknown. */
+        fun scale(bytes: Long, durationSec: Long): Long =
+            if (bytes <= 0 || durationSec <= 0) bytes else bytes * (endSec - startSec).coerceAtMost(durationSec) / durationSec
+    }
+
     /** What the share sheet shows about a link before it is queued. -1 = the extractor didn't say. */
     data class Info(val title: String?, val durationSec: Long, val sizeBytes: Long)
 
@@ -245,6 +267,7 @@ object Downloader {
         quality: Quality,
         processing: Processing,
         processId: String,
+        clip: Clip? = null,
         onSpaceCheck: () -> Boolean = { true },
         onProgress: (DlProgress) -> Unit,
     ): File = withContext(Dispatchers.IO) {
@@ -252,7 +275,9 @@ object Downloader {
         // this is the one route that can guarantee the weekly check precedes the actual process.
         updateIfDue(context)
         ensureInit(context)
-        val dir = quarantineDir(context, url)
+        // A clip gets its own directory per range and quality: its files must never be taken for the full
+        // video's, or for another quality's. The saved extraction stays in the URL's directory.
+        val dir = if (clip == null) quarantineDir(context, url) else quarantineDir(context, "$url#${clip.section}#$quality")
         val output = File(dir, "%(title).80B.%(ext)s").absolutePath
         val hw = DeviceCodecs.hwDecodeHeights
         val started = SystemClock.elapsedRealtime()
@@ -263,7 +288,10 @@ object Downloader {
             // aria2c writes segments at scattered offsets, so its .part is not a prefix the native
             // downloader can append to. Resuming one natively would stitch a corrupt file.
             if (attempt.aria2 == null) dropAria2Partials(dir)
-            val request = buildRequest(url, output, quality, processing, hw, attempt)
+            // A clip never resumes (ffmpeg writes it from scratch), so every attempt starts empty: a cancelled
+            // try can leave a half-converted file under its final name, and the largest file here wins below.
+            if (clip != null) dir.listFiles()?.forEach { it.deleteRecursively() }
+            val request = buildRequest(url, output, quality, processing, hw, attempt, clip)
             val streams = StreamTotals()
             // Called for every output line, not just progress; parseProgress picks the progress out.
             YoutubeDL.getInstance().execute(request, processId) { _, _, line ->
@@ -284,7 +312,8 @@ object Downloader {
         }
 
         val first = Attempt(
-            aria2 = if (useAria2(url)) aria2Paths(context) else null,
+            // aria2c fetches whole files; a section is ffmpeg's job (yt-dlp picks it for --download-sections).
+            aria2 = if (clip == null && useAria2(url)) aria2Paths(context) else null,
             infoJson = freshInfoJson(context, url)?.absolutePath,
             ipv4 = false,
         )
@@ -294,7 +323,11 @@ object Downloader {
         // and rethrow, which surfaces here as a CancellationException.
         try {
             sharing { runInterruptible { runAttempt(first) } }
+        } catch (c: CancellationException) {
+            killOrphans(dir)
+            throw c
         } catch (e: YoutubeDLException) {
+            killOrphans(dir)
             // A kill we asked for is not a yt-dlp failure, and retrying would only fill the disk again.
             if (outOfSpace) throw IOException("No space left on device (download aborted)", e)
             val error = classify(e.message.orEmpty())
@@ -302,14 +335,19 @@ object Downloader {
             Log.w(TAG, "yt-dlp failed ($error); ${retry ?: "not retrying"}", e)
             if (retry == null) throw e
             // A stale saved extraction is the likeliest cause of whatever just failed; never reuse it.
-            File(dir, INFO_JSON).delete()
+            File(quarantineDir(context, url), INFO_JSON).delete()
             if (retry.update) {
                 exclusive {
                     runCatching { updateLocked(context) }
                         .onFailure { Log.w(TAG, "yt-dlp recovery update failed; retrying installed version", it) }
                 }
             }
-            sharing { runInterruptible { runAttempt(retry.attempt) } }
+            try {
+                sharing { runInterruptible { runAttempt(retry.attempt) } }
+            } catch (t: Throwable) {
+                killOrphans(dir)
+                throw t
+            }
         }
         if (outOfSpace) throw IOException("No space left on device (download aborted)")
 
@@ -320,6 +358,22 @@ object Downloader {
             ?: error("download reported success but produced no file")
         logSummary(url, file, started, firstProgressMs, first)
         file
+    }
+
+    /**
+     * Stop anything of ours still writing into [dir]. Cancelling kills the yt-dlp process only; its ffmpeg
+     * child (a clip's whole download, or any merge) is re-parented to init and keeps encoding until done.
+     * Seen on an S23, 2026-11-29. Its command line names the output path, which lives in [dir].
+     */
+    private fun killOrphans(dir: File) {
+        val path = dir.absolutePath + File.separator
+        File("/proc").listFiles { f -> f.name.all(Char::isDigit) }?.forEach { proc ->
+            val cmd = runCatching { File(proc, "cmdline").readText() }.getOrNull() ?: return@forEach
+            if (path in cmd) {
+                Log.w(TAG, "killing orphaned ${cmd.substringBefore('\u0000').substringAfterLast('/')} pid=${proc.name}")
+                android.os.Process.killProcess(proc.name.toInt())
+            }
+        }
     }
 
     /** How one run of yt-dlp is shaped, beyond the user's choices. */
@@ -409,6 +463,7 @@ object Downloader {
         processing: Processing,
         hw: Map<String, Int>,
         attempt: Attempt,
+        clip: Clip? = null,
         sdk: Int = Build.VERSION.SDK_INT,
     ): YoutubeDLRequest = YoutubeDLRequest(url).apply {
         val aria2 = attempt.aria2
@@ -447,6 +502,14 @@ object Downloader {
         addOption("--progress-template", PROGRESS_TEMPLATE)
         if (quality == Quality.AUDIO) {
             addOption("--extract-audio").addOption("--audio-format", "m4a")
+        }
+        if (clip != null) {
+            addOption("--download-sections", clip.section)
+            addOption("--force-keyframes-at-cuts")
+            // ffmpeg picks its encoder from the container: x264 for MP4, but libvpx (minutes per second of
+            // video on a phone) for WebM. Pin MP4 and a fast preset; audio-only stays m4a with AAC.
+            if (quality != Quality.AUDIO) addOption("--merge-output-format", "mp4")
+            addOption("--downloader-args", "ffmpeg_o:-preset veryfast -crf 20")
         }
     }
 

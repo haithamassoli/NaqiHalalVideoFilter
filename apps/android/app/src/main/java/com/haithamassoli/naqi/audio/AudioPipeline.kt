@@ -406,6 +406,8 @@ object AudioPipeline {
         context: Context,
         uri: Uri,
         tempM4a: File,
+        /** «Skip silence»: drop long quiet stretches on the way through. See [SilenceGate]. */
+        gate: SilenceGate? = null,
         isCancelled: () -> Boolean,
     ) = withContext(Dispatchers.Default) {
         val writer = AacWriter(tempM4a, firstAudioPtsUs(context, uri))
@@ -420,7 +422,7 @@ object AudioPipeline {
                 // quantizer would hard-clip every peak. In place: buf is AudioDecoder's own hot buffer,
                 // fully rewritten before each sink call.
                 for (i in 0 until 2 * n) buf[i] = softclip(buf[i])
-                writer.write(buf, n)
+                writer.write(buf, gate?.apply(buf, n) ?: n)
                 frames += n
             }
             // Checked BEFORE finish(): with no samples the encoder never emits INFO_OUTPUT_FORMAT_CHANGED,
@@ -428,7 +430,7 @@ object AudioPipeline {
             // failure two stages later instead of a clear one here.
             if (frames == 0L) error("Could not decode any audio from this video.")
             writer.finish()
-            Log.i(TAG, "transcodeToAac: $frames frames -> ${tempM4a.length()}B")
+            Log.i(TAG, "transcodeToAac: $frames frames, ${gate?.dropped ?: 0} silent dropped -> ${tempM4a.length()}B")
         } finally {
             runCatching { writer.close() } // safe after finish or on error; don't mask the original throw
         }

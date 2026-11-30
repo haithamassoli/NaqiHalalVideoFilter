@@ -2,6 +2,7 @@ package com.haithamassoli.naqi.download
 
 import com.haithamassoli.naqi.model.FilterOps
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class DownloaderTest {
@@ -80,6 +81,31 @@ class DownloaderTest {
         assert("--downloader" !in native)
         assert("--load-info-json" !in native)
         assert("--force-ipv4" in native)
+    }
+
+    @Test
+    fun clipAsksForOneSectionAndScalesTheSize() {
+        val clip = Downloader.Clip(90, 210)
+        val cmd = Downloader.buildRequest("https://x.test/v", "/q/o", Downloader.Quality.AUDIO, Downloader.Processing.MUSIC, emptyMap(),
+            Downloader.Attempt(aria2 = null, infoJson = "/q/info.json", ipv4 = false), clip,
+        ).buildCommand()
+        fun values(flag: String) = cmd.indices.filter { cmd[it] == flag }.map { cmd[it + 1] }
+        assertEquals(listOf("*90-210"), values("--download-sections"))
+        assert("--force-keyframes-at-cuts" in cmd) // a copied cut is out of sync in the pipeline; see Clip
+        assertEquals(listOf("ffmpeg_o:-preset veryfast -crf 20"), values("--downloader-args"))
+        assert("--merge-output-format" !in cmd) // audio stays m4a
+        assert("--extract-audio" in cmd)
+        assertEquals(listOf("/q/info.json"), values("--load-info-json"))
+
+        val video = Downloader.buildRequest("https://x.test/v", "/q/o", Downloader.Quality.BEST, Downloader.Processing.VISUAL, emptyMap(),
+            Downloader.Attempt(aria2 = null, infoJson = null, ipv4 = false), clip,
+        ).buildCommand()
+        assertEquals("mp4", video[video.indexOf("--merge-output-format") + 1]) // never a WebM re-encode
+
+        assertEquals(20_000_000L, clip.scale(100_000_000L, 600)) // 2 min of 10
+        assertEquals(100_000_000L, clip.scale(100_000_000L, -1)) // duration unknown: assume the whole file
+        assertEquals(0L, clip.scale(0L, 600))
+        assertThrows(IllegalArgumentException::class.java) { Downloader.Clip(30, 30) }
     }
 
     @Test

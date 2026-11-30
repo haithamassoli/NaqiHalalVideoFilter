@@ -87,8 +87,12 @@ object Prefs {
     fun quality(context: Context): Downloader.Quality =
         Downloader.Quality.of(prefs(context).getString(KEY_QUALITY, null))
 
-    fun save(context: Context, ops: FilterOps, quality: Downloader.Quality) {
+    /** «Skip silence» on audio downloads, remembered like [quality]. Off until the user turns it on. */
+    fun skipSilence(context: Context): Boolean = prefs(context).getBoolean("skip_silence", false)
+
+    fun save(context: Context, ops: FilterOps, quality: Downloader.Quality, skipSilence: Boolean = skipSilence(context)) {
         prefs(context).edit()
+            .putBoolean("skip_silence", skipSilence)
             .putBoolean(KEY_REMOVE_MUSIC, ops.removeMusic)
             .putString(KEY_CENSOR_WHO, ops.censorWho)
             .putBoolean(KEY_CENSOR_NSFW, ops.censorNsfw)

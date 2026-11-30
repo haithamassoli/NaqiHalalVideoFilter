@@ -10,6 +10,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.IntentCompat
@@ -33,7 +34,8 @@ class ShareActivity : ComponentActivity() {
         setContent {
             NaqiTheme {
                 shared?.let {
-                    ShareSheet(shared = it, onDismiss = ::finish, onQueued = ::finish)
+                    // A second share replaces the link while the sheet is up: start its state over.
+                    key(it) { ShareSheet(shared = it, onDismiss = ::finish, onQueued = ::finish) }
                 }
             }
         }

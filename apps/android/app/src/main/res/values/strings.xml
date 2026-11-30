@@ -310,6 +310,12 @@
     <string name="share_quality_720">720p</string>
     <string name="share_quality_480">480p</string>
     <string name="share_quality_audio">Audio only</string>
+    <string name="share_clip_title">Part of the video</string>
+    <string name="share_clip_desc">Download only the stretch you pick.</string>
+    <string name="share_clip_waiting">Available once the video\'s length is known.</string>
+    <string name="share_clip_length">%1$s long</string>
+    <string name="share_skip_silence_title">Skip silence</string>
+    <string name="share_skip_silence_desc">Cut long pauses out of the audio.</string>
     <string name="action_download">Download</string>
     <string name="action_filter">Filter</string>
     <string name="action_retry">Retry</string>

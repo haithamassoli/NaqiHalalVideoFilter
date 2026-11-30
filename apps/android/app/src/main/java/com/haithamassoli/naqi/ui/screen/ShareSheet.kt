@@ -25,6 +25,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.RangeSlider
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -34,6 +35,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -42,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
@@ -121,6 +124,12 @@ fun ShareSheet(
     // Kept across quality changes: the re-probe replaces it when it lands, and a failed one keeps the last.
     var info by remember { mutableStateOf<Downloader.Info?>(null) }
 
+    // «Skip silence» is remembered like quality; «Part of the video» is per link, so it always starts off.
+    var skipSilence by rememberSaveable { mutableStateOf(Prefs.skipSilence(context)) }
+    var clipOn by rememberSaveable { mutableStateOf(false) }
+    var clipStart by rememberSaveable { mutableFloatStateOf(0f) }
+    var clipEnd by rememberSaveable { mutableFloatStateOf(0f) }
+
     // Audio has no picture to blur, so the option is disabled rather than obeyed-and-ignored. Disabled
     // rather than hidden: switching quality must not make the row under the user's finger disappear.
     val audioOnly = isLink && quality == Downloader.Quality.AUDIO
@@ -135,10 +144,27 @@ fun ShareSheet(
         }
     }
     val title = (shared as? Shared.LocalFile)?.name ?: info?.title
-    val sizeBytes = info?.sizeBytes?.coerceAtLeast(0L) ?: 0L
+    // The range needs a length to pick from; until the probe says how long the video is, the row waits.
+    val durationSec = info?.durationSec?.takeIf { it > 0 } ?: 0L
+    // Clamped once, here, and used for both the slider and the queue: what is shown is what is fetched.
+    val rangeStart = clipStart.toLong().coerceIn(0L, (durationSec - 1).coerceAtLeast(0L))
+    val rangeEnd = clipEnd.toLong().coerceIn(rangeStart + 1, durationSec.coerceAtLeast(rangeStart + 1))
+    // The whole video selected is no clip at all, and keeps the faster whole-file download.
+    val clip = if (clipOn && durationSec > 0) {
+        Downloader.Clip(rangeStart, rangeEnd).takeIf { it.startSec > 0 || it.endSec < durationSec }
+    } else {
+        null
+    }
+    // A part was asked for but the length isn't known yet (or after a restore): never fetch it all instead.
+    val clipPending = clipOn && durationSec == 0L
+    val fullBytes = info?.sizeBytes?.coerceAtLeast(0L) ?: 0L
+    val sizeBytes = clip?.scale(fullBytes, durationSec) ?: fullBytes
 
     fun queue() {
-        Prefs.save(context, ops, quality)
+        // Also reached from the permission callback, which can land after a recreation before the probe
+        // does: a part was asked for, so never queue the whole video in its place.
+        if (clipPending) return
+        Prefs.save(context, ops, quality, skipSilence)
         // Everything goes through the queue, including a local file: one list, one place the user looks,
         // and one set of retry/cancel rules regardless of where the item came from.
         val item = when (shared) {
@@ -149,6 +175,8 @@ fun ShareSheet(
                 ops = effectiveOps,
                 quality = quality.name,
                 sizeBytes = sizeBytes,
+                skipSilence = audioOnly && skipSilence,
+                clip = clip,
             )
 
             is Shared.LocalFile -> Queue.Item(
@@ -203,7 +231,7 @@ fun ShareSheet(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                subtitle(shared, info)?.let {
+                subtitle(shared, info, sizeBytes)?.let {
                     Text(
                         it,
                         style = MaterialTheme.typography.bodySmall,
@@ -232,6 +260,19 @@ fun ShareSheet(
                         ) { Text(stringResource(qualityLabel(q)), maxLines = 1) }
                     }
                 }
+                Spacer(Modifier.height(NaqiTokens.space3))
+                ClipCard(
+                    on = clipOn,
+                    durationSec = durationSec,
+                    start = rangeStart,
+                    end = rangeEnd,
+                    onToggle = { on ->
+                        clipOn = on
+                        // First time open: the whole video, so the user only drags what they want gone.
+                        if (on && clipEnd <= 0f) clipEnd = durationSec.toFloat()
+                    },
+                    onRange = { s, e -> clipStart = s; clipEnd = e },
+                )
                 Spacer(Modifier.height(NaqiTokens.space5))
             }
 
@@ -258,6 +299,17 @@ fun ShareSheet(
                         title = stringResource(R.string.opt_nsfw_title),
                         checked = ops.censorNsfw,
                         onCheckedChange = { ops = ops.copy(censorNsfw = it) },
+                    )
+                }
+                // Audio only: there is no picture to keep in sync, so silence can simply be cut out.
+                if (audioOnly) {
+                    NaqiRowDivider()
+                    ToggleTile(
+                        title = stringResource(R.string.share_skip_silence_title),
+                        desc = stringResource(R.string.share_skip_silence_desc),
+                        icon = NaqiIcons.SkipSilence,
+                        checked = skipSilence,
+                        onCheckedChange = { skipSilence = it },
                     )
                 }
             }
@@ -307,7 +359,7 @@ fun ShareSheet(
                     onClick = ::onPrimary,
                     // A local file with no filters selected has nothing to do — the file already exists.
                     // A link with no filters is still a download, so it stays enabled.
-                    enabled = spaceError == 0 && (isLink || effectiveOps.any),
+                    enabled = spaceError == 0 && !clipPending && (isLink || effectiveOps.any),
                     shape = RoundedCornerShape(NaqiTokens.radiusButton),
                     modifier = Modifier
                         .weight(1f)
@@ -321,17 +373,72 @@ fun ShareSheet(
 }
 
 /**
- * `youtube.com · 2:26 · 55 MB` for a link, each part once known; nothing for a local file, whose name is
- * already the title.
+ * «Part of the video»: a switch, and once on, a two-thumb slider over the video's length with the chosen
+ * start, end and length spelled out under it. Disabled (not hidden) until the probe has the duration.
  */
 @Composable
-private fun subtitle(shared: Shared, info: Downloader.Info?): String? {
+private fun ClipCard(
+    on: Boolean,
+    durationSec: Long,
+    start: Long,
+    end: Long,
+    onToggle: (Boolean) -> Unit,
+    onRange: (Float, Float) -> Unit,
+) {
+    NaqiCard(contentPadding = 0.dp) {
+        ToggleTile(
+            title = stringResource(R.string.share_clip_title),
+            desc = stringResource(if (durationSec > 0) R.string.share_clip_desc else R.string.share_clip_waiting),
+            icon = NaqiIcons.Range,
+            checked = on,
+            // Switching it off always works; on needs the length to pick from.
+            enabled = on || durationSec > 0,
+            onCheckedChange = onToggle,
+        )
+        if (on && durationSec > 0) {
+            val max = durationSec.toFloat()
+            val s = start.toFloat()
+            val e = end.toFloat()
+            Column(Modifier.padding(horizontal = NaqiTokens.space4).padding(bottom = NaqiTokens.space3)) {
+                RangeSlider(
+                    value = s..e,
+                    valueRange = 0f..max,
+                    // Whole seconds, and never an empty range: the end stays at least a second after the start.
+                    onValueChange = { r ->
+                        val ns = r.start.toLong().toFloat()
+                        val ne = r.endInclusive.toLong().toFloat().coerceAtMost(max)
+                        if (ne - ns >= 1f) onRange(ns, ne)
+                    },
+                )
+                Row(Modifier.fillMaxWidth()) {
+                    val cs = MaterialTheme.colorScheme
+                    Text(DateUtils.formatElapsedTime(s.toLong()), style = MaterialTheme.typography.labelLarge)
+                    Text(
+                        stringResource(R.string.share_clip_length, DateUtils.formatElapsedTime((e - s).toLong())),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = cs.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(DateUtils.formatElapsedTime(e.toLong()), style = MaterialTheme.typography.labelLarge)
+                }
+            }
+        }
+    }
+}
+
+/**
+ * `youtube.com · 2:26 · 55 MB` for a link, each part once known; nothing for a local file, whose name is
+ * already the title. [sizeBytes] is what will actually be fetched — a clip's share of the whole.
+ */
+@Composable
+private fun subtitle(shared: Shared, info: Downloader.Info?, sizeBytes: Long): String? {
     if (shared !is Shared.Link) return null
     val context = LocalContext.current
     return listOfNotNull(
         runCatching { shared.url.toUri().host?.removePrefix("www.") }.getOrNull(),
         info?.durationSec?.takeIf { it > 0 }?.let { DateUtils.formatElapsedTime(it) },
-        info?.sizeBytes?.takeIf { it > 0 }?.let { Formatter.formatShortFileSize(context, it) },
+        sizeBytes.takeIf { it > 0 }?.let { Formatter.formatShortFileSize(context, it) },
     ).joinToString(" · ").ifEmpty { null }
 }
 
