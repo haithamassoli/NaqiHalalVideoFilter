@@ -292,7 +292,7 @@ def evaluate(eval_u8: np.ndarray, ts: list[int], dur: int) -> None:
     print(f"max|delta prob|     {np.abs(p32 - p8).max():.4f}   mean {np.abs(p32 - p8).mean():.4f}")
 
     ms = bench({"fp32": FP32, "int8": INT8}, x)
-    print(f"latency (best-of-9 median-of-10, CPU EP, batch 1)")
+    print("latency (best-of-9 median-of-10, CPU EP, batch 1)")
     print(f"  fp32 {ms['fp32']:.2f} ms    int8 {ms['int8']:.2f} ms    {ms['fp32'] / ms['int8']:.2f}x")
     for tag, path in (("fp32", FP32), ("int8", INT8)):
         nodes, qconv = fused_ops(path)

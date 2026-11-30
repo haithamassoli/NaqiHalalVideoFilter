@@ -1209,17 +1209,6 @@ def cmd_score(args) -> None:
         print(f"wrote {tagged}")
 
 
-def fill_labels_with_gen0(src: Path, dest: Path, per_track: dict) -> None:
-    rows = list(csv.DictReader(src.open()))
-    with dest.open("w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=["track", "label", "n_crops", "min_px", "max_px"])
-        w.writeheader()
-        for r in rows:
-            v = track_vote(per_track.get(int(r["track"]), []), "gen0", CONF_FLOOR_APP, MIN_FACE_PX)
-            lab = v["verdict"] if v["verdict"] in ("m", "f") else "skip"
-            w.writerow({**r, "label": lab})
-
-
 # --- cost (subprocess per arm) -------------------------------------------------------------------
 
 def _peak_rss_mb() -> float:
