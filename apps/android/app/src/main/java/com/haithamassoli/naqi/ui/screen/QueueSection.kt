@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -93,7 +94,8 @@ private fun QueueRow(item: Queue.Item, stateLabel: Int, live: Data?) {
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(start = NaqiTokens.space4, end = NaqiTokens.space2, top = 4.dp, bottom = 4.dp),
+            .heightIn(min = NaqiTokens.rowMinHeight)
+            .padding(start = NaqiTokens.space4, end = NaqiTokens.space2, top = NaqiTokens.space1, bottom = NaqiTokens.space1),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val percent = live?.getInt(FilterWorker.KEY_PROGRESS, 0) ?: 0
@@ -107,11 +109,11 @@ private fun QueueRow(item: Queue.Item, stateLabel: Int, live: Data?) {
             )
         }?.takeIf { it.isNotEmpty() }
         StatusGlyph(item.state, percent)
-        Spacer(Modifier.width(NaqiTokens.space3))
+        Spacer(Modifier.width(NaqiTokens.space4))
         Column(Modifier.weight(1f)) {
             Text(
                 item.title ?: stringResource(R.string.share_untitled),
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyLarge,
                 color = cs.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

@@ -9,12 +9,6 @@
          Pick / onboarding — step 1, PickOpsScreen
          ============================================================ -->
 
-    <!-- Trust-seal pill at the very top; the two halves are joined by a "·" drawn in code. Tight space, keep short. -->
-    <string name="pick_seal_on_device">On-device</string>
-    <!-- Was "Offline". Naqi now downloads links the user shares, so "Offline" became a false claim;
-         "Private" says the thing that is still true and is what the seal was ever about. -->
-    <string name="pick_seal_private">Private</string>
-
     <!-- Brand lockup under the droplet mark. BRAND: identical value in every locale, do not translate. -->
 
     <!-- Two-line privacy promise under the wordmark; \n is a real line break in the rendered text. -->
@@ -24,7 +18,8 @@
          no name, and says nothing about video because an audio pick lands here too. -->
     <string name="pick_video_none">Pick a video or audio file</string>
     <string name="pick_video_selected">File selected</string>
-    <string name="pick_video_change">Tap to change</string>
+    <!-- Text button at the end of the compact picked-file row. -->
+    <string name="action_change">Change</string>
     <!-- Accepted containers; the format names are proper nouns and stay Latin in every locale. -->
     <string name="pick_video_formats">MP4 · MKV · WebM · MP3 · M4A</string>
 
@@ -53,8 +48,8 @@
     <!-- Primary CTA: advances to the options screen. -->
     <string name="action_continue">Continue</string>
 
-    <!-- Check-marked reassurance line directly under the Continue button. -->
-    <string name="pick_reassurance">Original file is never changed.</string>
+    <!-- The one privacy and reassurance line, just above the Continue button (and on the last onboarding page). -->
+    <string name="pick_reassurance">On-device and private. Your original is never changed.</string>
 
     <!-- Device diagnostics, shown on the about screen (ORT providers + per-model smoke results). -->
     <string name="pick_diag_title">Device runtime</string>
@@ -91,7 +86,7 @@
     <!-- Who is first in the section: it is the largest decision here, and Strictness/Style/Blur only tune
          what it selected. The segment labels are also substituted into pick_op_faces_desc on step 1. -->
     <string name="opt_who_title">Who</string>
-    <string name="opt_who_desc">Which faces get covered. Scene censoring is controlled separately.</string>
+    <string name="opt_who_desc">Which faces get covered. Scenes are set separately.</string>
     <string name="opt_who_everyone">Everyone</string>
     <string name="opt_who_women">Women</string>
     <string name="opt_who_men">Men</string>
@@ -106,9 +101,9 @@
          the output is a re-encoded file, so it cannot be undone the way a browser blur can. -->
     <string name="opt_whole_frame_desc">Covers the entire picture while a censored face is on screen, not just the face. Most of the video usually ends up covered.</string>
     <string name="opt_nsfw_title">Censor flagged scenes</string>
-    <string name="opt_nsfw_desc">Uses the NSFW model to cover the whole frame when a scene is flagged.</string>
+    <string name="opt_nsfw_desc">Covers the whole frame when the NSFW model flags a scene.</string>
     <string name="opt_strictness_title">Strictness</string>
-    <string name="opt_strictness_desc">How eagerly whole scenes are censored. Face blurring is never affected.</string>
+    <string name="opt_strictness_desc">How eagerly scenes are censored. Face blurring is never affected.</string>
     <string name="opt_censor_style_title">Censor style</string>
     <string name="opt_censor_style_desc">Blur the area, or cover it with a solid color.</string>
     <string name="opt_style_blur">Blur</string>
@@ -123,6 +118,15 @@
     <string name="opt_blur_amount_desc">How heavy the blur is on faces and censored scenes.</string>
     <string name="opt_grayscale_title">Grayscale</string>
     <string name="opt_grayscale_desc">Also drains the color out of censored areas.</string>
+    <!-- Collapsed group at the end of the Censor faces card: strictness, blur amount, grayscale. -->
+    <string name="opt_advanced_title">Advanced</string>
+    <string name="opt_advanced_desc">Strictness, blur and color</string>
+    <!-- TalkBack state of an expandable row such as Advanced. -->
+    <string name="state_expanded">Expanded</string>
+    <string name="state_collapsed">Collapsed</string>
+    <!-- TalkBack action names for the same row ("double-tap to expand"). -->
+    <string name="action_expand">Expand</string>
+    <string name="action_collapse">Collapse</string>
 
     <!-- Remove-music section. -->
     <string name="opt_section_remove_music">Remove music</string>
@@ -416,7 +420,7 @@
     <string name="onb_ready_body">Pick a video and Naqi does the rest. You can change these choices before each video.</string>
     <!-- Battery-optimization exemption: the Activity-screen card and the matching setting. -->
     <string name="battery_card_title">Speed up background processing</string>
-    <string name="battery_card_body">Allow Naqi to run without battery restrictions so your videos keep downloading and filtering at full speed after you leave the app. You can change this anytime in Settings.</string>
+    <string name="battery_card_body">Let Naqi run without battery limits so jobs keep running at full speed after you leave the app.</string>
     <string name="battery_card_allow">Allow</string>
     <string name="battery_card_later">Not now</string>
     <string name="settings_eyebrow">Settings</string>

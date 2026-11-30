@@ -6,11 +6,13 @@ import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,15 +20,18 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -40,6 +45,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,6 +53,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -57,9 +64,11 @@ import com.haithamassoli.naqi.data.Prefs
 import com.haithamassoli.naqi.media.containerDurationMs
 import com.haithamassoli.naqi.model.FilterOps
 import com.haithamassoli.naqi.ui.NaqiBottomAction
+import com.haithamassoli.naqi.ui.ExpandRow
 import com.haithamassoli.naqi.ui.NaqiCard
 import com.haithamassoli.naqi.ui.NaqiRowDivider
 import com.haithamassoli.naqi.ui.NaqiTopBar
+import com.haithamassoli.naqi.ui.RowText
 import com.haithamassoli.naqi.ui.SectionHeader
 import com.haithamassoli.naqi.ui.SelectDot
 import com.haithamassoli.naqi.ui.ToggleTile
@@ -197,9 +206,9 @@ fun OptionsScreen(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = NaqiTokens.gutter)
-                .padding(top = NaqiTokens.space2, bottom = NaqiTokens.space5),
+                .padding(top = NaqiTokens.space2, bottom = NaqiTokens.sectionGap),
         ) {
-            FilterOptions(ops, onOpsChange)
+            FilterOptions(ops, onOpsChange = onOpsChange)
         }
     }
 
@@ -220,10 +229,30 @@ fun OptionsScreen(
     }
 }
 
-/** The operation-specific controls shared by the full options screen and the share sheet. */
+/**
+ * The operation-specific controls shared by the full options screen and the share sheet.
+ *
+ * Progressive disclosure: the choices most people make — who, how much of them, what the cover looks
+ * like, and whether flagged scenes are censored — stay in view. The fine-tuning (strictness, blur
+ * amount, grayscale) sits behind a collapsed "Advanced" row. Collapsing only hides the controls; it
+ * never changes a value, so every default still applies whether or not the user opens it. It starts
+ * open when one of its values is not the default, so a saved change is never hidden. The share sheet
+ * already wraps this in its own "Advanced options" disclosure, so it passes [collapseAdvanced] = false
+ * rather than nest a second one.
+ */
 @Composable
-internal fun FilterOptions(ops: FilterOps, onOpsChange: (FilterOps) -> Unit) {
+internal fun FilterOptions(ops: FilterOps, collapseAdvanced: Boolean = true, onOpsChange: (FilterOps) -> Unit) {
     val context = LocalContext.current
+    val showStrictness = ops.censorNsfw
+    // Both only style the blur, and a solid fill has no blur to style.
+    val showBlurStyle = ops.solidColor == FilterOps.BLUR
+    var advancedOpen by rememberSaveable {
+        val defaults = FilterOps()
+        mutableStateOf(
+            (showStrictness && ops.strictness != defaults.strictness) ||
+                (showBlurStyle && (ops.blurAmount != defaults.blurAmount || ops.grayscale != defaults.grayscale)),
+        )
+    }
 
     if (ops.censorFaces) {
         SectionHeader(stringResource(R.string.opt_section_censor_faces))
@@ -235,45 +264,64 @@ internal fun FilterOptions(ops: FilterOps, onOpsChange: (FilterOps) -> Unit) {
             NaqiRowDivider()
             CoverageRow(ops, onOpsChange)
             NaqiRowDivider()
+            CensorStyleRow(ops.solidColor) { onOpsChange(ops.copy(solidColor = it)) }
+            NaqiRowDivider()
             ToggleTile(
                 title = stringResource(R.string.opt_nsfw_title),
                 desc = stringResource(R.string.opt_nsfw_desc),
                 checked = ops.censorNsfw,
                 onCheckedChange = { onOpsChange(ops.copy(censorNsfw = it)) },
             )
-            if (ops.censorNsfw) {
+            // Nothing to tune when scenes are off and the cover is a solid fill: no empty disclosure.
+            if (showStrictness || showBlurStyle) {
                 NaqiRowDivider()
-                SliderRow(
-                    title = stringResource(R.string.opt_strictness_title),
-                    desc = stringResource(R.string.opt_strictness_desc),
-                    value = ops.strictness,
-                ) { onOpsChange(ops.copy(strictness = it)) }
+                if (collapseAdvanced) {
+                    ExpandRow(
+                        title = stringResource(R.string.opt_advanced_title),
+                        desc = stringResource(R.string.opt_advanced_desc),
+                        expanded = advancedOpen,
+                        onToggle = { advancedOpen = !advancedOpen },
+                    )
+                }
             }
-            NaqiRowDivider()
-            CensorStyleRow(ops.solidColor) { onOpsChange(ops.copy(solidColor = it)) }
-            // Both only style the blur, and a solid fill has no blur to style.
-            if (ops.solidColor == FilterOps.BLUR) {
-                NaqiRowDivider()
-                SliderRow(
-                    title = stringResource(R.string.opt_blur_amount_title),
-                    desc = stringResource(R.string.opt_blur_amount_desc),
-                    value = ops.blurAmount,
-                ) { onOpsChange(ops.copy(blurAmount = it)) }
-                NaqiRowDivider()
-                ToggleTile(
-                    title = stringResource(R.string.opt_grayscale_title),
-                    desc = stringResource(R.string.opt_grayscale_desc),
-                    checked = ops.grayscale,
-                    onCheckedChange = { onOpsChange(ops.copy(grayscale = it)) },
-                )
+            AnimatedVisibility(
+                visible = (showStrictness || showBlurStyle) && (advancedOpen || !collapseAdvanced),
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut(),
+            ) {
+                Column {
+                    if (showStrictness) {
+                        if (collapseAdvanced) NaqiRowDivider()
+                        SliderRow(
+                            title = stringResource(R.string.opt_strictness_title),
+                            desc = stringResource(R.string.opt_strictness_desc),
+                            value = ops.strictness,
+                        ) { onOpsChange(ops.copy(strictness = it)) }
+                    }
+                    if (showBlurStyle) {
+                        if (collapseAdvanced || showStrictness) NaqiRowDivider()
+                        SliderRow(
+                            title = stringResource(R.string.opt_blur_amount_title),
+                            desc = stringResource(R.string.opt_blur_amount_desc),
+                            value = ops.blurAmount,
+                        ) { onOpsChange(ops.copy(blurAmount = it)) }
+                        NaqiRowDivider()
+                        ToggleTile(
+                            title = stringResource(R.string.opt_grayscale_title),
+                            desc = stringResource(R.string.opt_grayscale_desc),
+                            checked = ops.grayscale,
+                            onCheckedChange = { onOpsChange(ops.copy(grayscale = it)) },
+                        )
+                    }
+                }
             }
         }
-        Spacer(Modifier.height(NaqiTokens.space5))
+        Spacer(Modifier.height(NaqiTokens.sectionGap))
     }
 
     if (ops.removeMusic) {
         SectionHeader(stringResource(R.string.opt_section_remove_music))
-        NaqiCard(contentPadding = 0.dp) {
+        NaqiCard(Modifier.selectableGroup(), contentPadding = 0.dp) {
             KeepStemsOption(
                 title = stringResource(R.string.opt_keep_fast_title),
                 desc = stringResource(R.string.opt_keep_fast_desc),
@@ -296,7 +344,7 @@ internal fun FilterOptions(ops: FilterOps, onOpsChange: (FilterOps) -> Unit) {
 
     // The two jobs the server can take (`work/Cloud.kt`); face-only stays on the phone, where it is fast.
     if (BuildConfig.NAQI_CLOUD_URL.isNotEmpty() && (ops.removeMusic || (ops.censorFaces && ops.bodyBlur && !ops.wholeFrameBlur))) {
-        if (ops.removeMusic) Spacer(Modifier.height(NaqiTokens.space5)) // the censor section ends with its own
+        if (ops.removeMusic) Spacer(Modifier.height(NaqiTokens.sectionGap)) // the censor section ends with its own
         SectionHeader(stringResource(R.string.opt_section_cloud))
         NaqiCard(contentPadding = 0.dp) {
             var cloud by remember { mutableStateOf(Prefs.cloud(context)) }
@@ -315,7 +363,7 @@ private fun CoverageRow(ops: FilterOps, onChange: (FilterOps) -> Unit) {
     val selected = when { ops.wholeFrameBlur -> 3; ops.bodyBlur && ops.bodyPrecise -> 2; ops.bodyBlur -> 1; else -> 0 }
     val labels = listOf(R.string.opt_cover_face, R.string.opt_cover_body, R.string.opt_cover_precise, R.string.opt_cover_frame)
     Column(Modifier.padding(horizontal = NaqiTokens.space4, vertical = NaqiTokens.space3)) {
-        Text(stringResource(R.string.opt_coverage_title), style = MaterialTheme.typography.titleSmall)
+        RowText(stringResource(R.string.opt_coverage_title), null)
         Spacer(Modifier.height(NaqiTokens.space3))
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
             labels.forEachIndexed { i, label ->
@@ -323,11 +371,14 @@ private fun CoverageRow(ops: FilterOps, onChange: (FilterOps) -> Unit) {
                     selected = selected == i,
                     onClick = { onChange(ops.copy(bodyBlur = i == 1 || i == 2, bodyPrecise = i == 2, wholeFrameBlur = i == 3)) },
                     shape = SegmentedButtonDefaults.itemShape(index = i, count = labels.size),
+                    icon = {},
                 ) { Text(stringResource(label), maxLines = 1) }
             }
         }
+        // What the non-default coverages cost and cover. Kept whole: it is the safety statement
+        // (unknown people are covered, the whole picture may be) for the choice just made.
         if (selected != 0) {
-            Spacer(Modifier.height(NaqiTokens.space3))
+            Spacer(Modifier.height(NaqiTokens.space2))
             Text(
                 stringResource(
                     when (selected) {
@@ -336,7 +387,7 @@ private fun CoverageRow(ops: FilterOps, onChange: (FilterOps) -> Unit) {
                         else -> R.string.opt_whole_frame_desc
                     },
                 ),
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -350,18 +401,17 @@ private fun CoverageRow(ops: FilterOps, onChange: (FilterOps) -> Unit) {
  */
 @Composable
 internal fun WhoRow(who: String, onChange: (String) -> Unit) {
-    val cs = MaterialTheme.colorScheme
     Column(Modifier.padding(horizontal = NaqiTokens.space4, vertical = NaqiTokens.space3)) {
-        Text(stringResource(R.string.opt_who_title), style = MaterialTheme.typography.titleSmall, color = cs.onSurface)
-        Text(stringResource(R.string.opt_who_desc), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+        RowText(stringResource(R.string.opt_who_title), stringResource(R.string.opt_who_desc))
         Spacer(Modifier.height(NaqiTokens.space3))
-        SingleChoiceSegmentedButtonRow {
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
             WHO_CHOICES.forEachIndexed { i, (value, label) ->
                 SegmentedButton(
                     selected = who == value,
                     onClick = { onChange(value) },
                     shape = SegmentedButtonDefaults.itemShape(index = i, count = WHO_CHOICES.size),
-                ) { Text(stringResource(label)) }
+                    icon = {},
+                ) { Text(stringResource(label), maxLines = 1) }
             }
         }
     }
@@ -377,46 +427,54 @@ internal fun WhoRow(who: String, onChange: (String) -> Unit) {
  */
 @Composable
 internal fun CensorStyleRow(color: Int, onChange: (Int) -> Unit) {
-    val cs = MaterialTheme.colorScheme
     Column(Modifier.padding(horizontal = NaqiTokens.space4, vertical = NaqiTokens.space3)) {
-        Text(stringResource(R.string.opt_censor_style_title), style = MaterialTheme.typography.titleSmall, color = cs.onSurface)
-        Text(stringResource(R.string.opt_censor_style_desc), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+        RowText(stringResource(R.string.opt_censor_style_title), stringResource(R.string.opt_censor_style_desc))
         Spacer(Modifier.height(NaqiTokens.space3))
-        SingleChoiceSegmentedButtonRow {
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
             SegmentedButton(
                 selected = color == FilterOps.BLUR,
                 onClick = { onChange(FilterOps.BLUR) },
                 shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                icon = {},
             ) { Text(stringResource(R.string.opt_style_blur)) }
             SegmentedButton(
                 // Keeps the colour the user last picked; only a first visit needs a default.
                 selected = color != FilterOps.BLUR,
                 onClick = { if (color == FilterOps.BLUR) onChange(DEFAULT_SOLID) },
                 shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                icon = {},
             ) { Text(stringResource(R.string.opt_style_solid)) }
         }
         if (color != FilterOps.BLUR) {
-            Spacer(Modifier.height(NaqiTokens.space3))
-            Row(horizontalArrangement = Arrangement.spacedBy(NaqiTokens.space3)) {
+            Spacer(Modifier.height(NaqiTokens.space2))
+            // Equal weights, not fixed widths: five swatches share whatever width the row has, so
+            // they can never overflow a narrow screen or the largest display size.
+            Row(Modifier.fillMaxWidth().selectableGroup()) {
                 FilterOps.SOLID_COLORS.forEachIndexed { i, c ->
-                    Swatch(c, selected = c == color, label = stringResource(SOLID_LABELS[i])) { onChange(c) }
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                        Swatch(c, selected = c == color, label = stringResource(SOLID_LABELS[i])) { onChange(c) }
+                    }
                 }
             }
         }
     }
 }
 
-/** The ring sits OUTSIDE the swatch with a gap, so it reads on black and on white alike. */
+/**
+ * A 38dp circle inside a 48dp touch target. The ring sits OUTSIDE the colour with a gap, so it reads
+ * on black and on white alike.
+ */
 @Composable
 private fun Swatch(color: Int, selected: Boolean, label: String, onClick: () -> Unit) {
     val cs = MaterialTheme.colorScheme
     Box(
         Modifier
+            .minimumInteractiveComponentSize()
             .size(38.dp)
             .clip(CircleShape)
-            .border(2.dp, if (selected) cs.primary else Color.Transparent, CircleShape)
-            .selectable(selected = selected, onClick = onClick)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .semantics { contentDescription = label }
+            .border(2.dp, if (selected) cs.primary else Color.Transparent, CircleShape)
             .padding(4.dp)
             .clip(CircleShape)
             .background(Color(color))
@@ -427,26 +485,17 @@ private fun Swatch(color: Int, selected: Boolean, label: String, onClick: () -> 
 @Composable
 private fun SliderRow(title: String, desc: String, value: Int, onChange: (Int) -> Unit) {
     val cs = MaterialTheme.colorScheme
-    Column(Modifier.padding(horizontal = NaqiTokens.space4, vertical = NaqiTokens.space3)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                title,
-                style = MaterialTheme.typography.titleSmall,
-                color = cs.onSurface,
-                modifier = Modifier.weight(1f),
-            )
-            // The number in a tinted pill: the readout used to be a lone digit that read as decoration.
+    Column(Modifier.padding(start = NaqiTokens.space4, end = NaqiTokens.space4, top = NaqiTokens.space3)) {
+        Row(verticalAlignment = Alignment.Top) {
+            RowText(title, desc, Modifier.weight(1f))
+            Spacer(Modifier.width(NaqiTokens.space3))
+            // The readout is plain text in the accent colour; the slider itself is the visual.
             Text(
                 stringResource(R.string.opt_slider_value, value),
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.titleMedium,
                 color = cs.primary,
-                modifier = Modifier
-                    .clip(NaqiTokens.shapePill)
-                    .background(cs.primary.copy(alpha = 0.12f))
-                    .padding(horizontal = NaqiTokens.space3, vertical = 2.dp),
             )
         }
-        Text(desc, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
         Slider(
             value = value.toFloat(),
             onValueChange = { onChange(it.roundToInt()) },
@@ -458,25 +507,15 @@ private fun SliderRow(title: String, desc: String, value: Int, onChange: (Int) -
 /** "vocals" / "vocals_other" / [FilterOps.KEEP_FAST] are wire values read straight by the worker — never localize or rename them. */
 @Composable
 private fun KeepStemsOption(title: String, desc: String, selected: Boolean, onSelect: () -> Unit) {
-    val cs = MaterialTheme.colorScheme
-    val rowBgColor by animateColorAsState(
-        targetValue = if (selected) cs.primary.copy(alpha = 0.05f) else MaterialTheme.colorScheme.surfaceContainer,
-        animationSpec = NaqiTokens.expressiveSpring(),
-        label = "keepStemsRowBg",
-    )
-
     Row(
         Modifier
             .fillMaxWidth()
-            .background(rowBgColor)
-            .clickable(onClick = onSelect)
+            .heightIn(min = NaqiTokens.rowMinHeight)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
             .padding(horizontal = NaqiTokens.space4, vertical = NaqiTokens.space3),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, color = cs.onSurface)
-            Text(desc, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
-        }
+        RowText(title, desc, Modifier.weight(1f))
         Spacer(Modifier.width(NaqiTokens.space3))
         SelectDot(selected)
     }

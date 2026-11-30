@@ -45,6 +45,7 @@ import com.haithamassoli.naqi.ml.SmokeReport
 import com.haithamassoli.naqi.ui.NaqiCard
 import com.haithamassoli.naqi.ui.NaqiRowDivider
 import com.haithamassoli.naqi.ui.NaqiTopBar
+import com.haithamassoli.naqi.ui.RowText
 import com.haithamassoli.naqi.ui.SectionHeader
 import com.haithamassoli.naqi.ui.ToggleTile
 import com.haithamassoli.naqi.ui.theme.NaqiTokens
@@ -117,7 +118,7 @@ fun AboutScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 )
             }
 
-            Spacer(Modifier.height(NaqiTokens.space6))
+            Spacer(Modifier.height(NaqiTokens.sectionGap))
             SectionHeader(stringResource(R.string.settings_eyebrow))
             NaqiCard(contentPadding = 0.dp) {
                 BatteryToggle()
@@ -125,7 +126,7 @@ fun AboutScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 EndCardToggle()
             }
 
-            Spacer(Modifier.height(NaqiTokens.space5))
+            Spacer(Modifier.height(NaqiTokens.sectionGap))
             SectionHeader(stringResource(R.string.about_eyebrow_contact))
             val feedbackSubject = stringResource(R.string.about_feedback_subject)
             LinkCard(
@@ -134,15 +135,15 @@ fun AboutScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 onClick = { uriHandler.openUri(feedbackMailto(feedbackSubject)) },
             )
 
-            Spacer(Modifier.height(NaqiTokens.space5))
+            Spacer(Modifier.height(NaqiTokens.sectionGap))
             SectionHeader(stringResource(R.string.about_eyebrow_downloader))
             NaqiCard { DownloaderCard() }
 
-            Spacer(Modifier.height(NaqiTokens.space5))
+            Spacer(Modifier.height(NaqiTokens.sectionGap))
             SectionHeader(stringResource(R.string.pick_diag_title))
             NaqiCard { Diagnostics(smoke) }
 
-            Spacer(Modifier.height(NaqiTokens.space5))
+            Spacer(Modifier.height(NaqiTokens.sectionGap))
             SectionHeader(stringResource(R.string.about_eyebrow_licenses))
             LinkCard(
                 title = stringResource(R.string.about_repo_title),
@@ -161,7 +162,7 @@ fun AboutScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 ) {
                     Text(
                         stringResource(R.string.about_notices_title),
-                        style = MaterialTheme.typography.titleSmall,
+                        style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.weight(1f),
                     )
@@ -232,10 +233,7 @@ private fun LinkCard(title: String, desc: String, onClick: () -> Unit) {
                 .padding(NaqiTokens.space4),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
-                Text(desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            RowText(title, desc, Modifier.weight(1f))
             Spacer(Modifier.width(NaqiTokens.space3))
             Text(
                 stringResource(R.string.action_open),
@@ -268,12 +266,11 @@ private fun DownloaderCard() {
             R.string.about_ytdlp_version,
             ytdlpVersion ?: stringResource(R.string.about_ytdlp_unknown),
         ),
-        style = MaterialTheme.typography.titleSmall,
+        style = MaterialTheme.typography.bodyLarge,
     )
-    Spacer(Modifier.height(NaqiTokens.space1))
     Text(
         stringResource(R.string.about_ytdlp_desc),
-        style = MaterialTheme.typography.bodySmall,
+        style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     updateResult?.let {
@@ -283,7 +280,7 @@ private fun DownloaderCard() {
     Spacer(Modifier.height(NaqiTokens.space3))
     OutlinedButton(
         enabled = !updating,
-        shape = NaqiTokens.shapeButton,
+        shape = NaqiTokens.shapeCard,
         modifier = Modifier.fillMaxWidth(),
         onClick = {
             updating = true

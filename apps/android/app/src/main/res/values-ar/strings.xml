@@ -9,11 +9,6 @@
          Pick / onboarding — step 1, PickOpsScreen
          ============================================================ -->
 
-    <!-- Trust-seal pill at the very top; the two halves are joined by a "·" drawn in code. Tight space, keep short. -->
-    <string name="pick_seal_on_device">على الجهاز</string>
-    <!-- Was "بلا إنترنت" (Offline) — no longer true now that Naqi downloads shared links. -->
-    <string name="pick_seal_private">خصوصية تامة</string>
-
     <!-- Brand lockup under the droplet mark. BRAND: identical value in every locale, do not translate. -->
 
     <!-- Two-line privacy promise under the wordmark; \n is a real line break in the rendered text. -->
@@ -22,7 +17,8 @@
     <!-- Pick-source card. See the English file: an audio pick lands here too, so neither line says "video". -->
     <string name="pick_video_none">اختر مقطع فيديو أو ملفًا صوتيًا</string>
     <string name="pick_video_selected">تم اختيار الملف</string>
-    <string name="pick_video_change">انقر للتغيير</string>
+    <!-- Text button at the end of the compact picked-file row. -->
+    <string name="action_change">تغيير</string>
     <!-- Accepted containers; the format names are proper nouns and stay Latin in every locale. -->
     <string name="pick_video_formats">MP4 · MKV · WebM · MP3 · M4A</string>
 
@@ -50,8 +46,8 @@
     <!-- Primary CTA: advances to the options screen. -->
     <string name="action_continue">متابعة</string>
 
-    <!-- Check-marked reassurance line directly under the Continue button. -->
-    <string name="pick_reassurance">لا يُمسّ الملف الأصلي أبدًا.</string>
+    <!-- The one privacy and reassurance line, just above the Continue button (and on the last onboarding page). -->
+    <string name="pick_reassurance">على جهازك وبخصوصية تامة. لا يُمسّ ملفك الأصلي أبدًا.</string>
 
     <!-- Diagnostics footer (ORT provider + per-model smoke results). The label is translated, the runtime tokens are not. -->
     <string name="pick_diag_title">بيئة التشغيل على الجهاز</string>
@@ -76,7 +72,7 @@
     <!-- "مَن يُحجب" and not a bare "مَن": every sibling title in this card is a noun phrase, and the bare
          interrogative reads as a dangling question. Voweled to disambiguate مَن (who) from مِن (from). -->
     <string name="opt_who_title">مَن يُحجب</string>
-    <string name="opt_who_desc">أيّ الوجوه تُحجب. حجب المشاهد خيار مستقل.</string>
+    <string name="opt_who_desc">أيّ الوجوه تُحجب. للمشاهد إعداد مستقل.</string>
     <string name="opt_who_everyone">الجميع</string>
     <string name="opt_who_women">النساء</string>
     <string name="opt_who_men">الرجال</string>
@@ -89,9 +85,9 @@
     <string name="opt_precise_warning">الفلترة أبطأ لأن نموذجًا إضافيًا يبحث عن الأجسام. يحجب الوجه وحدود الجسم فقط ويُبقي الخلفية واضحة. يُحجب من لم يتضح تصنيفه؛ وقد تُحجب الصورة كاملة عند تعذّر تحديد الجسم.</string>
     <string name="opt_whole_frame_desc">يحجب الصورة كاملة طوال ظهور وجه محجوب، لا الوجه وحده. غالبًا ما يُحجب معظم الفيديو بهذه الطريقة.</string>
     <string name="opt_nsfw_title">حجب المشاهد المخالفة</string>
-    <string name="opt_nsfw_desc">يستخدم نموذج NSFW لحجب الصورة كاملة عندما يُصنَّف المشهد على أنه مخالف.</string>
+    <string name="opt_nsfw_desc">يحجب الصورة كاملة حين يرصد نموذج NSFW مشهدًا مخالفًا.</string>
     <string name="opt_strictness_title">الصرامة</string>
-    <string name="opt_strictness_desc">مدى سهولة حجب المشهد كاملًا. لا يتأثّر تمويه الوجوه بهذا الإعداد.</string>
+    <string name="opt_strictness_desc">مدى سهولة حجب المشاهد. لا يتأثّر تمويه الوجوه بهذا الإعداد.</string>
     <string name="opt_censor_style_title">أسلوب الحجب</string>
     <string name="opt_censor_style_desc">تمويه المنطقة أو تغطيتها بلون كامل.</string>
     <string name="opt_style_blur">تمويه</string>
@@ -106,6 +102,15 @@
     <string name="opt_blur_amount_desc">مدى قوّة التمويه على الوجوه والمشاهد المحجوبة.</string>
     <string name="opt_grayscale_title">تدرّج الرمادي</string>
     <string name="opt_grayscale_desc">يسحب الألوان أيضًا من المناطق المحجوبة.</string>
+    <!-- Collapsed group at the end of the Censor faces card: strictness, blur amount, grayscale. -->
+    <string name="opt_advanced_title">متقدم</string>
+    <string name="opt_advanced_desc">الصرامة والتمويه واللون</string>
+    <!-- TalkBack state of an expandable row such as Advanced. -->
+    <string name="state_expanded">موسَّع</string>
+    <string name="state_collapsed">مطويّ</string>
+    <!-- TalkBack action names for the same row ("double-tap to expand"). -->
+    <string name="action_expand">توسيع</string>
+    <string name="action_collapse">طيّ</string>
 
     <!-- Remove-music section. Arabic has no case; a short phrase replaces the English caps. -->
     <string name="opt_section_remove_music">إزالة الموسيقى</string>
@@ -397,7 +402,7 @@
     <string name="onb_ready_body">اختر فيديو ونقي يتكفّل بالباقي. يمكنك تغيير هذه الخيارات قبل كل فيديو.</string>
     <!-- استثناء تحسين البطارية: بطاقة شاشة النشاط والإعداد المقابل لها. -->
     <string name="battery_card_title">تسريع المعالجة في الخلفية</string>
-    <string name="battery_card_body">اسمح لنقي بالعمل بدون قيود البطارية حتى يستمر تنزيل الفيديوهات وفلترتها بسرعتها الكاملة بعد خروجك من التطبيق. يمكنك تغيير ذلك في أي وقت من الإعدادات.</string>
+    <string name="battery_card_body">اسمح لنقي بالعمل دون قيود البطارية لتستمر المهام في العمل بسرعتها الكاملة بعد خروجك من التطبيق.</string>
     <string name="battery_card_allow">السماح</string>
     <string name="battery_card_later">ليس الآن</string>
     <string name="settings_eyebrow">الإعدادات</string>

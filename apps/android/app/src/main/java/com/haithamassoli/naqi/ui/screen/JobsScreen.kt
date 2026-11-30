@@ -31,7 +31,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,6 +41,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -49,7 +49,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -88,6 +88,8 @@ import com.haithamassoli.naqi.ui.NaqiBottomAction
 import com.haithamassoli.naqi.ui.NaqiCard
 import com.haithamassoli.naqi.ui.NaqiIcons
 import com.haithamassoli.naqi.ui.NaqiTopBar
+import com.haithamassoli.naqi.ui.RowText
+import com.haithamassoli.naqi.ui.naqiCardColor
 import com.haithamassoli.naqi.ui.SectionHeader
 import com.haithamassoli.naqi.ui.durationText
 import com.haithamassoli.naqi.ui.theme.NaqiTokens
@@ -233,7 +235,7 @@ fun JobsScreen(
                     onAllow = { Battery.request(context) },
                     onLater = { Prefs.dismissBatteryCard(context); showBatteryCard = false },
                 )
-                Spacer(Modifier.height(NaqiTokens.space5))
+                Spacer(Modifier.height(NaqiTokens.sectionGap))
             }
             item(key = "status") {
                 when {
@@ -257,10 +259,11 @@ fun JobsScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             Spacer(Modifier.height(NaqiTokens.space3))
-                            Button(
+                            // Tonal, not filled: the screen's one filled button is the pinned bottom action.
+                            FilledTonalButton(
                                 onClick = onResume,
-                                shape = NaqiTokens.shapeButton,
-                                modifier = Modifier.fillMaxWidth(),
+                                shape = NaqiTokens.shapeCard,
+                                modifier = Modifier.fillMaxWidth().height(48.dp),
                             ) { Text(stringResource(R.string.action_resume)) }
                         }
                     }
@@ -270,54 +273,55 @@ fun JobsScreen(
                         stringResource(R.string.jobs_none_running),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(start = NaqiTokens.space1),
+                        modifier = Modifier.padding(start = NaqiTokens.space4),
                     )
                 }
             }
 
             if (queue.isNotEmpty()) item(key = "queue") {
                 Column {
-                    if (running || showSaved || failed) Spacer(Modifier.height(NaqiTokens.space5))
+                    if (running || showSaved || failed) Spacer(Modifier.height(NaqiTokens.sectionGap))
                     QueueCard(queue)
                 }
             }
 
             item(key = "library-header") {
                 Column {
-                    Spacer(Modifier.height(NaqiTokens.space6))
+                    Spacer(Modifier.height(NaqiTokens.sectionGap))
                     SectionHeader(stringResource(R.string.jobs_library))
                     if (library.isEmpty()) {
                         Text(
                             stringResource(R.string.jobs_library_empty),
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(start = NaqiTokens.space1),
+                            modifier = Modifier.padding(horizontal = NaqiTokens.space4),
                         )
                     }
                 }
             }
-            // One segment per row rather than one card around all of them: a lazy list cannot wrap its
-            // items in a single parent, so the card's outer corners go on the first and last segment.
+            // One grouped list on one surface: a lazy list cannot wrap its items in a single parent, so
+            // the card's outer corners go on the first and last row and a thin divider separates the rest.
             itemsIndexed(library, key = { _, item -> item.uri?.toString() ?: item.name }) { index, item ->
-                val outer = 24.dp
-                val inner = 6.dp
+                val outer = 16.dp
                 val shape = RoundedCornerShape(
-                    topStart = if (index == 0) outer else inner,
-                    topEnd = if (index == 0) outer else inner,
-                    bottomStart = if (index == library.lastIndex) outer else inner,
-                    bottomEnd = if (index == library.lastIndex) outer else inner,
+                    topStart = if (index == 0) outer else 0.dp,
+                    topEnd = if (index == 0) outer else 0.dp,
+                    bottomStart = if (index == library.lastIndex) outer else 0.dp,
+                    bottomEnd = if (index == library.lastIndex) outer else 0.dp,
                 )
-                LibraryRow(
-                    item,
-                    onOpen = { item.uri?.let { view(context, it) } },
-                    onDelete = { pendingDelete = item },
-                    onPublish = { item.uri?.let { publishing = Triple(it, item.name, null) } },
-                    modifier = Modifier
-                        .padding(top = if (index == 0) 0.dp else 2.dp)
+                Column(
+                    Modifier
                         .clip(shape)
-                        .background(MaterialTheme.colorScheme.surfaceContainer)
-                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape),
-                )
+                        .background(naqiCardColor()),
+                ) {
+                    if (index > 0) NaqiRowDivider()
+                    LibraryRow(
+                        item,
+                        onOpen = { item.uri?.let { view(context, it) } },
+                        onDelete = { pendingDelete = item },
+                        onPublish = { item.uri?.let { publishing = Triple(it, item.name, null) } },
+                    )
+                }
             }
         }
     }
@@ -360,35 +364,51 @@ private fun deleteOutput(context: Context, uri: Uri): IntentSender? = try {
 private fun JobProgressCard(stage: String, progress: Int, etaMs: Long, onCancel: (() -> Unit)?) {
     val cs = MaterialTheme.colorScheme
     val starting = stringResource(R.string.jobs_stage_starting)
-    NaqiCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                stage.ifEmpty { starting },
-                style = MaterialTheme.typography.titleMedium,
-                color = cs.onSurface,
-                modifier = Modifier.weight(1f),
-            )
-            Text(
-                stringResource(R.string.jobs_progress_percent, progress),
-                style = MaterialTheme.typography.titleMedium,
+    // The bottom and end insets are smaller than the top: the trailing text button brings its own
+    // padding, so the visual margin around "Cancel" matches the 16dp around everything else.
+    NaqiCard(contentPadding = 0.dp) {
+        Column(Modifier.padding(start = NaqiTokens.space4, end = NaqiTokens.space4, top = NaqiTokens.space4)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stage.ifEmpty { starting },
+                    style = MaterialTheme.typography.titleMedium,
+                    color = cs.onSurface,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    stringResource(R.string.jobs_progress_percent, progress),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = cs.primary,
+                )
+            }
+            Spacer(Modifier.height(NaqiTokens.space3))
+            LinearWavyProgressIndicator(
+                progress = { progress / 100f },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(10.dp),
                 color = cs.primary,
+                trackColor = cs.surfaceContainerHighest,
             )
         }
-        Spacer(Modifier.height(NaqiTokens.space3))
-        LinearWavyProgressIndicator(
-            progress = { progress / 100f },
-            modifier = Modifier
+        // No ETA yet and nothing to cancel: close the card at the same 16dp as its other edges
+        // instead of reserving an empty 48dp row.
+        if (etaMs <= 0 && onCancel == null) {
+            Spacer(Modifier.height(NaqiTokens.space4))
+            return@NaqiCard
+        }
+        Row(
+            Modifier
                 .fillMaxWidth()
-                .height(10.dp),
-            color = cs.primary,
-            trackColor = cs.surfaceContainerHighest,
-        )
-        Row(verticalAlignment = Alignment.CenterVertically) {
+                .heightIn(min = 48.dp)
+                .padding(start = NaqiTokens.space4, end = NaqiTokens.space2, bottom = NaqiTokens.space1),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             // The worker publishes 0 until it has enough throughput to mean the number; show nothing then.
             if (etaMs > 0) {
                 Text(
                     stringResource(R.string.jobs_eta_remaining, durationText(etaMs)),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = cs.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
                 )
@@ -444,7 +464,7 @@ private fun SavedCard(
         Row(
             Modifier
                 .fillMaxWidth()
-                .clip(NaqiTokens.shapeButton)
+                .clip(NaqiTokens.shapeCard)
                 .clickable(enabled = uri != null, onClickLabel = stringResource(R.string.action_open)) {
                     uri?.let { view(context, it) }
                 },
@@ -453,7 +473,7 @@ private fun SavedCard(
             Box(
                 Modifier
                     .size(width = 88.dp, height = 56.dp)
-                    .clip(NaqiTokens.shapeButton)
+                    .clip(NaqiTokens.shapeCard)
                     .background(cs.surfaceContainerHighest),
                 contentAlignment = Alignment.Center,
             ) {
@@ -473,7 +493,7 @@ private fun SavedCard(
             Column(Modifier.weight(1f)) {
                 Text(
                     name.orEmpty(),
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MaterialTheme.typography.bodyLarge,
                     color = cs.onSurface,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -486,7 +506,7 @@ private fun SavedCard(
                         durationMs?.takeIf { it > 0 }
                             ?.let { stringResource(R.string.jobs_saved_meta, DateUtils.formatElapsedTime(it / 1000)) }
                             ?: stringResource(R.string.jobs_saved_label),
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = cs.primary,
                     )
                 }
@@ -540,7 +560,8 @@ private fun SavedCard(
         // the confirm dialog is the same one the notification action opens, and the deleting happens there.
         if (sourceUri != null) {
             Spacer(Modifier.height(NaqiTokens.space3))
-            NaqiRowDivider()
+            // The card already insets its content by 16dp; a second inset would float the line.
+            NaqiRowDivider(inset = 0.dp)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     stringResource(R.string.jobs_original_still_here),
@@ -562,7 +583,7 @@ private fun ShareTile(label: String, icon: @Composable () -> Unit, onClick: () -
     Column(
         Modifier
             .width(76.dp)
-            .clip(NaqiTokens.shapeButton)
+            .clip(NaqiTokens.shapeCard)
             .clickable(onClick = onClick)
             .padding(vertical = NaqiTokens.space2),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -587,14 +608,14 @@ private fun LibraryRow(
     onOpen: () -> Unit,
     onDelete: () -> Unit,
     onPublish: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
     val cs = MaterialTheme.colorScheme
     val context = LocalContext.current
     val uri = item.uri
     Row(
-        modifier
+        Modifier
             .fillMaxWidth()
+            .heightIn(min = NaqiTokens.rowMinHeight)
             // The tap is the only way to open now, so it has to say so out loud to a screen reader.
             .clickable(enabled = uri != null, onClickLabel = stringResource(R.string.action_open), onClick = onOpen)
             // An IconButton is 48dp against a text button's 40dp; the shorter vertical padding keeps
@@ -607,28 +628,20 @@ private fun LibraryRow(
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            Modifier
-                .size(36.dp)
-                .clip(NaqiTokens.shapeButton)
-                .background(cs.surfaceContainerHighest),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                if (isAudioOutput(item.name)) NaqiIcons.MusicOff else NaqiIcons.Video,
-                null, tint = cs.onSurfaceVariant, modifier = Modifier.size(20.dp),
-            )
-        }
-        Spacer(Modifier.width(NaqiTokens.space3))
+        Icon(
+            if (isAudioOutput(item.name)) NaqiIcons.MusicOff else NaqiIcons.Video,
+            null, tint = cs.onSurfaceVariant, modifier = Modifier.size(24.dp),
+        )
+        Spacer(Modifier.width(NaqiTokens.space4))
         Column(Modifier.weight(1f)) {
             Text(
                 item.name,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyLarge,
                 color = cs.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(formatSize(item.bytes), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+            Text(formatSize(item.bytes), style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
         }
         // Tapping the row already opens it, so a trailing "Open" only repeated the row. Share and Delete
         // sit behind one overflow: Delete is destructive and must not be a one-tap peer of Share.
@@ -739,25 +752,22 @@ private fun formatSize(bytes: Long): String =
 /** Why the battery exemption matters, asked where the user watches the queue — see [Battery]. */
 @Composable
 private fun BatteryCard(onAllow: () -> Unit, onLater: () -> Unit) {
-    NaqiCard {
-        Text(
+    NaqiCard(contentPadding = 0.dp) {
+        RowText(
             stringResource(R.string.battery_card_title),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        Spacer(Modifier.height(NaqiTokens.space1))
-        Text(
             stringResource(R.string.battery_card_body),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            Modifier.padding(start = NaqiTokens.space4, end = NaqiTokens.space4, top = NaqiTokens.space4),
         )
-        Spacer(Modifier.height(NaqiTokens.space3))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+        // Two text buttons: the screen's one filled button is the pinned bottom action. Their own
+        // padding stands in for the card's at the end and bottom edges.
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(end = NaqiTokens.space2, top = NaqiTokens.space1, bottom = NaqiTokens.space1),
+            horizontalArrangement = Arrangement.End,
+        ) {
             TextButton(onClick = onLater) { Text(stringResource(R.string.battery_card_later)) }
-            Spacer(Modifier.width(NaqiTokens.space2))
-            Button(onClick = onAllow, shape = NaqiTokens.shapeButton) {
-                Text(stringResource(R.string.battery_card_allow))
-            }
+            TextButton(onClick = onAllow) { Text(stringResource(R.string.battery_card_allow)) }
         }
     }
 }

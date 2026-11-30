@@ -2,9 +2,7 @@ package com.haithamassoli.naqi.ui
 
 import android.app.DownloadManager
 import android.text.format.Formatter
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,8 +14,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,7 +27,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -49,10 +46,9 @@ import kotlinx.coroutines.launch
  * Everything it needs it owns, so dropping it into a screen costs one line and no new parameters
  * threaded through [NaqiApp][com.haithamassoli.naqi.ui.NaqiApp].
  *
- * It borrows the app's own accent for the icon tile — `colorScheme.primary`, jade since the M3
- * Expressive pass — exactly as [ToggleTile] does when checked, so it reads as part of the app rather
- * than a promotion parked on top of it. Its action is *outlined*, not filled: the one filled button
- * on this screen is Continue, and an update is never the reason someone opened Naqi.
+ * It is an ordinary card row with a quiet accent icon, so it reads as part of the app rather than a
+ * promotion parked on top of it. Its action is a text button, not filled: the one filled button on
+ * this screen is Continue, and an update is never the reason someone opened Naqi.
  */
 @Composable
 fun UpdateCard(modifier: Modifier = Modifier) {
@@ -174,26 +170,18 @@ private fun Shell(
     val cs = MaterialTheme.colorScheme
     NaqiCard(modifier) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier
-                    .size(42.dp)
-                    .clip(NaqiTokens.shapeButton)
-                    .background(cs.primary.copy(alpha = 0.16f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(NaqiIcons.Download, null, tint = cs.primary, modifier = Modifier.size(22.dp))
-            }
-            Spacer(Modifier.width(NaqiTokens.space3))
+            Icon(NaqiIcons.Download, null, tint = cs.primary, modifier = Modifier.size(24.dp))
+            Spacer(Modifier.width(NaqiTokens.space4))
             Column(Modifier.weight(1f)) {
                 Text(
                     title,
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MaterialTheme.typography.bodyLarge,
                     color = cs.onSurface,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (sub != null) {
-                    Text(sub, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                    Text(sub, style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
                 }
             }
             if (onDismiss != null) {
@@ -218,9 +206,9 @@ private fun Shell(
             }
         }
 
-        Spacer(Modifier.height(NaqiTokens.space3))
+        Spacer(Modifier.height(NaqiTokens.space1))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            OutlinedButton(onClick = onAction, shape = NaqiTokens.shapeButton) { Text(action) }
+            TextButton(onClick = onAction) { Text(action) }
         }
     }
 }

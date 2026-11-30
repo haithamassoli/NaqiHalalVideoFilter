@@ -6,11 +6,8 @@ import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,10 +15,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -48,8 +47,10 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.naqi.R
@@ -67,6 +68,7 @@ import com.haithamassoli.naqi.ui.NoteLine
 import com.haithamassoli.naqi.ui.SectionHeader
 import com.haithamassoli.naqi.ui.ToggleTile
 import com.haithamassoli.naqi.ui.UpdateCard
+import com.haithamassoli.naqi.ui.naqiCardColor
 import com.haithamassoli.naqi.ui.theme.NaqiTokens
 import com.haithamassoli.naqi.work.JobController
 import com.haithamassoli.naqi.work.Queue
@@ -170,17 +172,19 @@ fun PickOpsScreen(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = NaqiTokens.gutter)
-                .padding(top = NaqiTokens.space2, bottom = NaqiTokens.space5),
+                .padding(top = NaqiTokens.space2, bottom = NaqiTokens.sectionGap),
         ) {
-            TrustSeal()
-            Spacer(Modifier.height(NaqiTokens.space5))
-
             // Renders nothing unless there is an update to offer, so on almost every launch this
             // costs the screen no room at all.
-            UpdateCard(Modifier.padding(bottom = NaqiTokens.space5))
+            UpdateCard(Modifier.padding(bottom = NaqiTokens.sectionGap))
 
-            PickVideoCard(picked = pickedUri != null, fileName = pickedName) {
-                picker.launch(arrayOf("video/*", "audio/*"))
+            // (a) The source. Empty: one large, obvious target. Picked: a compact row that names the
+            // file and offers to change it, so the filter choices move up to where the thumb is.
+            val pick = { picker.launch(arrayOf("video/*", "audio/*")) }
+            if (pickedUri == null) {
+                PickTarget(onClick = pick)
+            } else {
+                PickedRow(fileName = pickedName, audio = isAudio, onClick = pick)
             }
             // ponytail: the link field stays hidden for the first 3 days after install; sharing a link
             // into the app still works. Delete this gate when it is no longer needed.
@@ -198,8 +202,9 @@ fun PickOpsScreen(
                     onSubmit = ::submitLink,
                 )
             }
-            Spacer(Modifier.height(NaqiTokens.space5))
+            Spacer(Modifier.height(NaqiTokens.sectionGap))
 
+            // (b) What to filter. Tuning for each lives on the next screen.
             SectionHeader(stringResource(R.string.pick_eyebrow_choose))
             // One card, two rows: the pair is a single decision about what this run does.
             NaqiCard(contentPadding = 0.dp) {
@@ -276,7 +281,7 @@ private fun LinkField(
             null
         },
         singleLine = true,
-        shape = NaqiTokens.shapeButton,
+        shape = NaqiTokens.shapeCard,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
         keyboardActions = KeyboardActions(onGo = { onSubmit() }),
     )
@@ -338,93 +343,82 @@ private fun OverflowMenu(onAbout: () -> Unit) {
 private const val PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.haithamassoli.naqi"
 private const val APP_STORE_URL = "https://apps.apple.com/app/id6798173054"
 
+/** The empty state: the one thing this screen exists for, as a wide, unmistakable target. */
 @Composable
-internal fun TrustSeal() {
-    val primary = MaterialTheme.colorScheme.primary
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(NaqiTokens.space2),
-            modifier = Modifier
-                .clip(NaqiTokens.shapePill)
-                .background(primary.copy(alpha = 0.08f))
-                .border(1.dp, primary.copy(alpha = 0.22f), NaqiTokens.shapePill)
-                .padding(horizontal = NaqiTokens.space4, vertical = NaqiTokens.space2),
+private fun PickTarget(onClick: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(NaqiTokens.shapeCard)
+            .background(naqiCardColor())
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = NaqiTokens.space4, vertical = NaqiTokens.space6),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        // The focal point of the target, not decoration: it says "add something here".
+        Box(
+            Modifier
+                .size(56.dp)
+                .clip(CircleShape)
+                .background(cs.primary),
+            contentAlignment = Alignment.Center,
         ) {
-            Text(
-                stringResource(R.string.pick_seal_on_device),
-                style = MaterialTheme.typography.labelMedium,
-                color = primary,
-            )
-            Text("·", style = MaterialTheme.typography.labelMedium, color = primary.copy(alpha = 0.55f))
-            Text(
-                stringResource(R.string.pick_seal_private),
-                style = MaterialTheme.typography.labelMedium,
-                color = primary,
-            )
+            Icon(NaqiIcons.Add, contentDescription = null, tint = cs.onPrimary, modifier = Modifier.size(28.dp))
         }
+        Spacer(Modifier.height(NaqiTokens.space4))
+        Text(
+            stringResource(R.string.pick_video_none),
+            style = MaterialTheme.typography.titleMedium,
+            color = cs.onSurface,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(NaqiTokens.space1))
+        Text(
+            stringResource(R.string.pick_video_formats),
+            style = MaterialTheme.typography.bodyMedium,
+            color = cs.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
-/** The one thing this screen exists for: a wide, unmistakable target that also reports what is picked. */
+/**
+ * The picked state: one compact row with the name and a "Change" affordance. The whole row is the
+ * target (one 56dp tap, one TalkBack stop), and "Change" is its visible label rather than a second
+ * button inside it.
+ */
 @Composable
-private fun PickVideoCard(picked: Boolean, fileName: String?, onClick: () -> Unit) {
+private fun PickedRow(fileName: String?, audio: Boolean, onClick: () -> Unit) {
     val cs = MaterialTheme.colorScheme
-    val cardBgColor by animateColorAsState(
-        targetValue = if (picked) cs.primary.copy(alpha = 0.08f) else cs.surfaceContainer,
-        animationSpec = NaqiTokens.expressiveSpring(),
-        label = "pickCardBg",
-    )
-    val cardBorderColor by animateColorAsState(
-        targetValue = if (picked) cs.primary else cs.outlineVariant,
-        animationSpec = NaqiTokens.expressiveSpring(),
-        label = "pickCardBorder",
-    )
-    val iconBgColor by animateColorAsState(
-        targetValue = if (picked) cs.primary else cs.surfaceContainerHighest,
-        animationSpec = NaqiTokens.expressiveSpring(),
-        label = "pickIconBg",
-    )
-
+    val change = stringResource(R.string.action_change)
     Row(
         Modifier
             .fillMaxWidth()
             .clip(NaqiTokens.shapeCard)
-            .background(cardBgColor)
-            .border(1.5.dp, cardBorderColor, NaqiTokens.shapeCard)
-            .clickable(onClick = onClick)
-            .padding(NaqiTokens.space4),
+            .background(naqiCardColor())
+            .clickable(role = Role.Button, onClickLabel = change, onClick = onClick)
+            .heightIn(min = NaqiTokens.rowMinHeight)
+            .padding(start = NaqiTokens.space4, end = NaqiTokens.space4, top = NaqiTokens.space3, bottom = NaqiTokens.space3),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            Modifier
-                .size(52.dp)
-                .clip(NaqiTokens.shapeButton)
-                .background(iconBgColor),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                if (picked) NaqiIcons.Check else NaqiIcons.Video,
-                contentDescription = null,
-                tint = if (picked) cs.onPrimary else cs.onSurfaceVariant,
-                modifier = Modifier.size(26.dp),
-            )
-        }
+        Icon(
+            if (audio) NaqiIcons.Audio else NaqiIcons.Video,
+            contentDescription = null,
+            tint = cs.primary,
+            modifier = Modifier.size(24.dp),
+        )
         Spacer(Modifier.width(NaqiTokens.space4))
-        Column(Modifier.weight(1f)) {
-            Text(
-                // A provider may not expose a display name; the video is still picked, so don't look unpicked.
-                fileName ?: stringResource(if (picked) R.string.pick_video_selected else R.string.pick_video_none),
-                style = MaterialTheme.typography.titleMedium,
-                color = cs.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                stringResource(if (picked) R.string.pick_video_change else R.string.pick_video_formats),
-                style = MaterialTheme.typography.bodySmall,
-                color = cs.onSurfaceVariant,
-            )
-        }
+        Text(
+            // A provider may not expose a display name; the video is still picked, so don't look unpicked.
+            fileName ?: stringResource(R.string.pick_video_selected),
+            style = MaterialTheme.typography.bodyLarge,
+            color = cs.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        Spacer(Modifier.width(NaqiTokens.space3))
+        Text(change, style = MaterialTheme.typography.titleSmall, color = cs.primary)
     }
 }

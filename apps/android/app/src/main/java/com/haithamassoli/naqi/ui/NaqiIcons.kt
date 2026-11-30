@@ -95,6 +95,26 @@ object NaqiIcons {
         moveTo(12.5f, 6f); lineTo(20.5f, 12f); lineTo(12.5f, 18f); close()
     }
 
+    /** Downward chevron for a section that expands; the caller rotates it when open. */
+    val ExpandMore = icon("ExpandMore") {
+        moveTo(16.6f, 8.6f); lineTo(12f, 13.2f); lineTo(7.4f, 8.6f); lineTo(6f, 10f)
+        lineTo(12f, 16f); lineTo(18f, 10f); close()
+    }
+
+    /** A plain music note: an audio file, stated neutrally (MusicOff means "music removed"). */
+    val Audio = icon("Audio") {
+        circle(9f, 17f, 3f)
+        rect(10.4f, 4f, 12.2f, 17f)
+        moveTo(12.2f, 4f); lineTo(18f, 4f); lineTo(18f, 7.5f); lineTo(12.2f, 7.5f); close()
+    }
+
+    /** Plus — the empty pick target. */
+    val Add = icon("Add") {
+        moveTo(11f, 5f); lineTo(13f, 5f); lineTo(13f, 11f); lineTo(19f, 11f); lineTo(19f, 13f)
+        lineTo(13f, 13f); lineTo(13f, 19f); lineTo(11f, 19f); lineTo(11f, 13f); lineTo(5f, 13f)
+        lineTo(5f, 11f); lineTo(11f, 11f); close()
+    }
+
     /** Overflow "kebab" — carries the entries that used to be full-width cards on the pick screen. */
     val More = icon("More") {
         circle(12f, 5.2f, 1.9f); circle(12f, 12f, 1.9f); circle(12f, 18.8f, 1.9f)
