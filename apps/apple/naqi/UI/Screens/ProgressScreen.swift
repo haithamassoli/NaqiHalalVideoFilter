@@ -15,52 +15,52 @@ struct ProgressScreen: View {
     #endif
 
     var body: some View {
-        VStack(spacing: 0) {
-            ScrollView {
-                ReadableColumn {
-                    VStack(alignment: .leading, spacing: 0) {
-                        if let name = flow.source?.name {
-                            Text(name)
-                                .font(Naqi.F.section)
-                                .foregroundStyle(Naqi.C.onSurfaceVariant)
-                                .lineLimit(1)
-                                .truncationMode(.middle)
-                                .padding(.horizontal, Naqi.S.s4)
-                                .padding(.bottom, Naqi.S.s2)
-                        }
+        ScrollView {
+            ReadableColumn {
+                VStack(alignment: .leading, spacing: 0) {
+                    if let name = flow.source?.name {
+                        Text(name)
+                            .font(Naqi.F.section)
+                            .foregroundStyle(Naqi.C.onSurfaceVariant)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                            .padding(.horizontal, Naqi.S.s4)
+                            .padding(.bottom, Naqi.S.s2)
+                    }
 
-                        if let failure = flow.monitor.failure {
-                            failureCard(failure)
-                        } else {
-                            passStrip
-                            // iOS has no WorkManager: the job stops when the
-                            // app does. Saying so is the honest version of
-                            // Android's foreground-service notification.
-                            SectionFooter(.progressKeepOpen)
-                            SectionFooter(.progressBackgroundResume)
-                                .padding(.top, -Naqi.S.s1)
-                        }
+                    if let failure = flow.monitor.failure {
+                        failureCard(failure)
+                    } else {
+                        passStrip
+                        // iOS has no WorkManager: the job stops when the
+                        // app does. Saying so is the honest version of
+                        // Android's foreground-service notification.
+                        SectionFooter(.progressKeepOpen)
+                        SectionFooter(.progressBackgroundResume)
+                            .padding(.top, -Naqi.S.s1)
+                    }
 
-                        // Outside the failure branch: a job that failed does
-                        // not take the rest of the queue with it (spec §9
-                        // carry-over 7), so the ones still waiting are exactly
-                        // as real then.
-                        if flow.monitor.othersQueued > 0 {
-                            Text(.progressMoreQueued(Int32(flow.monitor.othersQueued)))
-                                .font(Naqi.F.bodySmall)
-                                .monospacedDigit()
-                                .foregroundStyle(Naqi.C.onSurfaceVariant)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.horizontal, Naqi.S.s4)
-                                .padding(.top, Naqi.S.section)
-                                .transition(.opacity)
-                        }
+                    // Outside the failure branch: a job that failed does
+                    // not take the rest of the queue with it (spec §9
+                    // carry-over 7), so the ones still waiting are exactly
+                    // as real then.
+                    if flow.monitor.othersQueued > 0 {
+                        Text(.progressMoreQueued(Int32(flow.monitor.othersQueued)))
+                            .font(Naqi.F.bodySmall)
+                            .monospacedDigit()
+                            .foregroundStyle(Naqi.C.onSurfaceVariant)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, Naqi.S.s4)
+                            .padding(.top, Naqi.S.section)
+                            .transition(.opacity)
                     }
                 }
-                .padding(.horizontal, Naqi.S.gutter)
-                .padding(.top, Naqi.S.s4)
-                .padding(.bottom, Naqi.S.section)
             }
+            .padding(.horizontal, Naqi.S.gutter)
+            .padding(.top, Naqi.S.s4)
+            .padding(.bottom, Naqi.S.section)
+        }
+        .naqiBottomBar {
             // The failure card carries its own way forward; Cancel is for a
             // job that is still running.
             if flow.monitor.failure == nil {
@@ -72,10 +72,7 @@ struct ProgressScreen: View {
         .animation(Naqi.spring, value: flow.monitor.othersQueued)
         .background(Naqi.C.background)
         .navigationTitle(Text(.progressTitle))
-        #if os(iOS)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(Naqi.C.background, for: .navigationBar)
-        #endif
+        .naqiNavigationChrome()
         // Cancel is the only way back. A back button here would leave a job
         // running with nothing on screen that could stop it.
         .navigationBarBackButtonHidden(true)
@@ -123,7 +120,7 @@ struct ProgressScreen: View {
                     .foregroundStyle(Naqi.C.onSurface)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Text(.jobsProgressPercent(Int32(flow.monitor.percent)))
-                    .font(Naqi.F.display)
+                    .font(Naqi.F.displayNumber)
                     .monospacedDigit()
                     .foregroundStyle(Naqi.C.primary)
                     .contentTransition(.numericText())

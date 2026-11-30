@@ -40,25 +40,25 @@ struct PickScreen: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            ScrollView {
-                if wide {
-                    HStack(alignment: .top, spacing: Naqi.S.s6) {
-                        brandPanel.frame(maxWidth: 300)
-                        controls
-                    }
-                    .frame(maxWidth: 860)
-                    .frame(maxWidth: .infinity)
-                    .padding(.horizontal, Naqi.S.gutter)
-                    .padding(.top, Naqi.S.section)
-                    .padding(.bottom, Naqi.S.section)
-                } else {
-                    ReadableColumn { controls }
-                        .padding(.horizontal, Naqi.S.gutter)
-                        .padding(.top, Naqi.S.s4)
-                        .padding(.bottom, Naqi.S.section)
+        ScrollView {
+            if wide {
+                HStack(alignment: .top, spacing: Naqi.S.s6) {
+                    brandPanel.frame(maxWidth: 300)
+                    controls
                 }
+                .frame(maxWidth: 860)
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, Naqi.S.gutter)
+                .padding(.top, Naqi.S.section)
+                .padding(.bottom, Naqi.S.section)
+            } else {
+                ReadableColumn { controls }
+                    .padding(.horizontal, Naqi.S.gutter)
+                    .padding(.top, Naqi.S.s4)
+                    .padding(.bottom, Naqi.S.section)
             }
+        }
+        .naqiBottomBar {
             NaqiBottomAction(title: .actionContinue,
                              enabled: flow.canContinue,
                              action: { flow.path = [.options] }) {
@@ -69,10 +69,7 @@ struct PickScreen: View {
         }
         .background(Naqi.C.background)
         .navigationTitle(Text(.appName))
-        #if os(iOS)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(Naqi.C.background, for: .navigationBar)
-        #endif
+        .naqiNavigationChrome()
         .toolbar {
             ToolbarItem(placement: .principal) {
                 HStack(spacing: Naqi.S.s1) {
@@ -161,7 +158,7 @@ struct PickScreen: View {
                 }
                 #if os(iOS)
                 .presentationDetents([.medium, .large])
-                .presentationDragIndicator(.hidden)
+                .presentationDragIndicator(.visible)
                 #endif
             }
         }
@@ -295,11 +292,20 @@ struct PickScreen: View {
 
     private var emptyTarget: some View {
         VStack(spacing: Naqi.S.s2) {
-            NaqiIcon(.video)
-                .fill(Naqi.C.primary)
-                .frame(width: bigGlyph, height: bigGlyph)
-                .accessibilityHidden(true)
-                .padding(.bottom, Naqi.S.s1)
+            // The glyph sits in the scallop, which turns a little while a drop
+            // hovers — the one bit of play on the first screen.
+            ZStack {
+                NaqiScallop(lobes: 9)
+                    .fill(Naqi.C.selectedRow)
+                    .rotationEffect(.degrees(isDropTargeted ? 40 : 0))
+                    .scaleEffect(isDropTargeted ? 1.08 : 1)
+                NaqiIcon(.video)
+                    .fill(Naqi.C.primary)
+                    .frame(width: bigGlyph, height: bigGlyph)
+            }
+            .frame(width: bigGlyph * 2.2, height: bigGlyph * 2.2)
+            .accessibilityHidden(true)
+            .padding(.bottom, Naqi.S.s1)
             Text(.pickVideoChoose)
                 .font(Naqi.F.titleMedium)
                 .foregroundStyle(Naqi.C.onSurface)
@@ -314,10 +320,14 @@ struct PickScreen: View {
 
     private var pickedRow: some View {
         HStack(spacing: Naqi.S.s3) {
-            NaqiIcon(.video)
-                .fill(Naqi.C.primary)
-                .frame(width: glyph, height: glyph)
-                .accessibilityHidden(true)
+            ZStack {
+                NaqiScallop(lobes: 6, depth: 0.08).fill(Naqi.C.selectedRow)
+                NaqiIcon(.video)
+                    .fill(Naqi.C.primary)
+                    .frame(width: glyph * 0.8, height: glyph * 0.8)
+            }
+            .frame(width: glyph * 1.8, height: glyph * 1.8)
+            .accessibilityHidden(true)
             // The filename falls back to a *selected* label, not the unpicked
             // one: a provider may not expose a display name and the video is
             // still picked.
@@ -337,8 +347,8 @@ struct PickScreen: View {
                 .font(Naqi.F.labelLarge)
                 .foregroundStyle(Naqi.C.primary)
         }
-        .padding(.horizontal, Naqi.S.s4)
-        .frame(maxWidth: .infinity, minHeight: 56)
+        .padding(.horizontal, Naqi.S.s3)
+        .frame(maxWidth: .infinity, minHeight: 64)
     }
 
     /// The other half of the source decision: one field, one action. The
@@ -359,22 +369,28 @@ struct PickScreen: View {
                 .foregroundStyle(Naqi.C.onSurface)
                 .onSubmit(submitLink)
                 Button(action: submitLink) {
-                    Image(systemName: "arrow.down.circle")
-                        .font(.title3)
-                        .foregroundStyle(link.isEmpty ? Naqi.C.onSurfaceVariant : Naqi.C.primary)
+                    Image(systemName: "arrow.down")
+                        .font(.body.weight(.bold))
+                        .foregroundStyle(link.isEmpty ? Naqi.C.onSurfaceVariant : Naqi.C.onPrimary)
+                        .frame(width: 40, height: 40)
+                        .background(link.isEmpty ? Naqi.C.surfaceContainerHighest : Naqi.C.primary,
+                                    in: .circle)
                         .frame(minWidth: 44, minHeight: 44)
-                        .contentShape(.rect)
+                        .contentShape(.circle)
+                        .animation(Naqi.spring, value: link.isEmpty)
                 }
+                .buttonStyle(.plain)
                 .disabled(link.isEmpty)
                 .accessibilityLabel(Text(.pickLinkAction))
                 .accessibilityIdentifier("action.pasteLink")
             }
-            .padding(.horizontal, Naqi.S.s4)
-            .frame(minHeight: 48)
-            .naqiCard()
+            .padding(.leading, Naqi.S.s5)
+            .padding(.trailing, Naqi.S.s1)
+            .frame(minHeight: 52)
+            .background(Naqi.C.surface, in: .capsule)
             // A border only to say something is wrong: the field is otherwise
             // the same flat surface as every other group.
-            .overlay(RoundedRectangle(cornerRadius: Naqi.R.card, style: .continuous)
+            .overlay(Capsule()
                 .strokeBorder(linkError ? Naqi.C.error : .clear, lineWidth: Naqi.Border.hairline))
             if linkError {
                 SectionFooter(.shareNoUrl, color: Naqi.C.error)
@@ -423,7 +439,7 @@ struct PickScreen: View {
     }
 }
 
-/// Remove music and censor in one card, two rows — the pair is a single
+/// Remove music and censor in one group, two rows — the pair is a single
 /// decision about what this run does, so it is one card and not two. Pick
 /// shows it for the run, Settings for the defaults a shared-in file inherits.
 struct OperationCard: View {
@@ -437,13 +453,12 @@ struct OperationCard: View {
     var audioOnly = false
 
     var body: some View {
-        NaqiCard(padding: 0) {
+        NaqiGroup {
             ToggleTile(icon: .musicOff,
                        title: .pickOpMusicTitle,
                        desc: .pickOpMusicDesc,
                        isOn: $flow.ops.removeMusic)
             if !audioOnly {
-                NaqiRowDivider()
                 ToggleTile(icon: .shield,
                            title: .pickOpFacesTitle,
                            // The substituted line asserts what IS happening; the

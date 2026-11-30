@@ -35,6 +35,10 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         if let title = UIFont(name: "thmanyahsans-Bold", size: 17) {
             UINavigationBar.appearance().titleTextAttributes = [.font: UIFontMetrics(forTextStyle: .headline).scaledFont(for: title)]
         }
+        // The collapsing large title of the list screens (`naqiNavigationChrome(large:)`).
+        if let large = UIFont(name: "thmanyahsans-Bold", size: 34) {
+            UINavigationBar.appearance().largeTitleTextAttributes = [.font: UIFontMetrics(forTextStyle: .largeTitle).scaledFont(for: large)]
+        }
         if let seg = UIFont(name: "thmanyahsans-Medium", size: 13) {
             UISegmentedControl.appearance().setTitleTextAttributes([.font: UIFontMetrics(forTextStyle: .footnote).scaledFont(for: seg)], for: .normal)
         }

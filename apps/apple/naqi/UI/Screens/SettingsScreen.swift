@@ -60,16 +60,15 @@ struct SettingsScreen: View {
                     // Speed and the censor fine-tuning, collapsed the way
                     // Options shows them.
                     AdvancedSection(flow: flow)
-                    NaqiCard(padding: 0) {
+                    // The two standalone switches read as one short list.
+                    NaqiGroup {
                         ToggleTile(icon: .video,
                                    title: .settingsEndCardTitle,
                                    desc: .settingsEndCardDesc,
                                    id: "settings.endCard",
                                    isOn: $flow.ops.endCard)
-                    }
-                    // Only in a build that has a server to use (`Cloud.config`).
-                    if Cloud.config != nil {
-                        NaqiCard(padding: 0) {
+                        // Only in a build that has a server to use (`Cloud.config`).
+                        if Cloud.config != nil {
                             ToggleTile(icon: nil,
                                        title: .settingsServerTitle,
                                        desc: .settingsServerDesc,
@@ -91,23 +90,25 @@ struct SettingsScreen: View {
         }
         .background(Naqi.C.background)
         .navigationTitle(Text(.settingsTitle))
-        #if os(iOS)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(Naqi.C.background, for: .navigationBar)
-        #endif
+        .naqiNavigationChrome(large: true)
     }
 
     private var appearanceSection: some View {
         VStack(alignment: .leading, spacing: 0) {
             SectionHeader(.settingsAppearanceTitle)
-            Picker(String(localized: .settingsAppearanceTitle), selection: Binding(
-                get: { theme },
-                set: { new in crossfade { theme = new; new.apply() } }
-            )) {
-                ForEach(AppTheme.allCases, id: \.self) { Text($0.label).tag($0) }
+            // A row of its own, like every other choice strip in the app.
+            NaqiGroup {
+                NaqiSegmented(options: AppTheme.allCases.map { ($0, $0.label) },
+                              selection: Binding(
+                                  get: { theme },
+                                  set: { new in crossfade { theme = new; new.apply() } }
+                              ),
+                              label: .settingsAppearanceTitle,
+                              id: "settings.theme")
+                    .padding(.horizontal, Naqi.S.s4)
+                    .padding(.vertical, Naqi.S.s3)
+                    .naqiRow()
             }
-            .pickerStyle(.segmented)
-            .accessibilityIdentifier("settings.theme")
         }
     }
 }
@@ -123,13 +124,11 @@ private struct StorageSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             SectionHeader(.settingsStorageTitle)
-            NaqiCard(padding: 0) {
+            NaqiGroup {
                 row(.settingsStorageCopies, .settingsStorageCopiesDesc, bytes: use?.copies,
                     enabled: true) { await monitor.clearCopies() }
-                NaqiRowDivider()
                 row(.settingsStorageTemp, .settingsStorageTempDesc, bytes: use?.temporary,
                     enabled: canClearTemporary) { await monitor.clearTemporary() }
-                NaqiRowDivider()
                 row(.settingsStorageOnly, .settingsStorageOnlyDesc, bytes: use?.onlyCopies, clear: nil)
             }
         }
@@ -176,6 +175,8 @@ private struct StorageSection: View {
                 .opacity(enabled ? 1 : 0.4)
             }
         }
-        .padding(Naqi.S.s4)
+        .padding(.horizontal, Naqi.S.s4)
+        .padding(.vertical, Naqi.S.s3)
+        .naqiRow()
     }
 }

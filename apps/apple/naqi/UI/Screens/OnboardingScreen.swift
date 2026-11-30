@@ -13,19 +13,19 @@ struct OnboardingScreen: View {
     private let steps = 5
 
     var body: some View {
-        VStack(spacing: 0) {
-            topBar
-            ScrollView {
-                ReadableColumn {
-                    page
-                        .id(step)
-                        .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity),
-                                                removal: .opacity))
-                }
-                .padding(.horizontal, Naqi.S.gutter)
-                .padding(.bottom, Naqi.S.s5)
+        ScrollView {
+            ReadableColumn {
+                page
+                    .id(step)
+                    .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity),
+                                            removal: .opacity))
             }
-            .scrollBounceBehavior(.basedOnSize)
+            .padding(.horizontal, Naqi.S.gutter)
+            .padding(.bottom, Naqi.S.s5)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .onboardingTopBar { topBar }
+        .naqiBottomBar {
             NaqiBottomAction(title: step == steps - 1 ? .onbGetStarted : .actionContinue,
                              id: "onb.next",
                              action: next) { dots }
@@ -41,20 +41,38 @@ struct OnboardingScreen: View {
     private var topBar: some View {
         HStack {
             if step > 0 {
-                Button { withAnimation(.smooth) { step -= 1 } } label: {
-                    Image(systemName: "chevron.backward")
-                        .font(.body.weight(.semibold))
-                        .frame(width: 44, height: 44)
-                        .contentShape(.rect)
-                }
-                .accessibilityLabel(Text(.actionBack))
+                backButton
+                    .accessibilityLabel(Text(.actionBack))
+                    .transition(.opacity)
             }
             Spacer()
         }
-        .buttonStyle(.plain)
-        .foregroundStyle(Naqi.C.primary)
         .padding(.horizontal, Naqi.S.s3)
         .frame(height: 52)
+    }
+
+    /// A floating control in the top bar: a Liquid Glass circle where the
+    /// system has it, the plain jade chevron before that.
+    @ViewBuilder private var backButton: some View {
+        let back = { withAnimation(.smooth) { step -= 1 } }
+        if #available(iOS 26, macOS 26, *) {
+            Button(action: back) {
+                Image(systemName: "chevron.backward")
+                    .font(.body.weight(.semibold))
+                    .frame(width: 32, height: 32)
+            }
+            .buttonStyle(.glass)
+            .buttonBorderShape(.circle)
+        } else {
+            Button(action: back) {
+                Image(systemName: "chevron.backward")
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(Naqi.C.primary)
+                    .frame(width: 44, height: 44)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+        }
     }
 
     private var dots: some View {
@@ -74,37 +92,33 @@ struct OnboardingScreen: View {
         switch step {
         case 0: languagePage
         case 1:
-            Page(image: "OnboardingImport", title: .onbWelcomeTitle, text: .onbWelcomeBody) {
-                NaqiCard(padding: 0) {
-                    Feature(icon: .shield, text: .onbFeatBlur)
-                    NaqiRowDivider()
-                    Feature(icon: .musicOff, text: .onbFeatMusic)
-                    NaqiRowDivider()
-                    Feature(icon: .check, text: .onbFeatPrivate)
+            Page(image: "OnboardingImport", lobes: 9, title: .onbWelcomeTitle, text: .onbWelcomeBody) {
+                NaqiGroup {
+                    Feature(icon: .shield, lobes: 6, text: .onbFeatBlur)
+                    Feature(icon: .musicOff, lobes: 8, text: .onbFeatMusic)
+                    Feature(icon: .check, lobes: 10, text: .onbFeatPrivate)
                 }
             }
         case 2:
-            Page(image: "OnboardingPrivacy", title: .onbBlurTitle, text: .onbBlurBody) {
-                NaqiCard(padding: 0) {
+            Page(image: "OnboardingPrivacy", lobes: 7, title: .onbBlurTitle, text: .onbBlurBody) {
+                NaqiGroup {
                     ToggleTile(icon: .shield, title: .pickOpFacesTitle, desc: .pickOpFacesDescOff,
                                id: "onb.censor", isOn: $flow.ops.censor)
                     if flow.ops.censor {
-                        NaqiRowDivider()
                         WhoRow(flow: flow)
-                        NaqiRowDivider()
                         CensorStyleRow(flow: flow)
                     }
                 }
             }
         case 3:
-            Page(image: "OnboardingMusic", title: .onbMusicTitle, text: .onbMusicBody) {
-                NaqiCard(padding: 0) {
+            Page(image: "OnboardingMusic", lobes: 6, title: .onbMusicTitle, text: .onbMusicBody) {
+                NaqiGroup {
                     ToggleTile(icon: .musicOff, title: .pickOpMusicTitle, desc: .pickOpMusicDesc,
                                id: "onb.music", isOn: $flow.ops.removeMusic)
                 }
             }
         default:
-            Page(image: "OnboardingReady", title: .onbReadyTitle, text: .onbReadyBody) {
+            Page(image: "OnboardingReady", lobes: 12, title: .onbReadyTitle, text: .onbReadyBody) {
                 TrustSeal()
             }
         }
@@ -114,10 +128,14 @@ struct OnboardingScreen: View {
     /// own script and the title carries both languages.
     private var languagePage: some View {
         VStack(spacing: Naqi.S.s5) {
-            NaqiMark().fill(Naqi.C.primary)
-                .frame(width: 88, height: 88)
-                .padding(.top, Naqi.S.s6)
-                .accessibilityHidden(true)
+            ZStack {
+                ScallopBackdrop(lobes: 10)
+                NaqiMark().fill(Naqi.C.primary)
+                    .frame(width: 72, height: 72)
+            }
+            .frame(width: 136, height: 136)
+            .padding(.top, Naqi.S.s5)
+            .accessibilityHidden(true)
             VStack(spacing: Naqi.S.s2) {
                 Text(verbatim: "نقي · Naqi")
                     .font(Naqi.F.display)
@@ -138,9 +156,8 @@ struct LanguagePicker: View {
     @Binding var language: String
 
     var body: some View {
-        NaqiCard(padding: 0) {
-            ForEach(Array(AppLanguage.all.enumerated()), id: \.element.code) { i, lang in
-                if i > 0 { NaqiRowDivider() }
+        NaqiGroup {
+            ForEach(AppLanguage.all, id: \.code) { lang in
                 // ponytail: the name is its own key; the catalog has no
                 // entry, so it resolves to itself in every language.
                 SelectRow(title: LocalizedStringResource(stringLiteral: lang.name),
@@ -157,17 +174,24 @@ struct LanguagePicker: View {
 /// One tour page: picture, headline, one sentence, then whatever it asks.
 private struct Page<Content: View>: View {
     let image: String
+    /// Each page's scallop has its own lobe count, so the backdrop changes
+    /// shape from page to page along with the picture.
+    let lobes: Int
     let title: LocalizedStringResource
     let text: LocalizedStringResource
     @ViewBuilder var content: Content
 
     var body: some View {
         VStack(spacing: Naqi.S.s4) {
-            Image(image)
-                .resizable()
-                .scaledToFit()
-                .frame(maxHeight: 180)
-                .accessibilityHidden(true)
+            ZStack {
+                ScallopBackdrop(lobes: lobes)
+                    .padding(Naqi.S.s3)
+                Image(image)
+                    .resizable()
+                    .scaledToFit()
+            }
+            .frame(width: 196, height: 196)
+            .accessibilityHidden(true)
             VStack(spacing: Naqi.S.s2) {
                 Text(title)
                     .font(Naqi.F.titleLarge)
@@ -185,14 +209,15 @@ private struct Page<Content: View>: View {
 
 private struct Feature: View {
     let icon: NaqiIcon.Glyph
+    let lobes: Int
     let text: LocalizedStringResource
 
     var body: some View {
         HStack(spacing: Naqi.S.s3) {
             NaqiIcon(icon).fill(Naqi.C.primary)
                 .frame(width: 22, height: 22)
-                .padding(10)
-                .background(Naqi.C.primary.opacity(0.16), in: .rect(cornerRadius: 14))
+                .padding(12)
+                .background(NaqiScallop(lobes: lobes, depth: 0.08).fill(Naqi.C.selectedRow))
                 .accessibilityHidden(true)
             Text(text)
                 .font(Naqi.F.titleSmall)
@@ -201,6 +226,37 @@ private struct Feature: View {
         }
         .padding(.horizontal, Naqi.S.s4)
         .padding(.vertical, Naqi.S.s3)
+        .naqiRow()
+    }
+}
+
+/// The solid scallop behind a page's picture or the mark: it turns into place
+/// as the page arrives — the tour's one bit of play — and simply sits there
+/// with Reduce Motion on.
+private struct ScallopBackdrop: View {
+    let lobes: Int
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var settled = false
+
+    var body: some View {
+        NaqiScallop(lobes: lobes)
+            .fill(Naqi.C.selectedRow)
+            .rotationEffect(.degrees(settled || reduceMotion ? 0 : -40))
+            .scaleEffect(settled || reduceMotion ? 1 : 0.85)
+            .onAppear { withAnimation(Naqi.spring) { settled = true } }
+    }
+}
+
+private extension View {
+    /// Pins the back button to the top: a safe-area bar over the scroll-edge
+    /// effect on iOS 26 and macOS 26, a solid inset on the page colour before.
+    @ViewBuilder
+    func onboardingTopBar<Bar: View>(@ViewBuilder _ bar: () -> Bar) -> some View {
+        if #available(iOS 26, macOS 26, *) {
+            safeAreaBar(edge: .top, content: bar)
+        } else {
+            safeAreaInset(edge: .top, spacing: 0) { bar().background(Naqi.C.background) }
+        }
     }
 }
 

@@ -8,6 +8,10 @@ struct JobsScreen: View {
     @State private var playback: PlaybackItem?
     @State private var scopedFolder: URL?
     @State private var publishing: PublishTarget?
+    /// The player zooms out of the saved card's thumbnail when the card
+    /// opened it (iOS); a compact row opens a plain sheet.
+    @Namespace private var playerZoom
+    @State private var playingFromCard = false
 
     /// The newest finished video, shown as the full saved card. The rest stay
     /// compact rows; each can still open the publish sheet from its menu.
@@ -35,8 +39,12 @@ struct JobsScreen: View {
                     }
                     if let latest, case .done(let published) = latest.job.state {
                         SavedCard(url: latest.url, name: published.name,
-                                  play: { open(latest.job) },
-                                  publish: { publishing = $0 })
+                                  play: {
+                                      playingFromCard = true
+                                      open(latest.job)
+                                  },
+                                  publish: { publishing = $0 },
+                                  zoom: playerZoom)
                     }
                     if !flow.monitor.finishedJobs.isEmpty {
                         VStack(alignment: .leading, spacing: 0) {
@@ -47,15 +55,17 @@ struct JobsScreen: View {
                                 .font(Naqi.F.labelMedium)
                             }
                             if !olderJobs.isEmpty {
-                                NaqiCard(padding: 0) {
+                                NaqiGroup {
                                     ForEach(olderJobs) { job in
                                         JobRow(job: job,
                                                progress: nil,
-                                               open: { open(job) },
+                                               open: {
+                                                   playingFromCard = false
+                                                   open(job)
+                                               },
                                                resume: { Task { await flow.resumeJob(job) } },
                                                cancel: { Task { await flow.monitor.discard(job.id) } },
                                                publish: { publishing = $0 })
-                                        if job.id != olderJobs.last?.id { NaqiRowDivider() }
                                     }
                                 }
                             }
@@ -68,31 +78,29 @@ struct JobsScreen: View {
         }
         .background(Naqi.C.background)
         .navigationTitle(Text(.jobsTitle))
-        #if os(iOS)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(Naqi.C.background, for: .navigationBar)
-        #endif
+        .naqiNavigationChrome(large: true)
         .sensoryFeedback(.success, trigger: flow.monitor.runningID) { old, new in
             guard let old, new == nil,
                   let job = flow.monitor.finishedJobs.first(where: { $0.id == old }) else { return false }
             if case .done = job.state { return true }
             return false
         }
-        .sheet(item: $playback, onDismiss: closePlayer) { MediaPlayerSheet(item: $0) }
+        .sheet(item: $playback, onDismiss: closePlayer) {
+            MediaPlayerSheet(item: $0, zoom: playingFromCard ? playerZoom : nil)
+        }
         .sheet(item: $publishing) { PublishSheet(target: $0) }
     }
 
     private func jobSection(_ title: LocalizedStringResource, jobs: [Job]) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             SectionHeader(title)
-            NaqiCard(padding: 0) {
+            NaqiGroup {
                 ForEach(jobs) { job in
                     JobRow(job: job,
                            progress: flow.monitor.runningID == job.id ? flow.monitor.queueProgress : nil,
                            open: {},
                            resume: { Task { await flow.resumeJob(job) } },
                            cancel: { Task { await flow.monitor.cancel(job.id) } })
-                    if job.id != jobs.last?.id { NaqiRowDivider() }
                 }
             }
         }
@@ -137,6 +145,9 @@ private struct JobRow: View {
     var publish: (PublishTarget) -> Void = { _ in }
 
     @State private var scopedFolder: URL?
+    #if os(iOS)
+    @Environment(\.naqiRowPosition) private var position
+    #endif
 
     private var title: String {
         if case .done(let published) = job.state { return published.name }
@@ -211,8 +222,14 @@ private struct JobRow: View {
         }
         .font(Naqi.F.labelMedium)
         .foregroundStyle(Naqi.C.primary)
+        .padding(.vertical, Naqi.S.s3)
         .frame(minHeight: 56)
         .padding(.horizontal, Naqi.S.s4)
+        .naqiRow()
+        #if os(iOS)
+        // The long-press preview lifts the row in its own group shape.
+        .contentShape(.contextMenuPreview, naqiRowShape(position))
+        #endif
         .contextMenu {
             if let url = shareURL, MediaKind.of(url) == .video {
                 Button { publish(PublishTarget(url: url, name: title)) } label: {

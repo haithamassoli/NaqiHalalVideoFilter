@@ -28,40 +28,39 @@ struct OptionsScreen: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: Naqi.S.section) {
-                    if wide && flow.ops.censor && flow.ops.removeMusic {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Naqi.S.section) {
+                if wide && flow.ops.censor && flow.ops.removeMusic {
+                    VStack(alignment: .leading, spacing: Naqi.S.section) {
+                        HStack(alignment: .top, spacing: Naqi.S.section) {
+                            CensorSection(flow: flow)
+                            MusicSection(flow: flow)
+                        }
+                        // Full width under the two columns, not a third
+                        // one: it is one short group and a column of its own
+                        // would leave a hole beside it on every shape.
+                        DestinationSection(flow: flow, audioOnly: flow.isAudioOnly)
+                        AdvancedSection(flow: flow)
+                    }
+                    .frame(maxWidth: 860)
+                } else {
+                    ReadableColumn {
                         VStack(alignment: .leading, spacing: Naqi.S.section) {
-                            HStack(alignment: .top, spacing: Naqi.S.section) {
-                                CensorSection(flow: flow)
-                                MusicSection(flow: flow)
-                            }
-                            // Full width under the two columns, not a third
-                            // one: it is one short card and a column of its own
-                            // would leave a hole beside it on every shape.
+                            if flow.ops.censor { CensorSection(flow: flow) }
+                            if flow.ops.removeMusic { MusicSection(flow: flow) }
                             DestinationSection(flow: flow, audioOnly: flow.isAudioOnly)
                             AdvancedSection(flow: flow)
                         }
-                        .frame(maxWidth: 860)
-                    } else {
-                        ReadableColumn {
-                            VStack(alignment: .leading, spacing: Naqi.S.section) {
-                                if flow.ops.censor { CensorSection(flow: flow) }
-                                if flow.ops.removeMusic { MusicSection(flow: flow) }
-                                DestinationSection(flow: flow, audioOnly: flow.isAudioOnly)
-                                AdvancedSection(flow: flow)
-                            }
-                        }
                     }
                 }
-                .frame(maxWidth: .infinity)
-                .padding(.horizontal, Naqi.S.gutter)
-                .padding(.top, Naqi.S.s4)
-                .padding(.bottom, Naqi.S.section)
             }
-            .defaultScrollAnchor(Self.posedAtAdvanced ? .bottom : nil)
-
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, Naqi.S.gutter)
+            .padding(.top, Naqi.S.s4)
+            .padding(.bottom, Naqi.S.section)
+        }
+        .defaultScrollAnchor(Self.posedAtAdvanced ? .bottom : nil)
+        .naqiBottomBar {
             NaqiBottomAction(title: .actionStart,
                              enabled: flow.canStart,
                              action: startTapped) {
@@ -78,10 +77,7 @@ struct OptionsScreen: View {
         }
         .background(Naqi.C.background)
         .navigationTitle(Text(.optTitle))
-        #if os(iOS)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(Naqi.C.background, for: .navigationBar)
-        #endif
+        .naqiNavigationChrome(large: true)
         // Placed in front of any permission dance so the user is never asked
         // for something only to then back out (spec §7.3). It is a warning,
         // never a cap: confirming lands exactly where a short job's Start does.
@@ -120,8 +116,9 @@ struct OptionsScreen: View {
     }
 }
 
-/// Processing speed as a row of a card: title, two segments, one line saying
-/// what the chosen one does. Lives under Advanced.
+/// Processing speed as a row of a group: title, two segments, one line saying
+/// what the chosen one does. Lives under Advanced. Paints its own row surface,
+/// like the row components, so it can sit directly in a `NaqiGroup`.
 struct ProcessingModeRow: View {
     @Binding var selection: FilterOps.ProcessingMode
 
@@ -141,6 +138,7 @@ struct ProcessingModeRow: View {
         }
         .padding(.horizontal, Naqi.S.s4)
         .padding(.vertical, Naqi.S.s3)
+        .naqiRow()
     }
 }
 
@@ -176,16 +174,16 @@ struct AdvancedSection: View {
     }
 
     var body: some View {
-        NaqiCard(padding: 0) {
+        // One group: the disclosure row is its head, and the rows it reveals
+        // join it underneath, so its lower corners tighten as it opens.
+        NaqiGroup {
             DisclosureRow(title: .optSectionAdvanced,
                           desc: expanded ? nil : .optAdvancedDesc,
                           isExpanded: $expanded,
                           id: "disclosure.advanced")
             if expanded {
-                NaqiRowDivider()
                 ProcessingModeRow(selection: $flow.ops.processingMode)
                 if flow.ops.censor {
-                    NaqiRowDivider()
                     // `regions` is off, `wholeFrame` is on.
                     ToggleTile(icon: nil,
                                title: .optWholeFrameTitle,
@@ -193,7 +191,6 @@ struct AdvancedSection: View {
                                isOn: Binding(get: { flow.ops.censorMode == .wholeFrame },
                                              set: { flow.ops.censorMode = $0 ? .wholeFrame : .regions }))
                     if flow.ops.censorNsfw {
-                        NaqiRowDivider()
                         // The hint is what VoiceOver reads *after* the value, and
                         // says which way to drag: "Strictness, 50" alone does not.
                         SliderRow(title: .optStrictnessTitle,
@@ -202,12 +199,10 @@ struct AdvancedSection: View {
                                   value: $flow.ops.strictness)
                     }
                     if !flow.ops.solidColor.isSolid {
-                        NaqiRowDivider()
                         SliderRow(title: .optBlurAmountTitle,
                                   desc: .optBlurAmountDesc,
                                   hint: .optBlurHint,
                                   value: $flow.ops.blurAmount)
-                        NaqiRowDivider()
                         ToggleTile(icon: nil,
                                    title: .optGrayscaleTitle,
                                    desc: .optGrayscaleDesc,
@@ -245,11 +240,10 @@ struct CensorSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             SectionHeader(.optSectionCensorFaces)
-            NaqiCard(padding: 0) {
+            NaqiGroup {
                 WhoRow(flow: flow)
-                NaqiRowDivider()
                 // Each description says up front whether filtering slows down;
-                // the body options' shared caveat is the footer below the card.
+                // the body options' shared caveat is the footer below the group.
                 ForEach([(FilterOps.CensorTarget.face, LocalizedStringResource.optFaceTitle, LocalizedStringResource.optFaceDesc),
                          (.body, .optPersonTitle, .optPersonDesc),
                          (.bodyPrecise, .optBodyPreciseTitle, .optBodyPreciseDesc)], id: \.0) { target, title, desc in
@@ -258,10 +252,8 @@ struct CensorSection: View {
                               id: "censor.\(target.rawValue)") {
                         withAnimation(Naqi.spring) { flow.ops.censorTarget = target }
                     }
-                    NaqiRowDivider()
                 }
                 CensorStyleRow(flow: flow)
-                NaqiRowDivider()
                 ToggleTile(icon: nil,
                            title: .optNsfwTitle,
                            desc: .optNsfwDesc,
@@ -281,8 +273,9 @@ struct CensorSection: View {
 }
 
 /// Three segments, not four. `none` is the step-1 toggle, and an "Off"
-/// segment here would be a control that turns off the card containing it.
-/// Shared with onboarding, which asks the same question.
+/// segment here would be a control that turns off the group containing it.
+/// Shared with onboarding, which asks the same question. Paints its own row
+/// surface, so it sits directly in a `NaqiGroup`.
 struct WhoRow: View {
     @Bindable var flow: Flow
 
@@ -297,11 +290,13 @@ struct WhoRow: View {
         }
         .padding(.horizontal, Naqi.S.s4)
         .padding(.vertical, Naqi.S.s3)
+        .naqiRow()
     }
 }
 
 /// Blur or one of five fixed opaque fills. The stored colour carries both
-/// choices: `.blur`, or the swatch that Solid paints with.
+/// choices: `.blur`, or the swatch that Solid paints with. Paints its own row
+/// surface, so it sits directly in a `NaqiGroup`.
 struct CensorStyleRow: View {
     @Bindable var flow: Flow
 
@@ -331,6 +326,7 @@ struct CensorStyleRow: View {
         }
         .padding(.horizontal, Naqi.S.s4)
         .padding(.vertical, Naqi.S.s3)
+        .naqiRow()
     }
 
     private func swatch(_ color: FilterOps.SolidColor) -> some View {
@@ -360,19 +356,17 @@ struct MusicSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             SectionHeader(.optSectionRemoveMusic)
-            NaqiCard(padding: 0) {
+            NaqiGroup {
                 SelectRow(title: .optKeepFastTitle,
                           desc: .optKeepFastDesc,
                           isSelected: flow.ops.keepStems == .vocalsFast) {
                     withAnimation(Naqi.spring) { flow.ops.keepStems = .vocalsFast }
                 }
-                NaqiRowDivider()
                 SelectRow(title: .optKeepVocalsTitle,
                           desc: .optKeepVocalsDesc,
                           isSelected: flow.ops.keepStems == .vocals) {
                     withAnimation(Naqi.spring) { flow.ops.keepStems = .vocals }
                 }
-                NaqiRowDivider()
                 SelectRow(title: .optKeepVocalsOtherTitle,
                           desc: .optKeepVocalsOtherDesc,
                           isSelected: flow.ops.keepStems == .vocalsAndOther) {
@@ -407,19 +401,17 @@ struct DestinationSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             SectionHeader(.optSectionSaveTo)
-            NaqiCard(padding: 0) {
+            NaqiGroup {
                 SelectRow(title: .optDestPhotosTitle,
                           desc: .optDestPhotosDesc,
                           isSelected: selected == .photos) {
                     withAnimation(Naqi.spring) { flow.setDestination(.photos) }
                 }
                 // Disabled rather than hidden: a row that vanishes teaches
-                // nothing, and the caption under the card says why this one
+                // nothing, and the caption under the group says why this one
                 // cannot be picked.
                 .disabled(audioOnly)
                 .opacity(audioOnly ? 0.4 : 1)
-
-                NaqiRowDivider()
 
                 SelectRow(title: .optDestFolderTitle,
                           desc: flow.export.folderName
@@ -428,7 +420,7 @@ struct DestinationSection: View {
                           isSelected: selected == .userFolder) {
                     // Tapping the row that is already chosen re-opens the
                     // picker: it is the only way to change folders, and a
-                    // second control on a two-row card would be a third tap
+                    // second control on a two-row group would be a third tap
                     // target for a once-a-year action.
                     if selected == .userFolder || flow.export.folder == nil {
                         showFolderPicker = true
