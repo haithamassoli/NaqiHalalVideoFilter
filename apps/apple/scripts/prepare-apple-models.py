@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the four ONNX artifacts the Apple app actually ships."""
+"""Build the five ONNX artifacts the Apple app actually ships."""
 
 import argparse
 import hashlib
