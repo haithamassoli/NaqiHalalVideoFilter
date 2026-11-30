@@ -36,31 +36,7 @@ object VideoDecoder {
         fps: Float = 10f,
         maxDim: Int = 640,
         onFrame: suspend (RgbFrame) -> Unit,
-    ): Unit = withContext(Dispatchers.IO) {
-        val slots = Slots(fps)
-        val toRgb = ToRgb(SWS_AREA) // area averaging: the analysis downscale should not alias small faces
-        var upright = ByteArray(0)
-        toRgb.use {
-            readStream(input, AVMEDIA_TYPE_VIDEO) { st, frame ->
-                val ts = frame.best_effort_timestamp()
-                if (ts == AV_NOPTS_VALUE) return@readStream // cannot be placed on the clock; never invent one
-                val rel = ts - startPts(st)
-                if (!slots.take(toUs(rel, st.time_base()))) return@readStream
-                val (w, h) = analysisSize(frame.width(), frame.height(), maxDim)
-                val stored = toRgb.convert(frame, w, h)
-                val rotation = rotationOf(st)
-                val out = if (rotation == 0) {
-                    RgbFrame(w, h, stored, toMs(rel, st.time_base()))
-                } else {
-                    if (upright.size != stored.size) upright = ByteArray(stored.size)
-                    rotateRgb(stored, w, h, rotation, upright)
-                    val swap = rotation % 180 != 0
-                    RgbFrame(if (swap) h else w, if (swap) w else h, upright, toMs(rel, st.time_base()))
-                }
-                onFrame(out)
-            } ?: throw IOException("no video stream in $input")
-        }
-    }
+    ): Unit = sampleWithSource(input, fps, maxDim, sourceEvery = 0) { frame, _, _ -> onFrame(frame) }
 
     /**
      * [sample], plus the SAME decoded picture at SOURCE resolution on every [sourceEvery]'th emitted frame
@@ -77,7 +53,7 @@ object VideoDecoder {
         onFrame: suspend (frame: RgbFrame, source: RgbFrame?, rotation: Int) -> Unit,
     ): Unit = withContext(Dispatchers.IO) {
         val slots = Slots(fps)
-        val toRgb = ToRgb(SWS_AREA)
+        val toRgb = ToRgb(SWS_AREA) // area averaging: the analysis downscale should not alias small faces
         val toSource = ToRgb(SWS_POINT) // same size in and out: a plain colour conversion
         var upright = ByteArray(0)
         var n = 0
@@ -85,7 +61,7 @@ object VideoDecoder {
             toSource.use {
                 readStream(input, AVMEDIA_TYPE_VIDEO) { st, frame ->
                     val ts = frame.best_effort_timestamp()
-                    if (ts == AV_NOPTS_VALUE) return@readStream
+                    if (ts == AV_NOPTS_VALUE) return@readStream // cannot be placed on the clock; never invent one
                     val rel = ts - startPts(st)
                     if (!slots.take(toUs(rel, st.time_base()))) return@readStream
                     val ptsMs = toMs(rel, st.time_base())
