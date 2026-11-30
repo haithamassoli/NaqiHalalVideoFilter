@@ -131,11 +131,9 @@ fun AboutScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 onClick = { uriHandler.openUri(feedbackMailto(feedbackSubject)) },
             )
 
-            if (System.currentTimeMillis() >= DOWNLOADER_VISIBLE_FROM) {
-                Spacer(Modifier.height(NaqiTokens.space5))
-                SectionHeader(stringResource(R.string.about_eyebrow_downloader))
-                NaqiCard { DownloaderCard() }
-            }
+            Spacer(Modifier.height(NaqiTokens.space5))
+            SectionHeader(stringResource(R.string.about_eyebrow_downloader))
+            NaqiCard { DownloaderCard() }
 
             Spacer(Modifier.height(NaqiTokens.space5))
             SectionHeader(stringResource(R.string.pick_diag_title))
@@ -227,21 +225,7 @@ private fun LinkCard(title: String, desc: String, onClick: () -> Unit) {
     }
 }
 
-/**
- * The downloader section is hidden until 2026-08-28 (2026-08-14 + two weeks).
- *
- * ponytail: a date constant, not a build flag or a remote toggle — the hide has a known end and the
- * build that carries it will still be installed then. Delete the constant and its `if` to bring the
- * section back for good.
- */
-private const val DOWNLOADER_VISIBLE_FROM = 1_787_875_200_000L
-
-/**
- * yt-dlp's installed version and the button that replaces it with the current nightly release.
- *
- * Its own composable so that the state and the version read cost nothing while the section is
- * hidden — see [DOWNLOADER_VISIBLE_FROM].
- */
+/** yt-dlp's installed version and the button that replaces it with the current nightly release. */
 @Composable
 private fun DownloaderCard() {
     val context = LocalContext.current
