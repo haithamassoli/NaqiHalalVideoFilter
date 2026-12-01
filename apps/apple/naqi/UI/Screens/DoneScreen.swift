@@ -28,6 +28,8 @@ struct DoneScreen: View {
     /// Once ever, on the first video that ends with the card. Captured on
     /// appear so marking it seen does not take it away mid-visit.
     @State private var showEndCardHint = false
+    /// The player sheet zooms out of the card's thumbnail (iOS).
+    @Namespace private var playerZoom
 
     /// The name the publish actually used — not the job's `title`, which is the
     /// **source** name and would read as the filtered copy's. Available on both
@@ -82,41 +84,38 @@ struct DoneScreen: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            ScrollView {
-                ReadableColumn {
-                    VStack(alignment: .leading, spacing: Naqi.S.s5) {
-                        savedCard
-                        if let spareCopy { copyCard(spareCopy) }
-                        if let deleteResult {
-                            Text(deleteResult)
-                                .font(Naqi.F.bodySmall)
-                                .foregroundStyle(Naqi.C.onSurfaceVariant)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
+        ScrollView {
+            ReadableColumn {
+                VStack(alignment: .leading, spacing: Naqi.S.s5) {
+                    savedCard
+                    if let spareCopy { copyCard(spareCopy) }
+                    if let deleteResult {
+                        Text(deleteResult)
+                            .font(Naqi.F.bodySmall)
+                            .foregroundStyle(Naqi.C.onSurfaceVariant)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
-                .padding(.horizontal, Naqi.S.gutter)
-                .padding(.top, Naqi.S.s4)
-                .padding(.bottom, Naqi.S.s5)
             }
+            .padding(.horizontal, Naqi.S.gutter)
+            .padding(.top, Naqi.S.s4)
+            .padding(.bottom, Naqi.S.s5)
+        }
+        .naqiBottomBar {
             NaqiBottomAction(title: .jobsNewJob) {
                 Task { await flow.finishAndPickAnother() }
             }
         }
         .background(Naqi.C.background)
         .navigationTitle(Text(.doneTitle))
-        #if os(iOS)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(Naqi.C.background, for: .navigationBar)
-        #endif
+        .naqiNavigationChrome()
         .navigationBarBackButtonHidden(true)
         .onAppear {
             guard flow.monitor.published?.endCard == true, !endCardHintSeen else { return }
             showEndCardHint = true
             endCardHintSeen = true
         }
-        .sheet(item: $playback) { MediaPlayerSheet(item: $0) }
+        .sheet(item: $playback) { MediaPlayerSheet(item: $0, zoom: playerZoom, zoomID: displayName) }
         .sheet(item: $publishing) { PublishSheet(target: $0) }
         .mediaFileExporter(isPresented: $saving, url: flow.monitor.output,
                            name: outputName ?? "naqi")
@@ -131,14 +130,15 @@ struct DoneScreen: View {
     }
 
     /// Play is the thumbnail, sharing is the platform row, and Save rides at
-    /// the end of that row. The one destructive action sits under a divider
-    /// with the sentence that says why you would use it.
+    /// the end of that row. The one destructive action sits last, set apart
+    /// by space, with the sentence that says why you would use it.
     private var savedCard: some View {
         SavedCard(url: flow.monitor.output,
                   name: displayName,
                   detail: savedWhere,
                   play: canOpen ? { openTapped() } : nil,
-                  publish: { publishing = $0 }) {
+                  publish: { publishing = $0 },
+                  zoom: playerZoom) {
             extraTiles
         } footer: {
             if showEndCardHint {
@@ -176,9 +176,6 @@ struct DoneScreen: View {
     @ViewBuilder
     private var deleteFooter: some View {
         if canDeleteOriginal && deleteResult == nil {
-            NaqiRowDivider()
-                .padding(.horizontal, -Naqi.S.s4)
-                .padding(.top, Naqi.S.s3)
             HStack {
                 Text(.jobsOriginalStillHere)
                     .font(Naqi.F.bodySmall)
@@ -193,7 +190,7 @@ struct DoneScreen: View {
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("action.deleteOriginal")
             }
-            .padding(.top, Naqi.S.s2)
+            .padding(.top, Naqi.S.s4)
         }
     }
 

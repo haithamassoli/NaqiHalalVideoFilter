@@ -42,6 +42,9 @@ enum Naqi {
         static let onSurfaceVariant = dyn(0x3F4A45, 0xBEC9C2)
 
         static let surfaceContainer = dyn(0xECF1ED, 0x182420)
+        /// A row the user picked: the surface pulled a step towards jade, so a
+        /// selected row reads as chosen without a stroke or a fill that shouts.
+        static let selectedRow = dyn(0xD6EDE4, 0x1F3A31)
         static let surfaceContainerHighest = dyn(0xE0E7E2, 0x2D3935)
 
         static let outline = dyn(0x6F7A74, 0x89948D)
@@ -84,8 +87,11 @@ enum Naqi {
         static let labelLarge = Font.custom("thmanyahsans-Bold", size: 15, relativeTo: .subheadline)
         /// labelMedium 12 — trust-seal text, share-tile labels.
         static let labelMedium = Font.custom("thmanyahsans-Medium", size: 12, relativeTo: .caption)
-        /// Section header above a grouped list: small, muted, one style everywhere.
-        static let section = Font.custom("thmanyahsans-Medium", size: 13, relativeTo: .footnote)
+        /// Section header above a grouped list: one bold jade style everywhere,
+        /// the emphasized title slot the Android redesign uses for the same job.
+        static let section = heading("Bold", 15)
+        /// The progress percentage: display size, bold, numbers only.
+        static let displayNumber = Font.custom("thmanyahsans-Bold", size: 44, relativeTo: .largeTitle)
 
         /// SwiftUI has no OpenType-feature API, so `salt` goes in through CoreText.
         // ponytail: Dynamic Type is read once at launch (body-relative), so a text-size
@@ -120,10 +126,22 @@ enum Naqi {
         static let section: CGFloat = 24
     }
 
-    /// Two radii, because the app draws two things: grouped cards and buttons.
+    /// Radii. Content is drawn as gapped groups: each row its own surface, the
+    /// group's outer corners large, the corners between two rows small, so the
+    /// rows read as one group without a divider. A row that is pressed or
+    /// selected rounds all of its corners, the way the Android redesign's
+    /// segmented rows do.
     enum R {
-        static let card: CGFloat = 16
-        static let button: CGFloat = 14
+        /// Mixed-content cards and the outer corners of a row group.
+        static let card: CGFloat = 22
+        /// The corners two rows of one group share.
+        static let inner: CGFloat = 6
+        /// The gap between two rows of one group.
+        static let gap: CGFloat = 2
+        /// A button at rest is a capsule (half its 52 pt height); pressed, it
+        /// squares off to this.
+        static let buttonPressed: CGFloat = 14
+        static let button: CGFloat = 26
     }
 
     /// Depth is a `surface` fill on the `background` page — never a border
@@ -235,8 +253,8 @@ extension NSColor {
 // MARK: - Shared component styling
 
 extension View {
-    /// The app's card treatment: one flat surface, 16 pt continuous corners,
-    /// no border — the grouped-list look.
+    /// The app's card treatment: one flat surface, large continuous corners,
+    /// no border. Content only — glass is for the bars and floating controls.
     func naqiCard() -> some View {
         self.background(Naqi.C.surface, in: .rect(cornerRadius: Naqi.R.card, style: .continuous))
     }

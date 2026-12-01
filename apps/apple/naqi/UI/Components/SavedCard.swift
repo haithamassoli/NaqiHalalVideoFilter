@@ -20,6 +20,9 @@ struct SavedCard<Extra: View, Footer: View>: View {
     /// Nil when there is nothing to play.
     let play: (() -> Void)?
     let publish: (PublishTarget) -> Void
+    /// Where the player sheet zooms out of the thumbnail from (iOS 18+).
+    /// Nil when the screen presents the player some other way.
+    var zoom: Namespace.ID? = nil
     @ViewBuilder var extra: Extra
     @ViewBuilder var footer: Footer
 
@@ -27,6 +30,9 @@ struct SavedCard<Extra: View, Footer: View>: View {
     @State private var duration: Duration?
     /// Fixed once loaded, so a tile never moves under the user's finger.
     @State private var presets: [PublishPreset] = []
+
+    /// The saved badge grows with the line beside it.
+    @ScaledMetric(relativeTo: .footnote) private var badge: CGFloat = 20
 
     private var isAudio: Bool { MediaKind.of(url ?? URL(fileURLWithPath: name)) == .audio }
 
@@ -82,6 +88,7 @@ struct SavedCard<Extra: View, Footer: View>: View {
             }
             .frame(width: 96, height: 64)
             .clipShape(.rect(cornerRadius: 12, style: .continuous))
+            .playerZoomSource(zoom, id: name, cornerRadius: 12)
 
             VStack(alignment: .leading, spacing: Naqi.S.s1) {
                 Text(name)
@@ -92,7 +99,14 @@ struct SavedCard<Extra: View, Footer: View>: View {
                 Label {
                     Text(duration.map { .jobsSavedMeta(clockText($0)) } ?? .jobsSavedLabel)
                 } icon: {
-                    Image(systemName: "checkmark")
+                    // The saved badge: the check in the app's scallop, the
+                    // same decorative shape as the pick target.
+                    ZStack {
+                        NaqiScallop(lobes: 6, depth: 0.08).fill(Naqi.C.selectedRow)
+                        Image(systemName: "checkmark")
+                            .font(.system(size: badge * 0.5, weight: .bold))
+                    }
+                    .frame(width: badge, height: badge)
                 }
                 .font(Naqi.F.bodySmall)
                 .foregroundStyle(Naqi.C.primary)
@@ -140,8 +154,51 @@ struct SavedCard<Extra: View, Footer: View>: View {
 }
 
 extension SavedCard where Extra == EmptyView, Footer == EmptyView {
-    init(url: URL?, name: String, play: (() -> Void)?, publish: @escaping (PublishTarget) -> Void) {
-        self.init(url: url, name: name, play: play, publish: publish) { EmptyView() } footer: { EmptyView() }
+    init(url: URL?, name: String, play: (() -> Void)?, publish: @escaping (PublishTarget) -> Void,
+         zoom: Namespace.ID? = nil) {
+        self.init(url: url, name: name, play: play, publish: publish, zoom: zoom) {
+            EmptyView()
+        } footer: { EmptyView() }
+    }
+}
+
+// MARK: - Player zoom
+
+/// The iOS 18 zoom from a saved card's thumbnail into `MediaPlayerSheet`.
+/// Both ends are no-ops without a namespace, and on the Mac, which has no
+/// zoom navigation transition. `id` is the card's file name, so a player
+/// opened from one card never zooms back into another that replaced it.
+
+extension View {
+    /// Marks the thumbnail the player sheet zooms out of.
+    @ViewBuilder
+    func playerZoomSource(_ namespace: Namespace.ID?, id: String, cornerRadius: CGFloat) -> some View {
+        #if os(iOS)
+        if let namespace {
+            matchedTransitionSource(id: id, in: namespace) {
+                $0.clipShape(.rect(cornerRadius: cornerRadius, style: .continuous))
+            }
+        } else {
+            self
+        }
+        #else
+        self
+        #endif
+    }
+
+    /// Zooms the presented player out of the thumbnail marked with
+    /// `playerZoomSource` in the same namespace.
+    @ViewBuilder
+    func playerZoomDestination(_ namespace: Namespace.ID?, id: String) -> some View {
+        #if os(iOS)
+        if let namespace {
+            navigationTransition(.zoom(sourceID: id, in: namespace))
+        } else {
+            self
+        }
+        #else
+        self
+        #endif
     }
 }
 

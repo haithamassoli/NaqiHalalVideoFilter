@@ -7,8 +7,9 @@ import SwiftUI
 
 // MARK: - Card
 
-/// One flat surface, 16 pt continuous corners, no border and no shadow — the
-/// grouped-list look. Rows inside are separated by `NaqiRowDivider`.
+/// One flat surface with large continuous corners, no border and no shadow —
+/// for a card that mixes content (the resume card, the progress card). A
+/// list of rows goes in a `NaqiGroup` instead.
 struct NaqiCard<Content: View>: View {
     var padding: CGFloat = Naqi.S.s4
     @ViewBuilder var content: Content
@@ -21,21 +22,94 @@ struct NaqiCard<Content: View>: View {
     }
 }
 
-/// A hairline between two rows of a card, inset on the leading side only so
-/// it lines up with the row text — the iOS grouped-list separator.
-struct NaqiRowDivider: View {
-    @Environment(\.displayScale) private var scale
+// MARK: - Row groups
+
+/// Where a row sits in its `NaqiGroup`. `nil` in the environment means the
+/// row stands alone and rounds every corner.
+struct NaqiRowPosition: Equatable, Sendable {
+    let index: Int
+    let count: Int
+    var isFirst: Bool { index == 0 }
+    var isLast: Bool { index == count - 1 }
+}
+
+extension EnvironmentValues {
+    @Entry var naqiRowPosition: NaqiRowPosition?
+}
+
+/// A list of rows drawn as separate surfaces with a 2 pt gap: large corners
+/// on the outside of the group, small ones between two rows. The rows read as
+/// one group without a divider, and each can change shape on its own — a
+/// pressed or selected row rounds all four corners. This is the content
+/// layer: it stays a solid surface on every system, because glass is for the
+/// bars and floating controls above the content, never for the content.
+///
+/// Every direct child is one row. A row component (`ToggleTile`, `SelectRow`,
+/// `DisclosureRow`, `SliderRow`) paints its own surface; any other child
+/// paints it with `.naqiRow()`.
+struct NaqiGroup<Content: View>: View {
+    @ViewBuilder var content: Content
 
     var body: some View {
-        Rectangle()
-            .fill(Naqi.C.outlineVariant.opacity(Naqi.Border.dividerOpacity))
-            .frame(height: 1 / scale)
-            .padding(.leading, Naqi.S.s4)
+        Group(subviews: content) { rows in
+            VStack(spacing: Naqi.R.gap) {
+                ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+                    row.environment(\.naqiRowPosition, NaqiRowPosition(index: index, count: rows.count))
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
-/// The small, muted label above a card. One style on every screen, aligned
-/// with the row text inside the card below it.
+/// The shape of a row at `position`. `rounded` is the pressed or selected
+/// state: every corner takes the group's outer radius.
+func naqiRowShape(_ position: NaqiRowPosition?, rounded: Bool = false) -> UnevenRoundedRectangle {
+    let top = rounded || position?.isFirst ?? true ? Naqi.R.card : Naqi.R.inner
+    let bottom = rounded || position?.isLast ?? true ? Naqi.R.card : Naqi.R.inner
+    return UnevenRoundedRectangle(topLeadingRadius: top, bottomLeadingRadius: bottom,
+                                  bottomTrailingRadius: bottom, topTrailingRadius: top,
+                                  style: .continuous)
+}
+
+/// Paints a row's surface in the shape its place in the group asks for.
+struct NaqiRowChrome: ViewModifier {
+    var pressed = false
+    var selected = false
+    @Environment(\.naqiRowPosition) private var position
+
+    func body(content: Content) -> some View {
+        let shape = naqiRowShape(position, rounded: pressed || selected)
+        content
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(selected ? Naqi.C.selectedRow : Naqi.C.surface, in: shape)
+            .overlay { shape.fill(Naqi.C.onSurface.opacity(pressed ? 0.06 : 0)) }
+            .contentShape(shape)
+            .animation(Naqi.spring, value: pressed)
+            .animation(Naqi.spring, value: selected)
+    }
+}
+
+extension View {
+    /// The row surface for a child of a `NaqiGroup` that is not one of the
+    /// row components. It paints only; the row keeps its own padding.
+    func naqiRow(selected: Bool = false) -> some View {
+        modifier(NaqiRowChrome(selected: selected))
+    }
+}
+
+/// A whole-row button: the surface morphs to fully rounded while pressed.
+struct NaqiRowButtonStyle: ButtonStyle {
+    var selected = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .modifier(NaqiRowChrome(pressed: configuration.isPressed, selected: selected))
+    }
+}
+
+/// The bold jade label above a group. One style on every screen, aligned
+/// with the row text inside the group below it.
 struct SectionHeader<Trailing: View>: View {
     let title: LocalizedStringResource
     @ViewBuilder var trailing: Trailing
@@ -44,7 +118,7 @@ struct SectionHeader<Trailing: View>: View {
         HStack(alignment: .firstTextBaseline, spacing: Naqi.S.s2) {
             Text(title)
                 .font(Naqi.F.section)
-                .foregroundStyle(Naqi.C.onSurfaceVariant)
+                .foregroundStyle(Naqi.C.primary)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 0)
             trailing
@@ -183,10 +257,9 @@ struct ToggleTile: View {
             }
             .padding(.horizontal, Naqi.S.s4)
             .padding(.vertical, Naqi.S.s3)
-            .frame(minHeight: 52)
-            .contentShape(.rect)
+            .frame(minHeight: 56)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(NaqiRowButtonStyle())
         .accessibilityRepresentation {
             // The id goes *inside*: the representation substitutes this row's
             // accessibility node with the Toggle's, so anything attached to the
@@ -218,7 +291,9 @@ struct SelectDot: View {
     }
 }
 
-/// A pick-one row: title over description, a check at the trailing edge.
+/// A pick-one row: title over description, a check at the trailing edge. The
+/// selected row is tinted and fully rounded, so the choice reads from its
+/// shape as well as from the check.
 struct SelectRow: View {
     let title: LocalizedStringResource
     var desc: LocalizedStringResource?
@@ -245,10 +320,9 @@ struct SelectRow: View {
             }
             .padding(.horizontal, Naqi.S.s4)
             .padding(.vertical, Naqi.S.s3)
-            .frame(minHeight: 52)
-            .contentShape(.rect)
+            .frame(minHeight: 56)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(NaqiRowButtonStyle(selected: isSelected))
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
         .accessibilityIdentifier(id ?? title.key)
     }
@@ -309,6 +383,7 @@ struct SliderRow: View {
         }
         .padding(.horizontal, Naqi.S.s4)
         .padding(.vertical, Naqi.S.s3)
+        .naqiRow()
     }
 }
 
@@ -338,48 +413,71 @@ struct NoteLine: View {
 
 // MARK: - Bottom action bar
 
-/// The pinned bottom column: an optional slot, then the screen's one primary
-/// action as a full-width 52 pt button.
-/// It sits on `background`, not on a raised surface — the app has no elevation.
+/// The screen's one primary action, pinned to the bottom with an optional
+/// line above it.
+///
+/// iOS 26 and macOS 26: a floating Liquid Glass button — `.glassProminent`
+/// in jade, or `.glass` for a way out (Progress's Cancel) — over the content,
+/// which scrolls under it behind the system's scroll-edge blur. Attach it with
+/// `naqiBottomBar` so the bar is a real safe-area bar. Older systems keep the
+/// solid slab on the page colour.
 struct NaqiBottomAction<Above: View>: View {
     let title: LocalizedStringResource
     var enabled: Bool = true
     var id: String?
-    /// A screen whose pinned action is a way *out* rather than forward
-    /// (Progress's Cancel) wears the secondary style in the same slot.
     var secondary = false
     let action: () -> Void
     @ViewBuilder var above: Above
 
     var body: some View {
-        // Capped rather than edge-to-edge: a 52 pt bar stretched across a 13"
-        // iPad reads as a banner, not as a button.
+        // Capped rather than edge-to-edge: a full-width bar across a 13" iPad
+        // reads as a banner, not as a button.
         ReadableColumn {
             VStack(spacing: Naqi.S.s2) {
                 above
-                Group {
-                    if secondary {
-                        Button(action: action) { label }
-                            .buttonStyle(NaqiSecondaryButtonStyle())
-                    } else {
-                        Button(action: action) { label }
-                            .buttonStyle(NaqiPrimaryButtonStyle(enabled: enabled))
-                    }
-                }
-                .disabled(!enabled)
-                .accessibilityIdentifier(id ?? title.key)
+                button
+                    .disabled(!enabled)
+                    .accessibilityIdentifier(id ?? title.key)
             }
         }
         .padding(.horizontal, Naqi.S.gutter)
         .padding(.top, Naqi.S.s3)
         .padding(.bottom, Naqi.S.s2)
-        .background(Naqi.C.background)
+        .modifier(LegacyBarBackground())
+    }
+
+    @ViewBuilder private var button: some View {
+        if #available(iOS 26, macOS 26, *) {
+            if secondary {
+                Button(action: action) { glassLabel }
+                    .buttonStyle(.glass)
+            } else {
+                Button(action: action) {
+                    glassLabel.foregroundStyle(enabled ? Naqi.C.onPrimary : Naqi.C.onSurfaceVariant)
+                }
+                .buttonStyle(.glassProminent)
+            }
+        } else if secondary {
+            Button(action: action) { label }
+                .buttonStyle(NaqiSecondaryButtonStyle())
+        } else {
+            Button(action: action) { label }
+                .buttonStyle(NaqiPrimaryButtonStyle(enabled: enabled))
+        }
     }
 
     private var label: some View {
         Text(title)
             .font(Naqi.F.labelLarge)
             .frame(maxWidth: .infinity, minHeight: 52)
+    }
+
+    /// The glass styles bring their own capsule and padding; the label only
+    /// has to fill the width and reach the 52 pt target.
+    private var glassLabel: some View {
+        Text(title)
+            .font(Naqi.F.labelLarge)
+            .frame(maxWidth: .infinity, minHeight: 38)
     }
 }
 
@@ -391,6 +489,62 @@ extension NaqiBottomAction where Above == EmptyView {
     }
 }
 
+/// The solid slab behind the bottom action, before Liquid Glass. From iOS 26
+/// the bar has no background of its own: the system draws the scroll-edge
+/// effect under it.
+private struct LegacyBarBackground: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26, macOS 26, *) {
+            content
+        } else {
+            content.background(Naqi.C.background)
+        }
+    }
+}
+
+extension View {
+    /// Pins `bar` to the bottom edge. On iOS 26 / macOS 26 it is a safe-area
+    /// bar, so content scrolls under it behind the scroll-edge effect; before
+    /// that it is an inset with a solid background. Apply it to the
+    /// `ScrollView`, not to a container around it, or the edge effect has no
+    /// scroll view to read.
+    ///
+    /// `hardEdge` swaps the soft scroll-edge blur for the hard one. A sheet
+    /// wants it: at the medium detent its busiest controls sit right under
+    /// the button, and the soft fade leaves them legible through the glass.
+    @ViewBuilder
+    func naqiBottomBar<Bar: View>(hardEdge: Bool = false, @ViewBuilder _ bar: () -> Bar) -> some View {
+        if #available(iOS 26, macOS 26, *) {
+            safeAreaBar(edge: .bottom, content: bar)
+                .scrollEdgeEffectStyle(hardEdge ? .hard : .automatic, for: .bottom)
+        } else {
+            safeAreaInset(edge: .bottom, spacing: 0, content: bar)
+        }
+    }
+
+    /// The navigation bar every pushed screen wears. iOS 26 draws it as Liquid
+    /// Glass over the scrolled content, so nothing is painted on it; before
+    /// that it is filled with the page colour, as it always was. `large` is
+    /// the collapsing large title of a list screen (Options, Activity,
+    /// Settings, About), the counterpart of Android's flexible top bar.
+    @ViewBuilder
+    func naqiNavigationChrome(large: Bool = false) -> some View {
+        #if os(iOS)
+        if #available(iOS 26, *) {
+            navigationBarTitleDisplayMode(large ? .large : .inline)
+        } else {
+            navigationBarTitleDisplayMode(large ? .large : .inline)
+                .toolbarBackground(Naqi.C.background, for: .navigationBar)
+        }
+        #else
+        self
+        #endif
+    }
+}
+
+/// The primary action inside content (Resume, Publish): a jade capsule that
+/// squares off a little while pressed — the press morph of the Android
+/// redesign's buttons.
 struct NaqiPrimaryButtonStyle: ButtonStyle {
     var enabled = true
 
@@ -398,33 +552,37 @@ struct NaqiPrimaryButtonStyle: ButtonStyle {
         configuration.label
             .foregroundStyle(enabled ? Naqi.C.onPrimary : Naqi.C.onSurfaceVariant)
             .background(enabled ? Naqi.C.primary : Naqi.C.surfaceContainerHighest,
-                        in: .rect(cornerRadius: Naqi.R.button, style: .continuous))
-            .opacity(configuration.isPressed ? 0.85 : 1)
+                        in: .rect(cornerRadius: configuration.isPressed ? Naqi.R.buttonPressed : Naqi.R.button,
+                                  style: .continuous))
             .scaleEffect(configuration.isPressed ? 0.98 : 1)
             .animation(Naqi.spring, value: configuration.isPressed)
     }
 }
 
-/// The secondary action: jade text on a faint jade fill, no outline. Used for
-/// everything that sits beside a primary button or stands for a lesser choice.
+/// The secondary action: jade text on a faint jade fill, no outline, the same
+/// capsule and press morph as the primary one.
 struct NaqiSecondaryButtonStyle: ButtonStyle {
     var tint: Color = Naqi.C.primary
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .foregroundStyle(tint)
-            .background(tint.opacity(0.12), in: .rect(cornerRadius: Naqi.R.button, style: .continuous))
-            .opacity(configuration.isPressed ? 0.7 : 1)
+            .background(tint.opacity(configuration.isPressed ? 0.18 : 0.12),
+                        in: .rect(cornerRadius: configuration.isPressed ? Naqi.R.buttonPressed : Naqi.R.button,
+                                  style: .continuous))
+            .scaleEffect(configuration.isPressed ? 0.98 : 1)
             .animation(Naqi.spring, value: configuration.isPressed)
     }
 }
 
 // MARK: - Segmented
 
-/// A pick-one strip of two or three short labels, at least 44 pt tall at every
-/// text size. The selected segment is filled jade on a muted track — the iOS
-/// segmented control, at a size a thumb can hit. A label that no longer fits
-/// at a large text size wraps to a second line rather than truncating.
+/// A pick-one strip of two or three short labels, at least 48 pt tall at every
+/// text size: connected buttons with a 2 pt gap. The ends of the strip are
+/// round, the inner corners small, and the selected button fills jade and
+/// rounds into a capsule — the Android redesign's connected button group, in
+/// place of a segmented control whose 32 pt track is too small a target. A
+/// label that no longer fits at a large text size wraps rather than truncates.
 struct NaqiSegmented<Value: Hashable>: View {
     let options: [(value: Value, label: LocalizedStringResource)]
     @Binding var selection: Value
@@ -434,34 +592,53 @@ struct NaqiSegmented<Value: Hashable>: View {
     var id: String?
 
     var body: some View {
-        HStack(spacing: 0) {
-            ForEach(options, id: \.value) { option in
+        HStack(spacing: Naqi.R.gap) {
+            ForEach(Array(options.enumerated()), id: \.element.value) { index, option in
                 let selected = selection == option.value
                 Button {
                     withAnimation(Naqi.spring) { selection = option.value }
                 } label: {
                     Text(option.label)
                         .font(Naqi.F.titleSmall)
-                        .foregroundStyle(selected ? Naqi.C.onPrimary : Naqi.C.onSurface)
                         .lineLimit(2)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal, Naqi.S.s1)
+                        .padding(.horizontal, Naqi.S.s2)
                         .padding(.vertical, Naqi.S.s1)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(selected ? Naqi.C.primary : .clear,
-                                    in: .rect(cornerRadius: Naqi.R.button - 3, style: .continuous))
-                        .contentShape(.rect)
+                        .frame(maxWidth: .infinity, minHeight: 48)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(ConnectedSegmentStyle(selected: selected,
+                                                   first: index == 0,
+                                                   last: index == options.count - 1))
                 .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
             }
         }
-        .padding(3)
-        .background(Naqi.C.surfaceContainerHighest.opacity(0.7),
-                    in: .rect(cornerRadius: Naqi.R.button, style: .continuous))
         .accessibilityElement(children: .contain)
         .modifier(GroupIdentity(label: label, id: id))
+    }
+}
+
+/// One button of a connected group. Leading and trailing radii, so the round
+/// end follows the reading direction in Arabic.
+private struct ConnectedSegmentStyle: ButtonStyle {
+    let selected: Bool
+    let first: Bool
+    let last: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        let outer: CGFloat = 24
+        let pressed = configuration.isPressed && !selected
+        let leading = selected || first ? outer : (pressed ? 12 : Naqi.R.inner)
+        let trailing = selected || last ? outer : (pressed ? 12 : Naqi.R.inner)
+        let shape = UnevenRoundedRectangle(topLeadingRadius: leading, bottomLeadingRadius: leading,
+                                           bottomTrailingRadius: trailing, topTrailingRadius: trailing,
+                                           style: .continuous)
+        return configuration.label
+            .foregroundStyle(selected ? Naqi.C.onPrimary : Naqi.C.onSurface)
+            .background(selected ? Naqi.C.primary : Naqi.C.surfaceContainerHighest, in: shape)
+            .contentShape(shape)
+            .animation(Naqi.spring, value: configuration.isPressed)
+            .animation(Naqi.spring, value: selected)
     }
 }
 
@@ -514,10 +691,9 @@ struct DisclosureRow: View {
             }
             .padding(.horizontal, Naqi.S.s4)
             .padding(.vertical, Naqi.S.s3)
-            .frame(minHeight: 52)
-            .contentShape(.rect)
+            .frame(minHeight: 56)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(NaqiRowButtonStyle())
         .accessibilityValue(Text(isExpanded ? LocalizedStringResource.stateExpanded : .stateCollapsed))
         .accessibilityIdentifier(id ?? title.key)
     }
@@ -535,5 +711,32 @@ struct ReadableColumn<Content: View>: View {
         content
             .frame(maxWidth: max)
             .frame(maxWidth: .infinity)
+    }
+}
+
+// MARK: - Shapes
+
+/// A circle with soft, evenly spaced lobes — the app's one decorative shape,
+/// in the spirit of the Android redesign's "cookie" shapes. It holds a hero
+/// glyph (the pick target, the saved badge, the About mark); it is never a
+/// control, so it carries no glass.
+struct NaqiScallop: Shape {
+    var lobes: Int = 9
+    /// How far a lobe dips, as a fraction of the radius.
+    var depth: CGFloat = 0.07
+
+    func path(in rect: CGRect) -> Path {
+        let r = min(rect.width, rect.height) / 2
+        let c = CGPoint(x: rect.midX, y: rect.midY)
+        var path = Path()
+        let steps = 240
+        for k in 0...steps {
+            let t = CGFloat(k) / CGFloat(steps) * 2 * .pi
+            let rr = r * (1 - depth + depth * cos(CGFloat(lobes) * t))
+            let p = CGPoint(x: c.x + rr * cos(t - .pi / 2), y: c.y + rr * sin(t - .pi / 2))
+            if k == 0 { path.move(to: p) } else { path.addLine(to: p) }
+        }
+        path.closeSubpath()
+        return path
     }
 }

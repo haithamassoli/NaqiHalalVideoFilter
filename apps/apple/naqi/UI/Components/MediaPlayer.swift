@@ -45,6 +45,10 @@ struct PlaybackItem: Identifiable {
 /// inline is what made Open restart the clip on every redraw.
 struct MediaPlayerSheet: View {
     let item: PlaybackItem
+    /// The saved card's thumbnail to zoom out of (iOS); nil for a plain sheet.
+    var zoom: Namespace.ID? = nil
+    /// The card's file name, the zoom source's id.
+    var zoomID = ""
     @Environment(\.dismiss) private var dismiss
     @State private var session: PlaybackSession?
     @State private var saving = false
@@ -86,6 +90,10 @@ struct MediaPlayerSheet: View {
             }
             .mediaFileExporter(isPresented: $saving, url: item.url, name: item.title)
         }
+        // The system navigation bar is the only chrome over the player: it
+        // turns to Liquid Glass on iOS 26 by itself, and nothing is painted
+        // behind the video.
+        .playerZoomDestination(zoom, id: zoomID)
         .onAppear { session = PlaybackSession(item: item) }
         .onDisappear { session?.stop() }
     }

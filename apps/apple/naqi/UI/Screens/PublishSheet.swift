@@ -52,7 +52,18 @@ struct PublishSheet: View {
                             .font(Naqi.F.bodyMedium)
                             .foregroundStyle(Naqi.C.error)
                     }
-                    primaryAction
+                    // Several share batches are several actions: they scroll
+                    // with the parts instead of stacking up in the pinned
+                    // footer, where a long video's batches would crowd the
+                    // medium detent.
+                    if sharesInBatches { batchButtons }
+                    // Every part is shared from its own row: there is no one
+                    // action to pin, so the sentence stays where it is read.
+                    if oneByOne {
+                        Text(.publishOneByOne)
+                            .font(Naqi.F.bodySmall)
+                            .foregroundStyle(Naqi.C.onSurfaceVariant)
+                    }
                     if !parts.isEmpty && work == nil {
                         Button(role: .destructive) {
                             Splitter.delete(parts)
@@ -69,11 +80,17 @@ struct PublishSheet: View {
                 }
                 .padding(Naqi.S.gutter)
             }
+            // The sheet's primary action floats over the content (Liquid
+            // Glass on iOS 26 / macOS 26), so it stays reachable at the medium
+            // detent however long the part list grows.
+            .naqiBottomBar(hardEdge: true) {
+                if hasPinnedAction {
+                    PinnedActions { primaryAction }
+                }
+            }
             .background(Naqi.C.background)
             .navigationTitle(Text(.publishTitle))
-            #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
-            #endif
+            .naqiNavigationChrome()
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button { dismiss() } label: { Text(.actionDone) }
@@ -99,39 +116,37 @@ struct PublishSheet: View {
 
     // MARK: - Pieces
 
+    /// Wraps onto further lines instead of scrolling sideways, so every
+    /// platform is in view at once (`ChipFlowLayout`, in DownloadSheet.swift).
     private var chips: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: Naqi.S.s2) {
-                ForEach(order) { option in
-                    let id = option.id.hasPrefix("custom") ? PublishPreset.customID : option.id
-                    let on = id == selected
-                    Button { selected = id } label: {
-                        Text(option.label)
-                            .font(Naqi.F.labelLarge)
-                            .foregroundStyle(on ? Naqi.C.onPrimary : Naqi.C.onSurface)
-                            .padding(.horizontal, Naqi.S.s4)
-                            .frame(minHeight: 40)
-                            .background(on ? Naqi.C.primary : .clear, in: .capsule)
-                            .overlay(Capsule().strokeBorder(on ? .clear : Naqi.C.outline,
-                                                            lineWidth: Naqi.Border.hairline))
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(on ? .isSelected : [])
-                    .accessibilityIdentifier("publish.chip.\(id)")
+        ChipFlowLayout {
+            ForEach(order) { option in
+                let id = option.id.hasPrefix("custom") ? PublishPreset.customID : option.id
+                let on = id == selected
+                Button { selected = id } label: {
+                    Text(option.label)
                 }
+                .buttonStyle(ChipButtonStyle(selected: on))
+                .accessibilityAddTraits(on ? .isSelected : [])
+                .accessibilityIdentifier("publish.chip.\(id)")
             }
         }
-        .contentMargins(.horizontal, Naqi.S.gutter, for: .scrollContent)
-        .padding(.horizontal, -Naqi.S.gutter)
+        .accessibilityElement(children: .contain)
     }
 
     private var customSlider: some View {
-        VStack(alignment: .leading, spacing: Naqi.S.s1) {
-            Text(.publishCustomMax(clockText(.seconds(customSeconds))))
-                .font(Naqi.F.titleSmall)
-                .foregroundStyle(Naqi.C.onSurface)
-            Slider(value: Binding(get: { Double(customSeconds) }, set: { customSeconds = Int($0) }),
-                   in: 15...600, step: 15)
+        NaqiGroup {
+            VStack(alignment: .leading, spacing: Naqi.S.s1) {
+                Text(.publishCustomMax(clockText(.seconds(customSeconds))))
+                    .font(Naqi.F.titleSmall)
+                    .foregroundStyle(Naqi.C.onSurface)
+                Slider(value: Binding(get: { Double(customSeconds) }, set: { customSeconds = Int($0) }),
+                       in: 15...600, step: 15)
+                    .tint(Naqi.C.primary)
+            }
+            .padding(.horizontal, Naqi.S.s4)
+            .padding(.vertical, Naqi.S.s3)
+            .naqiRow()
         }
     }
 
@@ -142,7 +157,7 @@ struct PublishSheet: View {
     }
 
     private var partList: some View {
-        NaqiCard(padding: 0) {
+        NaqiGroup {
             ForEach(Array(parts.enumerated()), id: \.element) { i, part in
                 HStack {
                     Text(.publishPartDuration(i + 1, partDurations[part].map(clockText) ?? "…"))
@@ -160,7 +175,42 @@ struct PublishSheet: View {
                 .padding(.leading, Naqi.S.s4)
                 .padding(.trailing, Naqi.S.s2)
                 .frame(minHeight: 52)
-                if part != parts.last { NaqiRowDivider() }
+                .naqiRow()
+            }
+        }
+    }
+
+    /// Whether `primaryAction` has a button to pin. Its last case — parts
+    /// that can only go one at a time — has none.
+    private var hasPinnedAction: Bool {
+        !needsSplit || parts.isEmpty || work != nil
+            || (preset.supportsMultipleSegments && !sharesInBatches)
+    }
+
+    /// Ready parts that go out in more than one share.
+    private var sharesInBatches: Bool {
+        needsSplit && !parts.isEmpty && work == nil && preset.supportsMultipleSegments
+            && shareBatches(parts, max: preset.maxItemsPerShare).count > 1
+    }
+
+    /// Ready parts the preset can only take one at a time.
+    private var oneByOne: Bool {
+        needsSplit && !parts.isEmpty && work == nil && !preset.supportsMultipleSegments
+    }
+
+    /// One solid button per batch, in the content (not glass: it scrolls).
+    private var batchButtons: some View {
+        let batches = shareBatches(parts, max: preset.maxItemsPerShare)
+        return VStack(spacing: Naqi.S.s2) {
+            ForEach(batches, id: \.startIndex) { batch in
+                ShareLink(items: Array(batch)) {
+                    Text(.publishShareRange(batch.startIndex + 1, batch.endIndex))
+                        .font(Naqi.F.labelLarge)
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                }
+                .buttonStyle(NaqiPrimaryButtonStyle())
+                .simultaneousGesture(TapGesture().onEnded(countUse))
+                .accessibilityIdentifier("publish.shareAll")
             }
         }
     }
@@ -169,43 +219,38 @@ struct PublishSheet: View {
     private var primaryAction: some View {
         if !needsSplit {
             ShareLink(item: target.url) { primaryLabel(.actionShare) }
-                .buttonStyle(NaqiPrimaryButtonStyle())
+                .modifier(PinnedButtonStyle())
                 .simultaneousGesture(TapGesture().onEnded(countUse))
                 .accessibilityIdentifier("publish.share")
         } else if parts.isEmpty || work != nil {
             Button { prepare() } label: {
                 HStack(spacing: Naqi.S.s2) {
                     if work != nil { ProgressView().tint(Naqi.C.onSurfaceVariant) }
-                    primaryLabel(work == nil ? .publishSplit : .publishPreparing)
+                    primaryLabel(work == nil ? .publishSplit : .publishPreparing, enabled: work == nil)
                 }
                 .frame(maxWidth: .infinity)
             }
-            .buttonStyle(NaqiPrimaryButtonStyle(enabled: work == nil))
+            .modifier(PinnedButtonStyle(enabled: work == nil))
             .disabled(work != nil)
             .accessibilityIdentifier("publish.prepare")
         } else if preset.supportsMultipleSegments {
-            let batches = shareBatches(parts, max: preset.maxItemsPerShare)
-            ForEach(batches, id: \.startIndex) { batch in
-                ShareLink(items: Array(batch)) {
-                    primaryLabel(batches.count == 1
-                                 ? .publishShareAll
-                                 : .publishShareRange(batch.startIndex + 1, batch.endIndex))
-                }
-                .buttonStyle(NaqiPrimaryButtonStyle())
+            // One batch only: several go in the content (`batchButtons`).
+            ShareLink(items: parts) { primaryLabel(.publishShareAll) }
+                .modifier(PinnedButtonStyle())
                 .simultaneousGesture(TapGesture().onEnded(countUse))
                 .accessibilityIdentifier("publish.shareAll")
-            }
-        } else {
-            Text(.publishOneByOne)
-                .font(Naqi.F.bodySmall)
-                .foregroundStyle(Naqi.C.onSurfaceVariant)
         }
     }
 
-    private func primaryLabel(_ title: LocalizedStringResource) -> some View {
+    /// The glass styles bring their own capsule and padding, so the label only
+    /// fills the width; the solid style needs the whole 48 pt from the label.
+    /// On glass the label sets its own colour, as `NaqiBottomAction`'s does:
+    /// the prominent style's white would sit on the light dark-mode jade.
+    private func primaryLabel(_ title: LocalizedStringResource, enabled: Bool = true) -> some View {
         Text(title)
             .font(Naqi.F.labelLarge)
-            .frame(maxWidth: .infinity, minHeight: 48)
+            .frame(maxWidth: .infinity, minHeight: PinnedButtonStyle.labelHeight)
+            .modifier(GlassLabelColor(enabled: enabled))
     }
 
     // MARK: - Actions
@@ -238,6 +283,65 @@ struct PublishSheet: View {
             guard !Task.isCancelled else { return }
             work = nil
             refresh()
+        }
+    }
+}
+
+// MARK: - Pinned actions
+
+/// The bottom bar's layout for Publish, whose primary action is a `ShareLink`
+/// (or several) that `NaqiBottomAction`'s closure cannot hold: the same capped
+/// column and padding, and the page colour behind it before Liquid Glass.
+private struct PinnedActions<Content: View>: View {
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        ReadableColumn {
+            VStack(spacing: Naqi.S.s2) { content }
+        }
+        .padding(.horizontal, Naqi.S.gutter)
+        .padding(.top, Naqi.S.s3)
+        .padding(.bottom, Naqi.S.s2)
+        .modifier(LegacyPinnedBackground())
+    }
+}
+
+private struct LegacyPinnedBackground: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26, macOS 26, *) {
+            content
+        } else {
+            content.background(Naqi.C.background)
+        }
+    }
+}
+
+/// `.glassProminent` in jade on iOS 26 / macOS 26, the solid jade capsule
+/// before — the look of `NaqiBottomAction`, for a button it cannot wrap.
+private struct PinnedButtonStyle: ViewModifier {
+    var enabled = true
+
+    static var labelHeight: CGFloat {
+        if #available(iOS 26, macOS 26, *) { 38 } else { 48 }
+    }
+
+    func body(content: Content) -> some View {
+        if #available(iOS 26, macOS 26, *) {
+            content.buttonStyle(.glassProminent)
+        } else {
+            content.buttonStyle(NaqiPrimaryButtonStyle(enabled: enabled))
+        }
+    }
+}
+
+private struct GlassLabelColor: ViewModifier {
+    let enabled: Bool
+
+    func body(content: Content) -> some View {
+        if #available(iOS 26, macOS 26, *) {
+            content.foregroundStyle(enabled ? Naqi.C.onPrimary : Naqi.C.onSurfaceVariant)
+        } else {
+            content
         }
     }
 }
