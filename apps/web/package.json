@@ -11,12 +11,12 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "mediabunny": "1.66.2",
+    "mediabunny": "1.66.5",
     "onnxruntime-web": "1.31.1"
   },
   "devDependencies": {
     "typescript": "7.0.2",
-    "vite": "8.3.8",
-    "vitest": "5.1.1"
+    "vite": "8.4.0",
+    "vitest": "5.1.2"
   }
 }
