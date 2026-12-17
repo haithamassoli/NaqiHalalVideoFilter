@@ -1,5 +1,5 @@
-# Builds the Astro website in web/ on pull requests, so a broken page shows up before Vercel builds it
-# from main. Deploys stay with Vercel (and website-deploy.yml on releases).
+# Builds the Astro website in web/ on pull requests, so a broken page shows up before Cloudflare Pages
+# builds it from main. Deploys stay with Cloudflare Pages (and website-deploy.yml on releases).
 name: Website
 
 on:

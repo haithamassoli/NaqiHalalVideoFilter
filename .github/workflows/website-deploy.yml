@@ -1,5 +1,5 @@
 # The website resolves the APK link at build time, so each published release asks
-# Vercel to rebuild it. Set the VERCEL_DEPLOY_HOOK secret to the project's deploy hook URL.
+# Cloudflare Pages to rebuild it. Set the PAGES_DEPLOY_HOOK secret to the project's deploy hook URL.
 name: Website rebuild
 
 on:
@@ -14,7 +14,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - env:
-          HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
+          HOOK: ${{ secrets.PAGES_DEPLOY_HOOK }}
         run: |
-          if [ -z "$HOOK" ]; then echo "VERCEL_DEPLOY_HOOK not set, skipping"; exit 0; fi
+          if [ -z "$HOOK" ]; then echo "PAGES_DEPLOY_HOOK not set, skipping"; exit 0; fi
           curl -fsS -X POST "$HOOK"
