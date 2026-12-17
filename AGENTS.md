@@ -14,7 +14,7 @@ holds every app. Read the README of the directory you work in before changing it
 | `core/` | pure-Kotlin logic shared by `apps/android` and `apps/windows` (EDL, NSFW gate, face-track rules, demucs chunking, DSP); both builds include it as `:core` | GPL-3.0-or-later |
 | `models/` | model export, conversion and quantization scripts; benchmarks in `models/bench/` | GPL-3.0-or-later |
 | `server/` | optional Modal server for videos of 10 minutes or more | GPL-3.0-or-later |
-| `web/` | Astro website; Vercel builds from `web/`, so it must stay there | GPL-3.0-or-later |
+| `web/` | Astro website; Cloudflare Pages builds from `web/`, so it must stay there | GPL-3.0-or-later |
 | `docs/` | cross-platform docs: model benchmarks, screenshots, `docs/RELEASING.md` | — |
 
 The licences differ, so ask before moving code between `apps/apple/` and the rest of the tree.

@@ -118,7 +118,7 @@ apps/web/       Naqi Web: filters in the browser, no backend (TypeScript, Vite; 
 core/           pure-Kotlin logic shared by the Android and Windows apps (EDL, DSP, gates)
 models/         model export, conversion and quantization scripts, and model benchmarks
 server/         optional server for long videos (Modal)
-web/            the website (Astro; Vercel builds from this directory)
+web/            the website (Astro; Cloudflare Pages builds from this directory)
 branding/       icon, logo and store artwork, and the script that generates them
 docs/           cross-platform docs: model benchmarks and screenshots
 ```
